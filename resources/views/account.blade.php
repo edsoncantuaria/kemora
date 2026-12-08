@@ -1,130 +1,134 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Conta'])
 
 @section('content')
-<div class="page-shell" x-data="{
-    deleteOpen: false,
-    openDelete() { this.deleteOpen = true; this.$nextTick(() => { const d = this.$refs.deleteDialog; if (d && !d.open) d.showModal(); this.$refs.deletePassword?.focus(); }); },
-    closeDelete() { const d = this.$refs.deleteDialog; if (d && d.open) d.close(); this.deleteOpen = false; }
-}">
-    <div class="container-narrow">
-        <div class="page-header">
-            <div>
-                <p class="eyebrow">Conta</p>
-                <h1 class="page-title">Seus dados</h1>
-                <p class="page-subtitle">Dados do locador, senha e exportações.</p>
-            </div>
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Conta e backup</div>
+            <h1>{{ $user->name }}</h1>
+            <p class="page-lead">Seus dados aparecem nos recibos e no Pix copia e cola — mantenha-os certos.</p>
         </div>
-
-        <div style="display:grid; gap:20px;">
-            <form method="POST" action="{{ route('account.profile') }}" class="panel" novalidate>
+        <div class="head-actions">
+            <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                @method('PUT')
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title">Dados do locador</h2>
-                        <p class="muted small">Esses dados aparecem nos recibos.</p>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div class="field">
-                        <label class="field-label" for="name">Nome</label>
-                        <input class="input" id="name" name="name" type="text" value="{{ old('name', $user->name) }}" required maxlength="120" @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
-                        @error('name') <span class="field-error" id="name-error" role="alert">{{ $message }}</span> @enderror
-                    </div>
-                    <div class="field-row">
-                        <div class="field">
-                            <label class="field-label" for="cpf">CPF (opcional)</label>
-                            <input class="input" id="cpf" name="cpf" type="text" value="{{ old('cpf', $user->cpf) }}" maxlength="14" inputmode="numeric" oninput="this.value = window.zeloMasks.cpf(this.value)" @error('cpf') aria-invalid="true" aria-describedby="cpf-error" @enderror>
-                            @error('cpf') <span class="field-error" id="cpf-error" role="alert">{{ $message }}</span> @enderror
-                        </div>
-                        <div class="field">
-                            <label class="field-label" for="city">Cidade</label>
-                            <input class="input" id="city" name="city" type="text" value="{{ old('city', $user->city) }}" maxlength="120" @error('city') aria-invalid="true" aria-describedby="city-error" @enderror>
-                            @error('city') <span class="field-error" id="city-error" role="alert">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Salvar dados</button>
-                </div>
+                <button type="submit" class="btn btn-sec btn-sm">Sair da conta</button>
             </form>
-
-            <form method="POST" action="{{ route('account.password') }}" class="panel" novalidate>
-                @csrf
-                @method('PUT')
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title">Alterar senha</h2>
-                        <p class="muted small">Use uma senha com pelo menos 10 caracteres.</p>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div class="field">
-                        <label class="field-label" for="current_password">Senha atual</label>
-                        <input class="input" id="current_password" name="current_password" type="password" required autocomplete="current-password" @error('current_password') aria-invalid="true" aria-describedby="current_password-error" @enderror>
-                        @error('current_password') <span class="field-error" id="current_password-error" role="alert">{{ $message }}</span> @enderror
-                    </div>
-                    <div class="field-row">
-                        <div class="field">
-                            <label class="field-label" for="password">Nova senha</label>
-                            <input class="input" id="password" name="password" type="password" required autocomplete="new-password" @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
-                            @error('password') <span class="field-error" id="password-error" role="alert">{{ $message }}</span> @enderror
-                        </div>
-                        <div class="field">
-                            <label class="field-label" for="password_confirmation">Confirme a nova senha</label>
-                            <input class="input" id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password">
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Atualizar senha</button>
-                </div>
-            </form>
-
-            <div class="panel">
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title">Exportações</h2>
-                        <p class="muted small">Baixe seus dados quando quiser.</p>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div class="flex gap-2 flex-wrap">
-                        <a class="btn btn-secondary" href="{{ route('export.csv', ['ano' => now('America/Sao_Paulo')->year]) }}">CSV do ano ({{ now('America/Sao_Paulo')->year }})</a>
-                        <a class="btn btn-secondary" href="{{ route('export.backup') }}">Backup JSON</a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title">Apagar conta</h2>
-                        <p class="muted small">Isso remove sua conta e seus dados. Essa ação não pode ser desfeita.</p>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <button type="button" class="btn btn-danger" @click="openDelete()">Apagar minha conta</button>
-                </div>
-            </div>
         </div>
     </div>
 
-    <dialog class="modal-native" x-ref="deleteDialog" @cancel.prevent="closeDelete()">
-        <div class="modal-backdrop" @click.self="closeDelete()">
-            <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc">
-                <h2 class="modal-title" id="delete-title">Apagar conta</h2>
-                <p class="modal-body" id="delete-desc">Sua conta e todos os seus dados serão apagados. Confirme sua senha para continuar.</p>
-                <form method="POST" action="{{ route('account.destroy') }}">
+    <div class="grid-2 grid-2--start">
+        <section class="card card-pad">
+            <div class="card-head">
+                <h2>Perfil da locadora</h2>
+            </div>
+            <form method="POST" action="{{ route('account.profile') }}" class="stack" style="gap:14px;" x-data="{ cpf: @js(old('cpf', $user->cpf ?? '')) }">
+                @csrf
+                @method('PUT')
+
+                <div class="field">
+                    <label for="acc-nome">Nome completo</label>
+                    <input id="acc-nome" name="name" type="text" class="input" required value="{{ old('name', $user->name) }}">
+                </div>
+
+                <div class="field">
+                    <label for="acc-cpf">CPF</label>
+                    <input id="acc-cpf" name="cpf" type="text" class="input" inputmode="numeric" x-model="cpf" @input="cpf = window.zeloMasks.cpf($event.target.value)" placeholder="000.000.000-00">
+                </div>
+
+                <div class="field">
+                    <label for="acc-email">E-mail</label>
+                    <input id="acc-email" type="email" class="input" value="{{ $user->email }}" readonly>
+                </div>
+
+                <div class="field">
+                    <label for="acc-cidade">Cidade</label>
+                    <input id="acc-cidade" name="city" type="text" class="input" value="{{ old('city', $user->city) }}" placeholder="Ex.: Belo Horizonte">
+                </div>
+
+                <div class="field">
+                    <label for="acc-pix">Chave Pix para receber</label>
+                    <input id="acc-pix" name="pix_key" type="text" class="input" value="{{ old('pix_key', $user->pix_key) }}" placeholder="E-mail, CPF, telefone ou chave aleatória">
+                    <span class="hint">Usada para gerar o Pix copia e cola no portal do inquilino e no recebimento.</span>
+                </div>
+
+                <div>
+                    <button type="submit" class="btn">Salvar perfil</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="stack">
+            <section class="card card-pad">
+                <div class="card-head">
+                    <h2>Alterar senha</h2>
+                </div>
+                <form method="POST" action="{{ route('account.password') }}" class="stack" style="gap:14px;">
                     @csrf
-                    @method('DELETE')
+                    @method('PUT')
+
                     <div class="field">
-                        <label class="field-label" for="delete_password">Senha</label>
-                        <input class="input" id="delete_password" name="password" type="password" required autocomplete="current-password" x-ref="deletePassword">
+                        <label for="current_password">Senha atual</label>
+                        <input id="current_password" name="current_password" type="password" class="input" required autocomplete="current-password">
                     </div>
-                    <div class="modal-actions">
-                        <button type="button" class="btn btn-secondary" @click="closeDelete()">Cancelar</button>
-                        <button type="submit" class="btn btn-danger">Apagar conta</button>
+
+                    <div class="field">
+                        <label for="password">Nova senha (mín. 10 caracteres)</label>
+                        <input id="password" name="password" type="password" class="input" required minlength="10" autocomplete="new-password">
+                    </div>
+
+                    <div class="field">
+                        <label for="password_confirmation">Confirmar nova senha</label>
+                        <input id="password_confirmation" name="password_confirmation" type="password" class="input" required minlength="10" autocomplete="new-password">
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn btn-sec">Alterar senha</button>
                     </div>
                 </form>
-            </div>
+            </section>
+
+            <section class="card card-pad" x-data="{ openDelete: false }">
+                <div class="card-head">
+                    <h2>Exportar e backup</h2>
+                </div>
+                <div class="row">
+                    <a href="{{ route('export.csv') }}" class="btn btn-sec">Exportar CSV</a>
+                    <a href="{{ route('export.backup') }}" class="btn btn-sec">Backup JSON</a>
+                </div>
+
+                <hr class="hr">
+
+                <div class="row-between">
+                    <div>
+                        <b style="font-size:14.5px;">Excluir conta</b>
+                        <p class="muted" style="font-size:13px;">Apaga imóveis, contratos, despesas e recibos de forma permanente.</p>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm" @click="openDelete = true">Excluir…</button>
+                </div>
+
+                <div x-show="openDelete" x-cloak @keydown.escape.window="openDelete = false">
+                    <div class="modal-backdrop" @click.self="openDelete = false">
+                        <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="exc-titulo">
+                            <div class="modal-head">
+                                <h2 id="exc-titulo">Excluir a conta?</h2>
+                                <button type="button" class="modal-close" @click="openDelete = false" aria-label="Fechar">×</button>
+                            </div>
+                            <p style="font-size:14.5px;">Esta ação é permanente. Faça um backup antes se quiser guardar os recibos. Digite sua senha para confirmar.</p>
+                            <form method="POST" action="{{ route('account.destroy') }}" class="stack mt-3" style="gap:14px;">
+                                @csrf
+                                @method('DELETE')
+                                <div class="field">
+                                    <label for="delete_password">Sua senha</label>
+                                    <input id="delete_password" name="password" type="password" class="input" required autocomplete="current-password">
+                                </div>
+                                <div class="modal-foot" style="margin-top:4px;">
+                                    <button type="button" class="btn btn-sec" @click="openDelete = false">Cancelar</button>
+                                    <button type="submit" class="btn btn-danger">Excluir conta</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
-    </dialog>
-</div>
+    </div>
 @endsection

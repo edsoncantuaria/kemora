@@ -14,7 +14,9 @@ class Property extends Model
      * @property int $id
      * @property int $user_id
      * @property string $nickname
+     * @property string $type
      * @property string $address
+     * @property string|null $neighborhood
      * @property string $city
      * @property string $state
      * @property string|null $notes
@@ -27,10 +29,17 @@ class Property extends Model
     /**
      * @var list<string>
      */
+    public const TYPES = ['Casa residencial', 'Apartamento', 'Kitnet', 'Ponto comercial', 'Galpão', 'Outro'];
+
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'user_id',
         'nickname',
+        'type',
         'address',
+        'neighborhood',
         'city',
         'state',
         'notes',
@@ -50,5 +59,13 @@ class Property extends Model
     public function contracts(): HasMany
     {
         return $this->hasMany(Contract::class);
+    }
+
+    /**
+     * @return HasMany<Expense, $this>
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
     }
 }

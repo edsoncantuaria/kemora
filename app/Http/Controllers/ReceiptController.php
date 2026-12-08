@@ -16,10 +16,11 @@ class ReceiptController extends Controller
 {
     public function index(Request $request): View
     {
+        $userId = $request->user()->id;
+
         $query = Receipt::query()
-            ->where('user_id', $request->user()->id)
-            ->with('competency.contract.property')
-            ->orderByDesc('number_int');
+            ->where('user_id', $userId)
+            ->with('competency.contract.property');
 
         $search = trim((string) $request->query('q', ''));
         if ($search !== '') {
@@ -30,9 +31,30 @@ class ReceiptController extends Controller
             });
         }
 
+        $statusFilter = (string) $request->query('status', 'todos');
+        if ($statusFilter === 'ativos') {
+            $query->whereNull('cancelled_at');
+        } elseif ($statusFilter === 'cancelados') {
+            $query->whereNotNull('cancelled_at');
+        }
+
+        $order = (string) $request->query('ordem', 'recentes');
+        if ($order === 'antigos') {
+            $query->orderBy('number_int');
+        } else {
+            $query->orderByDesc('number_int');
+        }
+
+        $firstNumber = Receipt::query()->where('user_id', $userId)->orderBy('number_int')->value('number');
+        $lastNumber = Receipt::query()->where('user_id', $userId)->orderByDesc('number_int')->value('number');
+
         return view('receipts.index', [
-            'receipts' => $query->paginate(20)->withQueryString(),
+            'receipts' => $query->paginate(50)->withQueryString(),
             'search' => $search,
+            'statusFilter' => $statusFilter,
+            'order' => $order,
+            'firstNumber' => $firstNumber,
+            'lastNumber' => $lastNumber,
         ]);
     }
 
@@ -95,11 +117,22 @@ class ReceiptController extends Controller
 
         $receipt->load('competency.contract.property');
 
-        $signedUrl = URL::temporarySignedRoute('receipts.public', now()->addDays(30), ['receipt' => $receipt->id]);
+        $expiresAt = now('America/Sao_Paulo')->addDays(30);
+        $signedUrl = URL::temporarySignedRoute('receipts.public', $expiresAt, ['receipt' => $receipt->id]);
+
+        $phoneDigits = preg_replace('/\D/', '', (string) ($receipt->competency->contract->tenant_phone ?? '')) ?? '';
+        $whatsText = rawurlencode(
+            "Recibo {$receipt->number} — {$receipt->formattedAmount()} ({$receipt->period_label}, {$receipt->property_nickname}). Link: {$signedUrl}"
+        );
+        $whatsappUrl = $phoneDigits !== ''
+            ? 'https://wa.me/'.(str_starts_with($phoneDigits, '55') ? $phoneDigits : '55'.$phoneDigits).'?text='.$whatsText
+            : 'https://wa.me/?text='.$whatsText;
 
         return view('receipts.show', [
             'receipt' => $receipt,
             'signedUrl' => $signedUrl,
+            'signedUntil' => $expiresAt,
+            'whatsappUrl' => $whatsappUrl,
         ]);
     }
 
@@ -113,6 +146,21 @@ class ReceiptController extends Controller
         $pdf = Pdf::loadView('receipts.pdf', [
             'receipt' => $receipt,
             'public' => false,
+        ])->setPaper('a4');
+
+        $filename = 'recibo-'.$receipt->number.'.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    public function publicPdf(Request $request, Receipt $receipt)
+    {
+        $receipt->increment('reprint_count');
+        $receipt->refresh();
+
+        $pdf = Pdf::loadView('receipts.pdf', [
+            'receipt' => $receipt,
+            'public' => true,
         ])->setPaper('a4');
 
         $filename = 'recibo-'.$receipt->number.'.pdf';
@@ -139,15 +187,24 @@ class ReceiptController extends Controller
             'cancel_reason' => $data['cancel_reason'],
         ]);
 
-        return back()->with('status', 'Recibo cancelado.');
+        return back()->with('status', 'Recibo cancelado. A sequência não pula número.');
     }
 
     public function publicShow(Request $request, Receipt $receipt): View
     {
         $receipt->load('competency.contract.property');
 
+        $expiresTs = $request->query('expires');
+        $validUntil = is_numeric($expiresTs)
+            ? CarbonImmutable::createFromTimestamp((int) $expiresTs, 'America/Sao_Paulo')
+            : CarbonImmutable::parse($receipt->issued_on)->addDays(30);
+
+        $pdfUrl = URL::temporarySignedRoute('receipts.public-pdf', $validUntil, ['receipt' => $receipt->id]);
+
         return view('receipts.public', [
             'receipt' => $receipt,
+            'validUntil' => $validUntil,
+            'pdfUrl' => $pdfUrl,
         ]);
     }
 }

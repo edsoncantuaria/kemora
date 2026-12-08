@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - 2026-12-08
+
+- **Redesign completo v2 "Correnteza"**: fundo geleira fria (`#E7ECF1`), tinta azul-noite (`#0A1E33`), laranja-sinal (`#D9480F`) como única cor de ação, tema escuro "modo noite" (`#081222` / `#FF6A1A`), tipografia auto-hospedada **Sora** + **Instrument Sans** em `public/fonts/` (sem Bricolage Grotesque e sem dependência externa).
+- **Navegação superior segmentada + tab bar inferior mobile**: Painel · Imóveis · Recibos · Relatórios · Conta, sem sidebar.
+- **Painel de fluxo (`/painel`)**: trilho de 12 meses, rio segmentado com correnteza animada (recebido / atrasado / a vencer), linha do tempo horizontal com nós por vencimento e marcador `HOJE`, count-up nos valores grandes, sheet "Marcar recebido" com Pix copia e cola e emissão imediata do recibo (com animação de nascimento), desfazer recebimento, ajustar valor e lembrete de aniversário de contrato.
+- **Landing ao vivo (`/`)**: quadro do mês corrente interativo usando os dados reais do demo — clicar num imóvel e marcar recebido emite o recibo ali mesmo.
+- **Comprovante de fluxo (Recibo + PDF)**: novo visual azul-noite com valor gigante + extenso, linha de vida (Emitido → Recebido → Compartilhado), compartilhamento por link público assinado (30 dias), botão **WhatsApp** (`wa.me`), PDF A4 atualizado (sem picote nem canhoto) e cancelamento com motivo preservando a sequência.
+- **Despesas por imóvel e lucro real**: novo model `Expense` (`POST /imoveis/{property}/despesas`), exibido em Imóveis, Relatórios e incluído no backup JSON.
+- **Relatórios (`/relatorios`)**: KPIs do ano, barras mensais, lucro real por imóvel, lista/lançamento de despesas e **estimativa do carnê-leão** (`base × 27,5% − R$ 896,00`, claramente identificada como estimativa).
+- **Simulador e agendamento de reajuste (`/contratos/{contract}`)**: "O ano em uma linha" (12 nós), checklist editável de documentos, simulador Atual → Diferença → Novo valor (IPCA 4,68%, IGP-M 6,12%, INPC 4,85% editáveis ou valor fixo) e agendamento (`POST /contratos/{contract}/reajuste`) respeitado pelo `CompetencySynchronizer` sem sobrescrever ajustes manuais.
+- **Portal do inquilino (`/portal/{contract}`)**: próximo vencimento, **Pix copia e cola** (payload EMV/BR Code gerado a partir da chave Pix do locador), histórico mês a mês e recibo atual com 2ª via em PDF.
+- **Seed de demonstração v2**: 4 imóveis (incluindo Kitnet Centro para demonstrar estado atrasado), sequência intacta `ZL-000001..ZL-000027` (`ZL-000016` cancelado, `ZL-000017` ajustado) e 8 despesas de 2026.
+
 ## 0.3.0 - 2026-12-05
 
 - Landing de venda completa (problema/solução, prova com capturas, limites, planos sob consulta, FAQ, CTAs, SEO/OG/canonical/sitemap/robots) com animação de assinatura (etiquetas de chave), reveal ao rolar e contadores reais; respeita `prefers-reduced-motion`.

@@ -1,121 +1,265 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Quadro do mês'])
 
 @section('content')
-<div class="page-shell">
-    <div class="container-page">
-        <div class="page-header">
-            <div>
-                <p class="eyebrow">Quadro do mês</p>
-                <h1 class="page-title">Seus aluguéis</h1>
-                <p class="page-subtitle">Marque o que foi recebido e emita o recibo quando precisar.</p>
-            </div>
-            <div class="month-picker no-print">
-                <a class="btn btn-secondary btn-sm" href="{{ route('dashboard', ['mes' => $previousMonth->format('Y-m')]) }}" aria-label="Mês anterior">
-                    <span aria-hidden="true">←</span>
-                </a>
-                <span class="month-picker-label">{{ ucfirst($month->locale('pt_BR')->translatedFormat('F \d\e Y')) }}</span>
-                <a class="btn btn-secondary btn-sm" href="{{ route('dashboard', ['mes' => $nextMonth->format('Y-m')]) }}" aria-label="Próximo mês">
-                    <span aria-hidden="true">→</span>
-                </a>
-            </div>
+    @php
+        $monthTitle = ucfirst($month->locale('pt_BR')->translatedFormat('F/Y'));
+        $monthNameLower = $month->locale('pt_BR')->translatedFormat('F');
+        $monthShortLower = $month->locale('pt_BR')->translatedFormat('M/Y');
+        $totalCents = $summary['due_cents'];
+        $receivedCents = $summary['received_cents'];
+        $lateCents = $summary['late_cents'];
+        $openCents = $summary['open_cents'];
+        $pctReceived = $totalCents > 0 ? round(($receivedCents / $totalCents) * 100, 1) : 0;
+        $pctLate = $totalCents > 0 ? round(($lateCents / $totalCents) * 100, 1) : 0;
+        $pctOpen = $totalCents > 0 ? round(($openCents / $totalCents) * 100, 1) : 0;
+        $pctFlow = $totalCents > 0 ? (int) round(($receivedCents / $totalCents) * 100) : 0;
+        $daysInMonth = $month->daysInMonth;
+        $isCurrentMonth = $month->format('Y-m') === $today->format('Y-m');
+        $todayDay = $isCurrentMonth ? (int) $today->day : null;
+        $todayPct = $todayDay !== null && $daysInMonth > 1
+            ? round((($todayDay - 1) / ($daysInMonth - 1)) * 100, 2)
+            : ($month->lt($today->startOfMonth()) ? 100 : 0);
+        $shortMonthAbbr = mb_strtolower($month->locale('pt_BR')->translatedFormat('M'));
+    @endphp
+
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Quadro do mês · referência {{ $today->format('d/m/Y') }}</div>
+            <h1>O fluxo de {{ $monthNameLower }}</h1>
+            <p class="page-lead">O dinheiro entrando ao longo do mês: cada nó da linha é um vencimento.</p>
         </div>
-
-        <div class="summary-grid" aria-label="Resumo do mês">
-            <div class="summary-card">
-                <p class="summary-label">A receber no mês</p>
-                <p class="summary-value mono-num">R$ {{ number_format($summary['due_cents'] / 100, 2, ',', '.') }}</p>
-            </div>
-            <div class="summary-card">
-                <p class="summary-label">Recebido</p>
-                <p class="summary-value mono-num ok">R$ {{ number_format($summary['received_cents'] / 100, 2, ',', '.') }}</p>
-            </div>
-            <div class="summary-card">
-                <p class="summary-label">Atrasado</p>
-                <p class="summary-value mono-num {{ $summary['late_cents'] > 0 ? 'danger' : '' }}">R$ {{ number_format($summary['late_cents'] / 100, 2, ',', '.') }}</p>
-            </div>
+        <div class="head-actions">
+            <a href="{{ route('receipts.index') }}" class="btn btn-sec">Ver recibos</a>
+            <a href="{{ route('properties.create') }}" class="btn">+ Novo imóvel</a>
         </div>
+    </div>
 
-        @if ($adjustmentReminders->isNotEmpty())
-            <div class="alert alert-info" role="status">
-                <p style="font-weight:500; margin-bottom:4px;">Mês de aniversário do contrato</p>
-                <p class="small">
-                    @foreach ($adjustmentReminders as $contract)
-                        <span style="display:block;">
-                            {{ $contract->property->nickname }} ({{ $contract->tenant_name }}): reajuste anual; informe o novo valor se houver mudança.
-                            <a href="{{ route('contracts.show', $contract) }}" style="text-decoration:underline; text-underline-offset:3px;">Abrir histórico</a>
-                        </span>
-                    @endforeach
-                </p>
-            </div>
-        @endif
-
-        @if (count($items) === 0)
-            <div class="panel">
-                <div class="empty-state">
-                    <p class="empty-state-title">Nenhuma competência neste mês.</p>
-                    <p>Cadastre um imóvel e um contrato para ver o quadro.</p>
-                    <p style="margin-top:16px;"><a class="btn btn-primary" href="{{ route('properties.index') }}">Ir para imóveis</a></p>
+    <div class="stack" x-data="{ filter: 'todos' }">
+        {{-- Navegador de mês + trilho de 12 meses --}}
+        <div class="card card-pad" style="padding:16px 18px;">
+            <div class="row-between">
+                <div class="mes-nav">
+                    <a href="{{ route('dashboard', ['mes' => $previousMonth->format('Y-m')]) }}" class="mes-arrow" aria-label="Mês anterior">←</a>
+                    <span class="mes-titulo" aria-live="polite">{{ $monthTitle }}</span>
+                    <a href="{{ route('dashboard', ['mes' => $nextMonth->format('Y-m')]) }}" class="mes-arrow" aria-label="Próximo mês">→</a>
+                </div>
+                <div class="chips" role="group" aria-label="Filtrar competências">
+                    <button type="button" class="chip" :class="{ 'ativo': filter === 'todos' }" :aria-pressed="String(filter === 'todos')" @click="filter = 'todos'">Todos</button>
+                    <button type="button" class="chip" :class="{ 'ativo': filter === 'aberto' }" :aria-pressed="String(filter === 'aberto')" @click="filter = 'aberto'">A receber</button>
+                    <button type="button" class="chip" :class="{ 'ativo': filter === 'atrasados' }" :aria-pressed="String(filter === 'atrasados')" @click="filter = 'atrasados'">Atrasados</button>
+                    <button type="button" class="chip" :class="{ 'ativo': filter === 'recebidos' }" :aria-pressed="String(filter === 'recebidos')" @click="filter = 'recebidos'">Recebidos</button>
                 </div>
             </div>
-        @else
-            <div class="tag-board">
-                @foreach ($items as $item)
-                    @php
-                        $competency = $item['competency'];
-                        $contract = $item['contract'];
-                        $property = $item['property'];
-                        $status = $item['status'];
-                        $stampClass = $status === 'recebido' ? 'stamp-paid' : ($status === 'atrasado' ? 'stamp-late' : 'stamp-pending');
-                        $statusLabel = $status === 'recebido' ? 'Recebido' : ($status === 'atrasado' ? 'Atrasado' : 'Aguardando');
-                    @endphp
-                    <article class="key-tag key-tag--{{ $status }}" aria-label="{{ $property->nickname }}, {{ $statusLabel }}">
-                        <div class="key-tag-top">
-                            <div style="min-width:0;">
-                                <p class="key-tag-name">{{ $property->nickname }}</p>
-                                <p class="key-tag-tenant">{{ $contract->tenant_name }}</p>
-                            </div>
-                            <span class="stamp {{ $stampClass }}">
-                                <span class="stamp-dot" aria-hidden="true"></span>
-                                <span>{{ $statusLabel }}</span>
-                            </span>
-                        </div>
 
-                        <p class="key-tag-value">R$ {{ number_format($competency->amount_cents / 100, 2, ',', '.') }}</p>
-                        <p class="key-tag-due">
-                            Vencimento: dia {{ $competency->due_on->format('d/m/Y') }}
-                            @if ($competency->isPaid())
-                                · recebido em {{ $competency->received_at?->format('d/m/Y') }} ({{ $competency->payment_method }})
-                            @endif
-                        </p>
-
-                        <div class="key-tag-actions no-print">
-                            @if (! $competency->isPaid())
-                                <button
-                                    type="button"
-                                    class="btn btn-primary btn-sm"
-                                    @click="$dispatch('zelo-receive', { action: @js(route('competencies.receive', $competency)), label: @js('Marcar '.$property->nickname.' como recebido'), receivedAt: @js($today->toDateString()), trigger: $el })"
-                                >
-                                    Marcar recebido
-                                </button>
-                            @endif
-
-                            @if ($competency->isPaid() && ! $competency->receipt)
-                                <form method="POST" action="{{ route('receipts.store', $competency) }}">
-                                    @csrf
-                                    <button type="submit" class="btn btn-secondary btn-sm">Emitir recibo</button>
-                                </form>
-                            @endif
-
-                            @if ($competency->receipt)
-                                <a class="btn btn-secondary btn-sm" href="{{ route('receipts.show', $competency->receipt) }}">Ver recibo</a>
-                            @endif
-
-                            <a class="btn btn-ghost btn-sm" href="{{ route('contracts.show', $contract) }}">Histórico</a>
-                        </div>
-                    </article>
+            <nav class="mes-trilho mt-3" aria-label="Trilho dos 12 meses de {{ $month->year }}">
+                @foreach ($monthRail as $mItem)
+                    <a href="{{ route('dashboard', ['mes' => $mItem['ym']]) }}"
+                       class="{{ $mItem['active'] ? 'ativo' : '' }}"
+                       @if($mItem['active']) aria-current="page" @endif>
+                        <span class="mm">{{ $mItem['short'] }}</span>
+                        <span class="mv tnum">{{ $mItem['received_count'] }}/{{ $mItem['total_count'] }} pagos</span>
+                    </a>
                 @endforeach
+            </nav>
+        </div>
+
+        {{-- Rio segmentado + linha do tempo horizontal --}}
+        <section class="card flow" aria-label="Fluxo do mês">
+            <div class="flow-top">
+                <div>
+                    <div class="flow-label">Já entrou em {{ $monthShortLower }}</div>
+                    <div class="flow-big tnum" style="font-size:clamp(36px,5.4vw,54px);margin-top:6px;">
+                        <span class="cur">R$</span><span data-countup="{{ $receivedCents }}">{{ number_format($receivedCents / 100, 2, ',', '.') }}</span>
+                    </div>
+                </div>
+                <div class="flow-top-right">
+                    <div class="flow-label">Previsto no mês</div>
+                    <div class="flow-big tnum" style="font-size:clamp(22px,3vw,28px);margin-top:8px;">R$ {{ number_format($totalCents / 100, 2, ',', '.') }}</div>
+                    <div class="muted" style="font-size:13px;margin-top:2px;">{{ $summary['received_count'] }} de {{ $summary['total_count'] }} imóveis · {{ $pctFlow }}% do fluxo</div>
+                </div>
             </div>
-        @endif
+
+            <div class="rio" role="img" aria-label="Recebido R$ {{ number_format($receivedCents / 100, 2, ',', '.') }} de R$ {{ number_format($totalCents / 100, 2, ',', '.') }} previstos">
+                <div class="rio-seg recebido" style="width:{{ $pctReceived }}%;"></div>
+                <div class="rio-seg atrasado" style="width:{{ $pctLate }}%;"></div>
+                <div class="rio-seg aberto" style="width:{{ $pctOpen }}%;"></div>
+            </div>
+
+            <div class="rio-legenda">
+                <span><i class="leg-swatch recebido"></i>Recebido · <b class="tnum">R$ {{ number_format($receivedCents / 100, 2, ',', '.') }}</b></span>
+                <span><i class="leg-swatch atrasado"></i>Atrasado · <b class="tnum">R$ {{ number_format($lateCents / 100, 2, ',', '.') }}</b></span>
+                <span><i class="leg-swatch aberto"></i>A vencer · <b class="tnum">R$ {{ number_format($openCents / 100, 2, ',', '.') }}</b></span>
+            </div>
+
+            <div class="timeline">
+                <div class="timeline-track">
+                    <div class="timeline-line"></div>
+                    <div class="timeline-fill" style="width:{{ $todayPct }}%;"></div>
+                    @if ($todayDay !== null)
+                        <div class="timeline-today" style="left:{{ $todayPct }}%;"><i>HOJE · DIA {{ $todayDay }}</i></div>
+                    @endif
+                    @foreach ($items as $item)
+                        <a href="#comp-{{ $item['competency']->id }}"
+                           class="tl-node {{ $item['visual']['day_class'] }}"
+                           style="left:{{ $item['node_left_pct'] }}%;"
+                           aria-label="{{ $item['property']->nickname }}: {{ $item['visual']['label'] }}, vence dia {{ $item['day'] }}">
+                            <span class="no">{{ $item['visual']['node_mark'] }}</span>
+                            <span class="dia"><span class="dia-prefix">dia </span>{{ $item['day'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+                <div class="timeline-scale">
+                    <span>dia 1</span>
+                    <span>{{ $monthNameLower }} de {{ $month->year }}</span>
+                    <span>dia {{ $daysInMonth }}</span>
+                </div>
+            </div>
+        </section>
+
+        {{-- Lembrete de aniversário de contrato --}}
+        @foreach ($adjustmentReminders as $reminder)
+            @php
+                $remContract = $reminder['contract'];
+                $remMonthLabel = mb_strtolower($reminder['anniversary_month']->locale('pt_BR')->translatedFormat('M/Y'));
+            @endphp
+            <aside class="lembrete" aria-label="Lembrete de reajuste">
+                <span class="ico" aria-hidden="true">↗</span>
+                <p>
+                    <b>Aniversário de contrato próximo:</b> {{ $remContract->property->nickname }} · {{ $remContract->tenant_name }} completa 12 meses em <b>{{ $remMonthLabel }}</b>. Simule o reajuste antes de avisar o inquilino.
+                </p>
+                <a href="{{ route('contracts.show', $remContract) }}#simulador" class="btn btn-sec btn-sm">Simular reajuste</a>
+            </aside>
+        @endforeach
+
+        {{-- Quem paga quando --}}
+        <section class="card" aria-label="Competências do mês">
+            <div class="card-head" style="padding:18px 22px 0;">
+                <h2>
+                    Quem paga quando
+                    <span class="info">
+                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre recebimento integral">i</button>
+                        <span class="popover" hidden>Cada linha representa o aluguel integral do mês. Para descontos ou acréscimos combinados, use "Ajustar" antes de marcar recebido.</span>
+                    </span>
+                </h2>
+                <span class="muted" style="font-size:12px;letter-spacing:0.06em;font-weight:700;">SEM RECEBIMENTO PARCIAL</span>
+            </div>
+
+            @if (count($items) === 0)
+                <div class="card-pad muted">
+                    Nenhuma competência neste mês. Cadastre um contrato em <a href="{{ route('properties.index') }}">Imóveis</a> para começar o fluxo.
+                </div>
+            @else
+                <div class="fluxo-lista">
+                    @foreach ($items as $item)
+                        @php
+                            $comp = $item['competency'];
+                            $contract = $item['contract'];
+                            $property = $item['property'];
+                            $visual = $item['visual'];
+                            $isPaid = $comp->isPaid();
+                            $isLate = $item['status'] === \App\Models\Competency::STATUS_LATE;
+                            $dayFormatted = str_pad((string) $item['day'], 2, '0', STR_PAD_LEFT);
+                        @endphp
+                        <div id="comp-{{ $comp->id }}"
+                             class="fluxo-row"
+                             x-show="filter === 'todos' || (filter === 'recebidos' && {{ $isPaid ? 'true' : 'false' }}) || (filter === 'aberto' && {{ ! $isPaid ? 'true' : 'false' }}) || (filter === 'atrasados' && {{ $isLate ? 'true' : 'false' }})">
+                            <div class="fluxo-dia {{ $visual['day_class'] }}" aria-hidden="true">
+                                <b>{{ $dayFormatted }}</b>
+                                <span>{{ $shortMonthAbbr }}</span>
+                            </div>
+
+                            <div class="fluxo-quem">
+                                <b><a href="{{ route('contracts.show', $contract) }}" style="color:var(--ink);">{{ $property->nickname }}</a></b>
+                                <span>{{ $contract->tenant_name }} · {{ $property->address }}</span>
+                            </div>
+
+                            <div class="fluxo-valor">
+                                <b class="tnum">R$ {{ number_format($comp->amount_cents / 100, 2, ',', '.') }}</b>
+                                <span>{{ $comp->manually_adjusted ? 'valor ajustado · ' : '' }}vence dia {{ $item['day'] }}</span>
+                            </div>
+
+                            <div class="fluxo-status">
+                                <span class="pill {{ $visual['pill_class'] }}">{{ $visual['label'] }}</span>
+                                <span class="pill-sub">{{ $visual['sub'] }}</span>
+                            </div>
+
+                            <div class="fluxo-acoes">
+                                @if ($isPaid)
+                                    @if ($comp->receipt)
+                                        <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">Recibo {{ $comp->receipt->number }}</a>
+                                    @else
+                                        <form method="POST" action="{{ route('receipts.store', $comp) }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
+                                        </form>
+                                    @endif
+                                    <button type="button" class="btn btn-ghost btn-sm"
+                                            @click="$dispatch('zelo-confirm', {
+                                                title: 'Desfazer recebimento?',
+                                                message: @js('O recebimento de '.$property->nickname.' (R$ '.number_format($comp->amount_cents / 100, 2, ',', '.').') volta para "a receber"'.($comp->receipt ? ' e o recibo '.$comp->receipt->number.' é cancelado.' : '.')),
+                                                confirmLabel: 'Sim, desfazer',
+                                                cancelLabel: 'Manter recebido',
+                                                danger: true,
+                                                action: @js(route('competencies.undo-receive', $comp)),
+                                                method: 'POST',
+                                                fields: { cancel_receipt: '1' },
+                                                trigger: $el
+                                            })">
+                                        Desfazer
+                                    </button>
+                                @else
+                                    <button type="button" class="btn btn-sm"
+                                            @click="$dispatch('zelo-receive', {
+                                                action: @js(route('competencies.receive', $comp)),
+                                                label: @js($property->nickname.' · '.$monthShortLower),
+                                                subtitle: @js($contract->tenant_name.' — R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
+                                                receivedAt: @js($today->toDateString()),
+                                                paymentMethod: 'pix',
+                                                emitReceipt: true,
+                                                pixPayload: @js($item['pix_payload']),
+                                                pixQrSvg: @js($item['pix_qr_svg']),
+                                                trigger: $el
+                                            })">
+                                        Marcar recebido
+                                    </button>
+                                    <button type="button" class="btn btn-sec btn-sm"
+                                            @click="$dispatch('zelo-adjust', {
+                                                action: @js(route('competencies.update-amount', $comp)),
+                                                label: @js('Ajustar valor · '.$property->nickname),
+                                                amountBrl: @js('R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
+                                                adjustNote: @js($comp->adjust_note ?? ''),
+                                                trigger: $el
+                                            })">
+                                        Ajustar
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
     </div>
-</div>
+
+    {{-- Modal: recibo nascido no fluxo após marcar recebido --}}
+    @if ($bornReceipt)
+        <div x-data="{ open: true }" x-show="open" @keydown.escape.window="open = false">
+            <div class="modal-backdrop" @click.self="open = false">
+                <div class="modal-box modal-box--wide" role="dialog" aria-modal="true" aria-labelledby="born-receipt-title">
+                    <div class="modal-head">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:2px;">Recibo emitido no fluxo</div>
+                            <h2 id="born-receipt-title">Recebimento registrado</h2>
+                        </div>
+                        <button type="button" class="modal-close" @click="open = false" aria-label="Fechar">×</button>
+                    </div>
+                    @include('receipts._paper', ['receipt' => $bornReceipt, 'animate' => true])
+                    <div class="modal-foot">
+                        <button type="button" class="btn btn-sec" @click="open = false">Voltar ao quadro</button>
+                        <a href="{{ route('receipts.show', $bornReceipt) }}" class="btn">Abrir página do recibo</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 @endsection

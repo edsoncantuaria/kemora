@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Rules\CpfOrCnpj;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ContractRequest extends FormRequest
 {
@@ -20,12 +21,14 @@ class ContractRequest extends FormRequest
         return [
             'tenant_name' => ['required', 'string', 'max:120'],
             'tenant_document' => ['nullable', 'string', 'max:18', new CpfOrCnpj],
+            'tenant_phone' => ['nullable', 'string', 'max:30'],
             'monthly_rent_brl' => ['required', 'string'],
             'monthly_rent_cents' => ['required', 'integer', 'min:1'],
             'due_day' => ['required', 'integer', 'min:1', 'max:28'],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'adjustment_note' => ['nullable', 'string', 'max:255'],
+            'adjustment_index' => ['nullable', 'string', Rule::in(['IPCA', 'IGPM', 'INPC'])],
         ];
     }
 
@@ -62,8 +65,11 @@ class ContractRequest extends FormRequest
         if ($clean === null) {
             return null;
         }
-        $clean = str_replace(['.', ' '], '', trim($clean));
-        $clean = str_replace(',', '.', $clean);
+        $clean = str_replace(' ', '', trim($clean));
+        if (str_contains($clean, ',')) {
+            $clean = str_replace('.', '', $clean);
+            $clean = str_replace(',', '.', $clean);
+        }
         if ($clean === '' || ! is_numeric($clean)) {
             return null;
         }

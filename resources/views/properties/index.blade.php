@@ -1,74 +1,117 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Imóveis'])
 
 @section('content')
-<div class="page-shell">
-    <div class="container-page">
-        <div class="page-header">
-            <div>
-                <p class="eyebrow">Cadastro</p>
-                <h1 class="page-title">Imóveis e contratos</h1>
-                <p class="page-subtitle">Cada imóvel pode ter um contrato ativo por vez. O histórico de competências fica no contrato.</p>
+    @php
+        $monthShort = mb_strtolower($month->locale('pt_BR')->translatedFormat('M'));
+        $monthFull = mb_strtolower($month->locale('pt_BR')->translatedFormat('F'));
+    @endphp
+
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Carteira · {{ $cards->count() }} {{ $cards->count() === 1 ? 'imóvel' : 'imóveis' }}</div>
+            <h1>Seus imóveis, um fluxo cada</h1>
+            <p class="page-lead">Valor, inquilino, situação de {{ $monthFull }} e o lucro real do mês.</p>
+        </div>
+        <div class="head-actions">
+            <a href="{{ route('properties.create') }}" class="btn">+ Novo imóvel</a>
+        </div>
+    </div>
+
+    <div x-data="{ query: '', filter: 'todos' }">
+        <div class="row mb-4">
+            <input type="search" class="input" style="max-width:340px;" x-model="query" placeholder="Buscar por imóvel, inquilino ou bairro…" aria-label="Buscar imóveis">
+            <div class="chips" role="group" aria-label="Filtrar imóveis">
+                <button type="button" class="chip" :class="{ 'ativo': filter === 'todos' }" :aria-pressed="String(filter === 'todos')" @click="filter = 'todos'">Todos</button>
+                <button type="button" class="chip" :class="{ 'ativo': filter === 'alugados' }" :aria-pressed="String(filter === 'alugados')" @click="filter = 'alugados'">Alugados</button>
+                <button type="button" class="chip" :class="{ 'ativo': filter === 'vagos' }" :aria-pressed="String(filter === 'vagos')" @click="filter = 'vagos'">Vagos</button>
             </div>
-            <a class="btn btn-primary" href="{{ route('properties.create') }}">Novo imóvel</a>
         </div>
 
-        @if ($properties->isEmpty())
-            <div class="panel">
-                <div class="empty-state">
-                    <p class="empty-state-title">Nenhum imóvel cadastrado.</p>
-                    <p>Cadastre o primeiro imóvel para começar.</p>
-                </div>
+        @if ($cards->isEmpty())
+            <div class="card card-pad">
+                <p class="muted">Você ainda não cadastrou nenhum imóvel.</p>
+                <a href="{{ route('properties.create') }}" class="btn mt-3">Cadastrar primeiro imóvel</a>
             </div>
         @else
-            <div style="display:grid; gap:20px;">
-                @foreach ($properties as $property)
-                    <section class="panel" aria-labelledby="property-{{ $property->id }}">
-                        <div class="panel-header">
+            <div class="grid-2">
+                @foreach ($cards as $card)
+                    @php
+                        $property = $card['property'];
+                        $active = $card['active_contract'];
+                        $latest = $card['latest_contract'];
+                        $comp = $card['month_comp'];
+                        $visual = $card['month_visual'];
+                        $searchBlob = mb_strtolower(implode(' ', array_filter([
+                            $property->nickname,
+                            $property->neighborhood,
+                            $property->address,
+                            $property->city,
+                            $active?->tenant_name,
+                        ])));
+                        $segClass = 'aberto';
+                        if ($comp && $comp->isPaid()) {
+                            $segClass = 'recebido';
+                        } elseif ($comp && $comp->status($today) === \App\Models\Competency::STATUS_LATE) {
+                            $segClass = 'atrasado';
+                        }
+                    @endphp
+                    <article class="card imovel-card"
+                             x-show="(filter === 'todos' || (filter === 'alugados' && {{ $card['is_rented'] ? 'true' : 'false' }}) || (filter === 'vagos' && {{ ! $card['is_rented'] ? 'true' : 'false' }})) && (!query.trim() || @js($searchBlob).includes(query.trim().toLowerCase()))">
+                        <div class="imovel-top">
                             <div>
-                                <h2 class="panel-title" id="property-{{ $property->id }}">{{ $property->nickname }}</h2>
-                                <p class="muted small">{{ $property->address }} — {{ $property->city }}/{{ $property->state }}</p>
-                                @if ($property->notes)
-                                    <p class="muted small" style="margin-top:4px;">{{ $property->notes }}</p>
-                                @endif
-                            </div>
-                            <div class="flex gap-2 flex-wrap no-print">
-                                <a class="btn btn-secondary btn-sm" href="{{ route('properties.edit', $property) }}">Editar imóvel</a>
-                                <a class="btn btn-primary btn-sm" href="{{ route('contracts.create', $property) }}">Novo contrato</a>
-                            </div>
-                        </div>
-                        <div class="panel-body" style="padding-top:0;">
-                            @if ($property->contracts->isEmpty())
-                                <p class="muted small" style="padding-top:16px;">Nenhum contrato cadastrado.</p>
-                            @else
-                                <div class="list" style="margin-top:16px;">
-                                    @foreach ($property->contracts as $contract)
-                                        <div class="list-row">
-                                            <div>
-                                                <p class="list-title">{{ $contract->tenant_name }}</p>
-                                                <p class="list-meta">
-                                                    R$ {{ number_format($contract->monthly_rent_cents / 100, 2, ',', '.') }}
-                                                    · vence dia {{ $contract->due_day }}
-                                                    · início {{ $contract->starts_on->format('d/m/Y') }}
-                                                    @if ($contract->ends_on)
-                                                        · fim {{ $contract->ends_on->format('d/m/Y') }}
-                                                    @else
-                                                        · ativo
-                                                    @endif
-                                                </p>
-                                            </div>
-                                            <div class="flex gap-2 flex-wrap no-print">
-                                                <a class="btn btn-secondary btn-sm" href="{{ route('contracts.show', $contract) }}">Histórico</a>
-                                                <a class="btn btn-ghost btn-sm" href="{{ route('contracts.edit', $contract) }}">Editar</a>
-                                            </div>
-                                        </div>
-                                    @endforeach
+                                <h3>{{ $property->nickname }}</h3>
+                                <div class="im-tipo">
+                                    {{ $property->type ?: 'Imóvel' }}
+                                    @if ($property->neighborhood) · {{ $property->neighborhood }} @endif
+                                    · {{ $property->city }}/{{ $property->state }}
                                 </div>
+                            </div>
+                            @if ($visual)
+                                <span class="pill {{ $visual['pill_class'] }}">{{ $visual['label'] }}</span>
+                            @elseif (! $active)
+                                <span class="pill p-aberto">VAGO</span>
                             @endif
                         </div>
-                    </section>
+
+                        <div class="imovel-valor">
+                            @if ($active)
+                                <div class="v tnum">R$ {{ number_format($active->monthly_rent_cents / 100, 2, ',', '.') }} <small>/ mês</small></div>
+                                <div class="s">
+                                    {{ $active->tenant_name }} · vence dia {{ str_pad((string) $active->due_day, 2, '0', STR_PAD_LEFT) }}
+                                    · R$ {{ number_format($card['year_received_cents'] / 100, 2, ',', '.') }} recebidos em {{ $month->year }}
+                                </div>
+                            @else
+                                <div class="v muted" style="font-size:24px;">Sem contrato ativo</div>
+                                <div class="s">{{ $property->address }}</div>
+                            @endif
+                        </div>
+
+                        <div class="imovel-fluxo">
+                            <div class="rio" role="img" aria-label="Fluxo de {{ $monthFull }} deste imóvel">
+                                <div class="rio-seg {{ $segClass }}" style="width:100%;"></div>
+                            </div>
+                            <div class="rio-legenda">
+                                <span>Recebido {{ $monthShort }}: <b class="tnum">R$ {{ number_format($card['month_received_cents'] / 100, 2, ',', '.') }}</b></span>
+                                <span>Despesas {{ $monthShort }}: <b class="tnum">R$ {{ number_format($card['month_expenses_cents'] / 100, 2, ',', '.') }}</b></span>
+                                <span>Lucro real: <b class="tnum">{{ $card['month_profit_cents'] < 0 ? '-R$ ' . number_format(abs($card['month_profit_cents']) / 100, 2, ',', '.') : 'R$ ' . number_format($card['month_profit_cents'] / 100, 2, ',', '.') }}</b></span>
+                            </div>
+                        </div>
+
+                        <div class="imovel-foot">
+                            @if ($active)
+                                <a class="btn btn-sec btn-sm" href="{{ route('contracts.show', $active) }}">Contrato e reajuste</a>
+                                <a class="btn btn-sec btn-sm" href="{{ route('portal.show', $active) }}">Portal do inquilino</a>
+                                @if ($comp && $comp->receipt)
+                                    <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">Recibo</a>
+                                @endif
+                            @else
+                                <a class="btn btn-sm" href="{{ route('contracts.create', $property) }}">Novo contrato</a>
+                                <a class="btn btn-sec btn-sm" href="{{ route('properties.edit', $property) }}">Editar imóvel</a>
+                            @endif
+                        </div>
+                    </article>
                 @endforeach
             </div>
         @endif
     </div>
-</div>
 @endsection

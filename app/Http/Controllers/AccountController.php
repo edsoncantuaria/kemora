@@ -39,6 +39,7 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'cpf' => ['nullable', 'string', 'max:14', new Cpf],
             'city' => ['nullable', 'string', 'max:120'],
+            'pix_key' => ['nullable', 'string', 'max:140'],
         ]);
 
         $request->user()->update($data);

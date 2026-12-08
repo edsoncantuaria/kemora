@@ -4,37 +4,43 @@
 
 # Zelo
 
-**Rental tracking for individual landlords in Brazil. Mark payments received and issue PDF receipts.**
+**Rental cash-flow tracking for individual landlords in Brazil. Mark payments received and issue numbered PDF receipts.**
 
-For landlords with 1–10 properties who want a clear monthly view and a ready receipt — no spreadsheet.
+For landlords with 1–10 properties who want the whole month on one timeline — received, late, upcoming, real profit, and ready receipts — no spreadsheet.
 
 [Quickstart](#quickstart) · [What it is](#what-it-is) · [Tests](#how-to-test) · [License](#license)
 
 **[English](README.md) · [Português (Brasil)](README.pt-BR.md)**
 
 ![CI](https://github.com/edsoncantuaria/zelo/actions/workflows/ci.yml/badge.svg)
-![License](https://img.shields.io/badge/license-MIT-1F6B4A)
+![License](https://img.shields.io/badge/license-MIT-0A1E33)
 ![PHP](https://img.shields.io/badge/PHP-8.3%2B-4F5B93)
-![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20)
+![Laravel](https://img.shields.io/badge/Laravel-13-D9480F)
 
 </div>
 
 > [!IMPORTANT]
-> Zelo is a local-first demo for tracking rent receipts. It does not process payments, issue bank slips, confirm Pix, or replace accounting/legal/tax advice. Do not use real personal data in the public demo.
+> Zelo is a local-first demo for tracking rent receipts. It does not process payments, issue bank slips, auto-confirm Pix, or replace accounting/legal/tax advice. Do not use real personal data in the public demo.
 
 <p align="center">
-  <img src="docs/assets/preview.gif" alt="Zelo flow: landing, login, monthly board, marking a payment as received, and receipts" width="760">
+  <img src="docs/assets/preview.gif" alt="Zelo v2 Correnteza flow: live landing board, login, monthly river & timeline, receive sheet with Pix, reports, and receipts" width="760">
 </p>
 
 ## What it is
 
-Zelo is a Laravel web app for Brazilian individual landlords (1–10 properties). It tracks properties and contracts, shows a monthly board (pending/late/paid), and issues numbered PDF receipts with the amount in words. The UI is in Brazilian Portuguese (pt-BR).
+Zelo is a Laravel 13 web app (Blade + Alpine.js + Tailwind v4 + SQLite) for Brazilian individual landlords (1–10 properties). Built around the **Correnteza** visual language, it turns the month into a horizontal timeline and segmented cash-flow river:
 
-It does **not** handle bank collection, Pix confirmation, fines/interest/index adjustments, lease contracts, or tax calculations.
+- **Monthly flow (`/painel`)**: 12-month rail, segmented river (received / late / upcoming), due-date timeline with `HOJE` marker, one-tap receive sheet with static Pix copia e cola, automatic numbered receipt birth, undo, manual amount adjustment, and contract anniversary reminders.
+- **Properties & Contracts (`/imoveis`, `/contratos/{id}`)**: mini-river and real monthly profit per property, 12-node annual timeline, document checklist, and **rent adjustment simulator & scheduler** (IPCA / IGP-M / INPC reference rates or fixed value).
+- **Receipts (`/recibos`, `/recibos/{id}`)**: unbroken per-landlord sequence (`ZL-000001…`), amount in words (pt-BR), receipt lifecycle (Issued → Received → Shared), A4 PDF, 30-day signed public link, WhatsApp share (`wa.me`), and cancellation with reason.
+- **Reports & Expenses (`/relatorios`)**: annual KPIs, monthly bars, real profit per property (revenue − expenses), per-property expense logging (IPTU, Condominium, Maintenance, Other), **estimated Carnê-Leão** (informational estimate only), CSV export, and JSON backup.
+- **Tenant Portal (`/portal/{contract}`)**: next rent due, static Pix copia e cola (EMV/BR Code), month-by-month history, and latest receipt / 2nd copy PDF.
+
+It does **not** issue bank slips, auto-confirm Pix, charge fines/interest, draft lease agreements, or file official income tax returns.
 
 ## What it validates
 
-Input/business rules (CPF/CNPJ, due day 1–28, rent amount > 0, contract dates, duplicate receipt, signed receipt URL, owner authorization) are covered by automated tests — see the full table in [README.pt-BR.md](README.pt-BR.md#o-que-valida).
+Input and business rules (CPF/CNPJ, due day 1–28, rent > 0, contract dates, duplicate receipt prevention, 30-day signed public URLs, owner authorization, expense validation, adjustment simulator/scheduler, Carnê-Leão estimate, EMV Pix payload) are covered by automated tests — see the full table in [README.pt-BR.md](README.pt-BR.md#o-que-valida).
 
 ## Quickstart
 
@@ -48,15 +54,16 @@ Expected output (server): `INFO  Server running on [http://127.0.0.1:8000].`
 
 Open `http://127.0.0.1:8000`.
 
-Local demo (created by the seeder): `demo@zelo.example` / `senha-demo-1234`.
+Local demo (created by `DemoSeeder` — 4 properties, 27 sequential receipts `ZL-000001..ZL-000027`, 8 expenses): `demo@zelo.example` / `senha-demo-1234`.
 
 ## How to test
 
 ```bash
 composer check
+npm run test:e2e
 ```
 
-Runs Pint, PHPStan/Larastan (level 5) and the PHPUnit suite — the same command used in CI.
+`composer check` runs Pint (`--test`), PHPStan/Larastan (level 5) and PHPUnit. `npm run test:e2e` runs Playwright E2E, Axe accessibility, contrast and overflow checks.
 
 ## License
 

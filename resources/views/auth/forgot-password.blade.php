@@ -1,27 +1,30 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Esqueci minha senha', 'hideGlobalErrors' => true])
 
 @section('content')
-<div class="auth-shell">
-    <div class="auth-card panel">
-        <div class="panel-body">
-            <div class="auth-header">
-                <p class="eyebrow">Acesso</p>
-                <h1 class="auth-title">Esqueci minha senha</h1>
-                <p class="auth-sub">Informe seu e-mail para receber o link de redefinição.</p>
-            </div>
+    <div class="auth">
+        <div class="text-center mb-4">
+            <div class="eyebrow" style="justify-content:center;">Recuperar acesso</div>
+            <h1 style="font-size:30px;">Esqueci minha senha</h1>
+            <p class="muted mt-2">Informe seu e-mail para receber o link de redefinição.</p>
+        </div>
 
-            <form method="POST" action="{{ route('password.email') }}" novalidate>
+        <div class="card auth-card">
+            <nav class="auth-tabs" aria-label="Acesso">
+                <a href="{{ route('login') }}">Entrar</a>
+                <a href="{{ route('register') }}">Criar conta</a>
+                <a href="{{ route('password.request') }}" class="ativo" aria-current="page">Esqueci a senha</a>
+            </nav>
+
+            <form method="POST" action="{{ route('password.email') }}" class="stack" style="gap:14px;">
                 @csrf
                 <div class="field">
-                    <label class="field-label" for="email">E-mail</label>
-                    <input class="input" id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" autofocus @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
-                    @error('email') <span class="field-error" id="email-error" role="alert">{{ $message }}</span> @enderror
+                    <label for="email">E-mail</label>
+                    <input class="input" id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="email" placeholder="voce@exemplo.com">
+                    @error('email') <span class="input-err">{{ $message }}</span> @enderror
                 </div>
-                <button type="submit" class="btn btn-primary btn-block">Enviar link</button>
-            </form>
 
-            <p class="auth-footer"><a href="{{ route('login') }}">Voltar para entrar</a></p>
+                <button type="submit" class="btn btn-block">Enviar link</button>
+            </form>
         </div>
     </div>
-</div>
 @endsection

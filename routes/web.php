@@ -9,17 +9,24 @@ use App\Http\Controllers\CnpjController;
 use App\Http\Controllers\CompetencyController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::get('/recibo/{receipt}', [ReceiptController::class, 'publicShow'])
     ->middleware('signed')
     ->name('receipts.public');
+Route::get('/recibo/{receipt}/pdf', [ReceiptController::class, 'publicPdf'])
+    ->middleware('signed')
+    ->name('receipts.public-pdf');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/registro', [RegisteredUserController::class, 'create'])->name('register');
@@ -48,18 +55,24 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/consulta/cnpj/{cnpj}', [CnpjController::class, 'show'])->middleware('throttle:cnpj')->name('cnpj.show');
 
     Route::get('/painel', DashboardController::class)->name('dashboard');
+    Route::get('/relatorios', ReportController::class)->name('reports.index');
+    Route::get('/portal/{contract}', [PortalController::class, 'show'])->name('portal.show');
 
     Route::get('/imoveis', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('/imoveis/novo', [PropertyController::class, 'create'])->name('properties.create');
     Route::post('/imoveis', [PropertyController::class, 'store'])->name('properties.store');
     Route::get('/imoveis/{property}/editar', [PropertyController::class, 'edit'])->name('properties.edit');
     Route::put('/imoveis/{property}', [PropertyController::class, 'update'])->name('properties.update');
+    Route::post('/imoveis/{property}/despesas', [ExpenseController::class, 'store'])->name('expenses.store');
+    Route::delete('/despesas/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
 
     Route::get('/imoveis/{property}/contratos/novo', [ContractController::class, 'create'])->name('contracts.create');
     Route::post('/imoveis/{property}/contratos', [ContractController::class, 'store'])->name('contracts.store');
     Route::get('/contratos/{contract}', [ContractController::class, 'show'])->name('contracts.show');
     Route::get('/contratos/{contract}/editar', [ContractController::class, 'edit'])->name('contracts.edit');
     Route::put('/contratos/{contract}', [ContractController::class, 'update'])->name('contracts.update');
+    Route::post('/contratos/{contract}/reajuste', [ContractController::class, 'scheduleAdjustment'])->name('contracts.schedule-adjustment');
+    Route::post('/contratos/{contract}/checklist', [ContractController::class, 'updateChecklist'])->name('contracts.checklist');
     Route::post('/contratos/{contract}/encerrar', [ContractController::class, 'end'])->name('contracts.end');
 
     Route::post('/competencias/{competency}/receber', [CompetencyController::class, 'receive'])->name('competencies.receive');

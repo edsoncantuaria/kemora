@@ -16,6 +16,7 @@ class User extends Authenticatable
      * @property string $email
      * @property string|null $cpf
      * @property string|null $city
+     * @property string|null $pix_key
      * @property string $password
      */
 
@@ -30,6 +31,7 @@ class User extends Authenticatable
         'email',
         'cpf',
         'city',
+        'pix_key',
         'password',
     ];
 
@@ -66,5 +68,24 @@ class User extends Authenticatable
     public function receipts(): HasMany
     {
         return $this->hasMany(Receipt::class);
+    }
+
+    /**
+     * @return HasMany<Expense, $this>
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $letters = '';
+        foreach (array_slice($parts, 0, 2) as $part) {
+            $letters .= mb_strtoupper(mb_substr($part, 0, 1));
+        }
+
+        return $letters !== '' ? $letters : 'ZL';
     }
 }

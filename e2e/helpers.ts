@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 export const viewports = [
   { name: '1440', width: 1440, height: 900 },
   { name: '768', width: 768, height: 1024 },
-  { name: '360', width: 360, height: 800 },
+  { name: '390', width: 390, height: 844 },
 ] as const;
 
 export async function setTheme(page: Page, theme: 'light' | 'dark') {

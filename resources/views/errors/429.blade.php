@@ -1,9 +1,9 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Muitas tentativas'])
 @section('content')
-<div class="page-shell"><div class="container-narrow"><div class="panel"><div class="panel-body" style="padding:40px 24px; text-align:center;">
-<p class="eyebrow">Erro 429</p>
-<h1 class="page-title" style="margin-bottom:10px;">Muitas tentativas</h1>
-<p class="muted" style="margin-bottom:20px;">Aguarde um momento antes de tentar novamente.</p>
-<a class="btn btn-primary" href="{{ url('/') }}">Ir para o início</a>
-</div></div></div></div>
+<div class="auth"><div class="card card-pad text-center" style="padding:40px 24px;">
+<div class="eyebrow" style="justify-content:center;">Erro 429</div>
+<h1 style="font-size:28px;margin-bottom:10px;">Muitas tentativas</h1>
+<p class="muted mb-4">Aguarde um momento antes de tentar novamente.</p>
+<a class="btn" href="{{ url('/') }}">Ir para o início</a>
+</div></div>
 @endsection

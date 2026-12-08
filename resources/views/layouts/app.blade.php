@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="h-full">
+<html lang="pt-BR">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#EEF1EE">
-    <meta name="description" content="{{ $description ?? 'Zelo: controle de aluguéis para locadores pessoa física. Marque o recebido e emita recibos em PDF.' }}">
-    <meta property="og:title" content="{{ $title ?? config('app.name') }}">
-    <meta property="og:description" content="{{ $description ?? 'Controle seus aluguéis, marque o recebido e emita recibos em PDF.' }}">
+    <meta name="theme-color" content="#E7ECF1">
+    <meta name="description" content="{{ $description ?? 'Zelo: controle de aluguéis para locador pessoa física. O mês como um fluxo, com recibos numerados em PDF.' }}">
+    <meta property="og:title" content="{{ isset($title) ? $title.' — '.config('app.name') : config('app.name').' — Seu aluguel na conta' }}">
+    <meta property="og:description" content="{{ $description ?? 'Controle seus aluguéis, marque o recebido com um toque e emita recibos numerados em PDF.' }}">
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{ url('/og.png') }}">
     <meta property="og:locale" content="pt_BR">
@@ -17,7 +17,7 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <title>{{ isset($title) ? $title.' — '.config('app.name') : config('app.name').' — Controle de aluguéis' }}</title>
+    <title>{{ isset($title) ? $title.' — '.config('app.name') : 'Seu aluguel na conta — '.config('app.name') }}</title>
     <script nonce="{{ app()->bound('csp_nonce') ? app('csp_nonce') : '' }}">
         (function () {
             try {
@@ -26,7 +26,7 @@
                 var theme = stored === 'dark' || stored === 'light' ? stored : (prefersDark ? 'dark' : 'light');
                 document.documentElement.dataset.theme = theme;
                 var meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1A16' : '#EEF1EE');
+                if (meta) meta.setAttribute('content', theme === 'dark' ? '#081222' : '#E7ECF1');
             } catch (e) {}
         })();
     </script>
@@ -34,73 +34,67 @@
 </head>
 @php
     $user = auth()->user();
-    $isApp = $user && request()->routeIs('dashboard', 'properties.*', 'contracts.*', 'receipts.index', 'receipts.show', 'account.*', 'onboarding', 'export.*');
+    $isPublicReceipt = request()->routeIs('receipts.public');
+    $isAuthPage = request()->routeIs('login', 'register', 'password.*');
+    $isLanding = request()->routeIs('home');
+    $showAppNav = $user && ! $isPublicReceipt && ! $isAuthPage && ! $isLanding && ! request()->routeIs('onboarding');
     $currentMonth = now('America/Sao_Paulo')->format('Y-m');
 @endphp
 <body x-data>
-    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 
     <header class="topbar no-print">
-        <div class="topbar-inner">
-            <a href="{{ $user ? route('dashboard') : route('home') }}" class="brand" aria-label="Zelo, página inicial">
-                <span class="brand-mark" aria-hidden="true">
-                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M10 4h12l-2 4h-8L10 4Z" fill="currentColor" opacity=".25"/>
-                        <path d="M13 8h6v4.5a3 3 0 1 1-2 0V10h-2v2.5a3 3 0 1 1-2 0V8Z" fill="currentColor"/>
-                        <rect x="4.5" y="14.5" width="23" height="13" rx="3" stroke="currentColor" stroke-width="1.5"/>
-                        <circle cx="10" cy="21" r="2" stroke="currentColor" stroke-width="1.2"/>
-                        <path d="M18 18h5M18 21h4M18 24h3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
-                    </svg>
-                </span>
-                <span class="brand-name">Zelo</span>
-            </a>
+        <a href="{{ $user && $showAppNav ? route('dashboard') : route('home') }}" class="brand">
+            <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+                <rect width="36" height="36" rx="10" fill="#0A1E33"/>
+                <path d="M8 13c5-4 9 4 14 0s6 3 6 3M8 20c5-4 9 4 14 0s6 3 6 3M8 27c5-4 9 4 14 0" fill="none" stroke="#FF6A1A" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            <span class="brand-name">Zelo</span>
+            <span class="brand-tag" aria-hidden="true">aluguéis</span>
+        </a>
 
-            <div class="topbar-nav">
-                @auth
-                    <a class="nav-pill" href="{{ route('dashboard', ['mes' => $currentMonth]) }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Quadro</a>
-                    <a class="nav-pill" href="{{ route('properties.index') }}" @if(request()->routeIs('properties.*') || request()->routeIs('contracts.*')) aria-current="page" @endif>Imóveis</a>
-                    <a class="nav-pill" href="{{ route('receipts.index') }}" @if(request()->routeIs('receipts.index') || request()->routeIs('receipts.show')) aria-current="page" @endif>Recibos</a>
-                    <a class="nav-pill" href="{{ route('account.show') }}" @if(request()->routeIs('account.*')) aria-current="page" @endif>Conta</a>
-                @endauth
+        @if ($showAppNav)
+            <nav class="topnav" aria-label="Navegação principal">
+                <a href="{{ route('dashboard', ['mes' => $currentMonth]) }}" @if(request()->routeIs('dashboard')) class="ativo" aria-current="page" @endif>Painel</a>
+                <a href="{{ route('properties.index') }}" @if(request()->routeIs('properties.*', 'contracts.*', 'portal.*')) class="ativo" aria-current="page" @endif>Imóveis</a>
+                <a href="{{ route('receipts.index') }}" @if(request()->routeIs('receipts.index', 'receipts.show')) class="ativo" aria-current="page" @endif>Recibos</a>
+                <a href="{{ route('reports.index') }}" @if(request()->routeIs('reports.*')) class="ativo" aria-current="page" @endif>Relatórios</a>
+                <a href="{{ route('account.show') }}" @if(request()->routeIs('account.*')) class="ativo" aria-current="page" @endif>Conta</a>
+            </nav>
+        @endif
 
-                <button type="button" class="btn btn-ghost btn-sm" aria-label="Alternar tema" @click="$store.theme.toggle()" :aria-label="$store.theme.label()" :title="$store.theme.label()">
-                    <svg x-show="$store.theme.value !== 'dark'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                    <svg x-show="$store.theme.value === 'dark'" x-cloak width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                </button>
+        <div class="top-actions">
+            <button type="button" class="theme-btn" @click="$store.theme.toggle()" :aria-pressed="String($store.theme.value === 'dark')" :aria-label="$store.theme.label()">
+                <span aria-hidden="true">◐</span>
+                <span class="theme-btn-text" x-text="$store.theme.shortLabel()">Escuro</span>
+            </button>
 
-                @auth
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
-                    </form>
-                @else
-                    @unless(request()->routeIs('login'))
-                        <a class="btn btn-secondary btn-sm" href="{{ route('login') }}">Entrar</a>
-                    @endunless
-                    @unless(request()->routeIs('register'))
-                        <a class="btn btn-primary btn-sm" href="{{ route('register') }}">Criar conta</a>
-                    @endunless
-                @endauth
-            </div>
+            @if ($showAppNav)
+                <a class="avatar" href="{{ route('account.show') }}" title="Conta de {{ $user->name }}">
+                    <span aria-hidden="true">{{ $user->initials() }}</span>
+                    <span class="sr-only">Conta de {{ $user->name }}</span>
+                </a>
+            @elseif ($user && ! $isPublicReceipt)
+                <a class="btn btn-sm" href="{{ route('dashboard') }}">Ir ao painel</a>
+            @else
+                <a class="btn btn-sec btn-sm" href="{{ route('login') }}">Entrar</a>
+                <a class="btn btn-sm" href="{{ route('register') }}">Começar grátis</a>
+            @endif
         </div>
     </header>
 
-    <main id="conteudo" tabindex="-1">
+    <main id="conteudo" class="page wrap" tabindex="-1">
         @if (session('status'))
-            <div class="container-page" style="margin-top:16px;">
-                <div class="alert alert-success" role="status" aria-live="polite">{{ session('status') }}</div>
-            </div>
+            <div class="alert alert-status" role="status" aria-live="polite">{{ session('status') }}</div>
         @endif
         @if ($errors->any() && !isset($hideGlobalErrors))
-            <div class="container-page" style="margin-top:16px;">
-                <div class="alert alert-error" role="alert" aria-live="assertive">
-                    <p style="font-weight:500; margin-bottom:4px;">Revise os campos abaixo.</p>
-                    <ul style="padding-left:18px; list-style:disc;">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
+            <div class="alert alert-error" role="alert" aria-live="assertive">
+                <p style="font-weight:700;">Revise os campos abaixo.</p>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
@@ -108,25 +102,43 @@
         @yield('content')
     </main>
 
-    @unless(request()->routeIs('home'))
-    <footer class="public-footer no-print">
-        <div class="container-page public-footer-inner">
-            <p>Zelo — controle de aluguéis para locadores pessoa física.</p>
-            <div class="footer-links">
-                <span>Sem boleto, sem Pix automático, sem cobrança bancária.</span>
-            </div>
-        </div>
-    </footer>
-    @endunless
+    @if ($showAppNav)
+        <nav class="tabbar no-print" aria-label="Navegação mobile">
+            <a href="{{ route('dashboard', ['mes' => $currentMonth]) }}" @if(request()->routeIs('dashboard')) class="ativo" aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12c3-3 5 3 8 0s5 3 8 0"/><path d="M3 17c3-3 5 3 8 0s5 3 8 0"/><path d="M3 7c3-3 5 3 8 0s5 3 8 0"/></svg>
+                Painel
+            </a>
+            <a href="{{ route('properties.index') }}" @if(request()->routeIs('properties.*', 'contracts.*', 'portal.*')) class="ativo" aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+                Imóveis
+            </a>
+            <a href="{{ route('receipts.index') }}" @if(request()->routeIs('receipts.index', 'receipts.show')) class="ativo" aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+                Recibos
+            </a>
+            <a href="{{ route('reports.index') }}" @if(request()->routeIs('reports.*')) class="ativo" aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                Relatórios
+            </a>
+            <a href="{{ route('account.show') }}" @if(request()->routeIs('account.*')) class="ativo" aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
+                Conta
+            </a>
+        </nav>
+    @endif
 
+    {{-- Modal de confirmação acessível --}}
     <div x-data="confirmDialog()"
          @zelo-confirm.window="openDialog($event.detail)"
          @keydown.escape.window="if (open) closeDialog()">
         <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)" aria-labelledby="confirm-title">
             <div class="modal-backdrop" @click.self="closeDialog()">
-                <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
-                    <h2 class="modal-title" id="confirm-title" x-text="title"></h2>
-                    <p class="modal-body" id="confirm-message" x-text="message"></p>
+                <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+                    <div class="modal-head">
+                        <h2 id="confirm-title" x-text="title"></h2>
+                        <button type="button" class="modal-close" @click="closeDialog()" aria-label="Fechar">×</button>
+                    </div>
+                    <p id="confirm-message" style="font-size:14.5px;" x-text="message"></p>
                     <form :action="action" method="POST">
                         @csrf
                         <template x-if="method !== 'POST'">
@@ -135,9 +147,9 @@
                         <template x-for="(value, key) in fields" :key="key">
                             <input type="hidden" :name="key" :value="value">
                         </template>
-                        <div class="modal-actions">
-                            <button type="button" class="btn btn-secondary" @click="closeDialog()" x-text="cancelLabel"></button>
-                            <button type="submit" class="btn" :class="danger ? 'btn-danger' : 'btn-primary'" data-autofocus x-text="confirmLabel"></button>
+                        <div class="modal-foot">
+                            <button type="button" class="btn btn-sec" @click="closeDialog()" x-text="cancelLabel"></button>
+                            <button type="submit" class="btn" :class="danger ? 'btn-danger' : ''" data-autofocus x-text="confirmLabel"></button>
                         </div>
                     </form>
                 </div>
@@ -145,32 +157,56 @@
         </dialog>
     </div>
 
+    {{-- Sheet de marcar recebido (com data, forma, emitir recibo e Pix copia e cola) --}}
     <div x-data="receiveDialog()"
          @zelo-receive.window="openReceive($event.detail)"
          @keydown.escape.window="if (open) closeDialog()">
-        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)">
-            <div class="modal-backdrop" @click.self="closeDialog()">
-                <div class="modal" aria-labelledby="receive-title">
-                    <h2 class="modal-title" id="receive-title" x-text="label"></h2>
-                    <p class="modal-body">Informe a data e a forma do recebimento.</p>
-                    <form :action="action" method="POST">
+        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)" aria-labelledby="receive-title">
+            <div class="modal-backdrop is-sheet" @click.self="closeDialog()">
+                <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="receive-title">
+                    <div class="modal-head">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:4px;">Registrar recebimento</div>
+                            <h2 id="receive-title" x-text="label"></h2>
+                            <p class="muted" style="font-size:13.5px;margin-top:2px;" x-text="subtitle" x-show="subtitle"></p>
+                        </div>
+                        <button type="button" class="modal-close" @click="closeDialog()" aria-label="Fechar">×</button>
+                    </div>
+                    <form :action="action" method="POST" class="stack" style="gap:14px;">
                         @csrf
                         <div class="field">
-                            <label class="field-label" for="receive-date">Data do recebimento</label>
+                            <label for="receive-date">Data do recebimento</label>
                             <input class="input" id="receive-date" name="received_at" type="date" required x-ref="receivedAt" x-model="receivedAt">
                         </div>
                         <div class="field">
-                            <label class="field-label" for="receive-method">Forma</label>
-                            <select class="select" id="receive-method" name="payment_method" x-model="paymentMethod">
+                            <label for="receive-method">Forma de pagamento</label>
+                            <select class="input" id="receive-method" name="payment_method" x-model="paymentMethod">
                                 <option value="pix">Pix</option>
+                                <option value="transferencia">Transferência bancária</option>
                                 <option value="dinheiro">Dinheiro</option>
-                                <option value="transferencia">Transferência</option>
                                 <option value="outro">Outro</option>
                             </select>
                         </div>
-                        <div class="modal-actions">
-                            <button type="button" class="btn btn-secondary" @click="closeDialog()">Cancelar</button>
-                            <button type="submit" class="btn btn-primary">Confirmar recebimento</button>
+                        <label class="check-item">
+                            <input type="checkbox" name="emit_receipt" value="1" x-model="emitReceipt">
+                            <span>Emitir recibo numerado agora</span>
+                        </label>
+                        <template x-if="pixPayload">
+                            <div>
+                                <div class="muted" style="font-size:11px;letter-spacing:0.06em;font-weight:700;margin-bottom:6px;">COBRANÇA MANUAL VIA PIX (SE O INQUILINO AINDA FOR PAGAR)</div>
+                                <div class="pix-box">
+                                    <div class="pix-qr" x-html="pixQrSvg"></div>
+                                    <div style="min-width:0;flex:1;">
+                                        <strong style="font-size:13px;">Pix copia e cola (estático)</strong>
+                                        <div class="pix-code" tabindex="0" aria-label="Código Pix copia e cola" x-text="pixPayload"></div>
+                                        <button type="button" class="btn btn-sec btn-sm mt-2" @click="copyPix()">Copiar Pix</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <div class="modal-foot" style="margin-top:4px;">
+                            <button type="button" class="btn btn-sec" @click="closeDialog()">Cancelar</button>
+                            <button type="submit" class="btn">Confirmar recebimento</button>
                         </div>
                     </form>
                 </div>
@@ -178,29 +214,34 @@
         </dialog>
     </div>
 
+    {{-- Modal de ajustar valor da competência --}}
     <div x-data="adjustDialog()"
          @zelo-adjust.window="openAdjust($event.detail)"
          @keydown.escape.window="if (open) closeDialog()">
-        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)">
+        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)" aria-labelledby="adjust-title">
             <div class="modal-backdrop" @click.self="closeDialog()">
-                <div class="modal" aria-labelledby="adjust-title">
-                    <h2 class="modal-title" id="adjust-title" x-text="label"></h2>
-                    <p class="modal-body">O novo valor vale para esta competência. Você pode aplicar também às próximas não recebidas.</p>
-                    <form :action="action" method="POST">
+                <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="adjust-title">
+                    <div class="modal-head">
+                        <h2 id="adjust-title" x-text="label"></h2>
+                        <button type="button" class="modal-close" @click="closeDialog()" aria-label="Fechar">×</button>
+                    </div>
+                    <form :action="action" method="POST" class="stack" style="gap:14px;">
                         @csrf
                         <div class="field">
-                            <label class="field-label" for="adjust-amount">Novo valor</label>
+                            <label for="adjust-amount">Novo valor desta competência (R$)</label>
                             <input class="input" id="adjust-amount" name="amount_brl" type="text" inputmode="numeric" required x-ref="amountBrl" x-model="amountBrl" @input="onAmountInput($event)" placeholder="R$ 0,00">
                         </div>
                         <div class="field">
-                            <label style="display:flex; gap:10px; align-items:flex-start; min-height:44px;">
-                                <input type="checkbox" name="apply_forward" value="1" x-model="applyForward" style="margin-top:4px; width:18px; height:18px;">
-                                <span>Aplicar este valor desta competência em diante (não recebidas)</span>
-                            </label>
+                            <label for="adjust-note">Motivo do ajuste (opcional)</label>
+                            <input class="input" id="adjust-note" name="adjust_note" type="text" x-model="adjustNote" placeholder="Ex.: Abatimento de reparo acordado">
                         </div>
-                        <div class="modal-actions">
-                            <button type="button" class="btn btn-secondary" @click="closeDialog()">Cancelar</button>
-                            <button type="submit" class="btn btn-primary">Salvar valor</button>
+                        <label class="check-item">
+                            <input type="checkbox" name="apply_forward" value="1" x-model="applyForward">
+                            <span>Aplicar este valor às próximas competências não recebidas</span>
+                        </label>
+                        <div class="modal-foot" style="margin-top:4px;">
+                            <button type="button" class="btn btn-sec" @click="closeDialog()">Cancelar</button>
+                            <button type="submit" class="btn">Salvar ajuste</button>
                         </div>
                     </form>
                 </div>

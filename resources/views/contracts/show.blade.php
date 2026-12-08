@@ -1,127 +1,266 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => $contract->property->nickname.' — Contrato'])
 
 @section('content')
-<div class="page-shell" x-data="{
-    endOpen: false,
-    openEnd() { this.endOpen = true; this.$nextTick(() => { const d = this.$refs.endDialog; if (d && !d.open) d.showModal(); this.$refs.endsOn?.focus(); }); },
-    closeEnd() { const d = this.$refs.endDialog; if (d && d.open) d.close(); this.endOpen = false; }
-}">
-    <div class="container-page">
-        <div class="page-header">
-            <div>
-                <p class="eyebrow">Contrato</p>
-                <h1 class="page-title">{{ $contract->property->nickname }}</h1>
-                <p class="page-subtitle">
-                    {{ $contract->tenant_name }}
-                    · R$ {{ number_format($contract->monthly_rent_cents / 100, 2, ',', '.') }}
-                    · vence dia {{ $contract->due_day }}
-                </p>
-                <p class="muted small" style="margin-top:8px;">
-                    Início {{ $contract->starts_on->format('d/m/Y') }}
-                    @if ($contract->ends_on)
-                        · fim {{ $contract->ends_on->format('d/m/Y') }}
-                    @else
-                        · contrato ativo
-                    @endif
-                    · {{ $contract->adjustment_note }}
-                </p>
-            </div>
-            <div class="flex gap-2 flex-wrap no-print">
-                <a class="btn btn-secondary" href="{{ route('contracts.edit', $contract) }}">Editar contrato</a>
-                @if (! $contract->ends_on)
-                    <button type="button" class="btn btn-danger" @click="openEnd()">Encerrar contrato</button>
-                @endif
-            </div>
+    @php
+        $property = $contract->property;
+        $isActive = $contract->isActive();
+        $monthAbbr = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+        $checklist = $contract->resolvedChecklist();
+    @endphp
+
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Imóvel {{ str_pad((string) $propertyPosition, 2, '0', STR_PAD_LEFT) }} de {{ $userPropertiesCount }}</div>
+            <h1>{{ $property->nickname }}</h1>
+            <p class="page-lead">{{ $property->address }} · {{ $property->city }}/{{ $property->state }}</p>
         </div>
-
-        <div class="panel">
-            <div class="panel-header">
-                <div>
-                    <h2 class="panel-title">Histórico de competências</h2>
-                    <p class="muted small">Ajuste o valor de uma competência quando houver reajuste.</p>
-                </div>
-            </div>
-            <div class="panel-body" style="padding:0;">
-                @if ($contract->competencies->isEmpty())
-                    <div class="empty-state">
-                        <p>Nenhuma competência gerada ainda.</p>
-                    </div>
-                @else
-                    <div class="list" style="border:0; border-radius:0;">
-                        @foreach ($contract->competencies as $competency)
-                            @php
-                                $status = $competency->status($today);
-                                $stampClass = $status === 'recebido' ? 'stamp-paid' : ($status === 'atrasado' ? 'stamp-late' : 'stamp-pending');
-                                $statusLabel = $status === 'recebido' ? 'Recebido' : ($status === 'atrasado' ? 'Atrasado' : 'Aguardando');
-                            @endphp
-                            <div class="list-row">
-                                <div>
-                                    <p class="list-title">{{ ucfirst($competency->reference_month->locale('pt_BR')->translatedFormat('F/Y')) }}</p>
-                                    <p class="list-meta">
-                                        Vencimento {{ $competency->due_on->format('d/m/Y') }}
-                                        · <span class="mono-num">R$ {{ number_format($competency->amount_cents / 100, 2, ',', '.') }}</span>
-                                        @if ($competency->isPaid())
-                                            · recebido em {{ $competency->received_at?->format('d/m/Y') }} ({{ $competency->payment_method }})
-                                        @endif
-                                    </p>
-                                </div>
-                                <div class="flex gap-2 flex-wrap items-center no-print">
-                                    <span class="stamp {{ $stampClass }}">
-                                        <span class="stamp-dot" aria-hidden="true"></span>
-                                        <span>{{ $statusLabel }}</span>
-                                    </span>
-
-                                    @if (! $competency->isPaid())
-                                        <button
-                                            type="button"
-                                            class="btn btn-secondary btn-sm"
-                                            @click="$dispatch('zelo-receive', { action: @js(route('competencies.receive', $competency)), label: @js('Marcar '.$competency->reference_month->format('m/Y').' como recebido'), receivedAt: @js($today->toDateString()), trigger: $el })"
-                                        >Receber</button>
-                                    @endif
-
-                                    <button
-                                        type="button"
-                                        class="btn btn-ghost btn-sm"
-                                        @click="$dispatch('zelo-adjust', { action: @js(route('competencies.update-amount', $competency)), label: @js('Ajustar valor de '.$competency->reference_month->format('m/Y')), amountBrl: @js(number_format($competency->amount_cents / 100, 2, ',', '.')), trigger: $el })"
-                                    >Ajustar valor</button>
-
-                                    @if ($competency->isPaid() && ! $competency->receipt)
-                                        <form method="POST" action="{{ route('receipts.store', $competency) }}">
-                                            @csrf
-                                            <button type="submit" class="btn btn-primary btn-sm">Emitir recibo</button>
-                                        </form>
-                                    @endif
-
-                                    @if ($competency->receipt)
-                                        <a class="btn btn-secondary btn-sm" href="{{ route('receipts.show', $competency->receipt) }}">Recibo</a>
-                                    @endif
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
+        <div class="head-actions">
+            @if ($isActive)
+                <span class="pill p-recebido">✓ CONTRATO ATIVO</span>
+            @else
+                <span class="pill p-cancelado">ENCERRADO EM {{ \Carbon\CarbonImmutable::parse($contract->ends_on)->format('d/m/Y') }}</span>
+            @endif
+            <a href="{{ route('portal.show', $contract) }}" class="btn btn-sec btn-sm">Portal do inquilino</a>
+            <a href="{{ route('contracts.edit', $contract) }}" class="btn btn-sec btn-sm">Editar</a>
         </div>
     </div>
 
-    <dialog class="modal-native" x-ref="endDialog" @cancel.prevent="closeEnd()">
-        <div class="modal-backdrop" @click.self="closeEnd()">
-            <div class="modal" aria-labelledby="end-title">
-                <h2 class="modal-title" id="end-title">Encerrar contrato</h2>
-                <p class="modal-body">Informe a data de encerramento. As competências já geradas permanecem no histórico.</p>
-                <form method="POST" action="{{ route('contracts.end', $contract) }}">
+    <div class="stack">
+        {{-- O ano em uma linha: 12 nós --}}
+        <section class="card card-pad" aria-label="O ano em uma linha">
+            <div class="card-head">
+                <h2>O ano em uma linha</h2>
+                <span class="muted" style="font-size:13px;">{{ $yearComps->count() }} competências de {{ $year }}</span>
+            </div>
+            <div class="timeline" style="margin-top:8px;">
+                <div class="timeline-track timeline-track--year">
+                    <div class="timeline-line"></div>
+                    @foreach ($yearComps as $comp)
+                        @php
+                            $m = (int) \Carbon\CarbonImmutable::parse($comp->reference_month)->month;
+                            $left = round((($m - 1) / 11) * 100, 1);
+                            $vis = $comp->visualStatus($today);
+                        @endphp
+                        <a href="#row-{{ $comp->id }}"
+                           class="tl-node {{ $vis['day_class'] }}"
+                           style="left:{{ $left }}%;"
+                           aria-label="{{ ucfirst($comp->referenceLabel()) }}: {{ $vis['label'] }}">
+                            <span class="no">{{ $vis['node_mark'] }}</span>
+                            <span class="dia">{{ $monthAbbr[$m - 1] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <div class="grid-2 grid-2--start">
+            {{-- Dados do contrato + checklist + encerrar --}}
+            <section class="card card-pad">
+                <div class="card-head">
+                    <h2>Contrato</h2>
+                    <a href="{{ route('properties.edit', $property) }}" class="btn btn-ghost btn-sm">Editar imóvel</a>
+                </div>
+                <div class="resumo-linha"><span>Inquilino</span><b>{{ $contract->tenant_name }}</b></div>
+                <div class="resumo-linha"><span>Documento</span><b>{{ $contract->tenant_document ?: 'Não informado' }}</b></div>
+                @if ($contract->tenant_phone)
+                    <div class="resumo-linha"><span>WhatsApp</span><b class="tnum">{{ $contract->tenant_phone }}</b></div>
+                @endif
+                <div class="resumo-linha"><span>Aluguel mensal</span><b class="tnum">R$ {{ number_format($contract->monthly_rent_cents / 100, 2, ',', '.') }}</b></div>
+                <div class="resumo-linha"><span>Vencimento</span><b>Todo dia {{ str_pad((string) $contract->due_day, 2, '0', STR_PAD_LEFT) }}</b></div>
+                <div class="resumo-linha"><span>Início</span><b class="tnum">{{ \Carbon\CarbonImmutable::parse($contract->starts_on)->format('d/m/Y') }}</b></div>
+
+                <hr class="hr">
+
+                <h3 style="font-size:16px;" class="mb-3">
+                    Checklist de documentos
+                    <span class="info">
+                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre o checklist">i</button>
+                        <span class="popover" hidden>Documentos conferidos na entrada do inquilino. O que falta aparece aqui até ser marcado.</span>
+                    </span>
+                </h3>
+                <form method="POST" action="{{ route('contracts.checklist', $contract) }}" class="stack" style="gap:8px;">
                     @csrf
-                    <div class="field">
-                        <label class="field-label" for="ends_on">Data de encerramento</label>
-                        <input class="input" id="ends_on" name="ends_on" type="date" required x-ref="endsOn" value="{{ now('America/Sao_Paulo')->toDateString() }}">
-                    </div>
-                    <div class="modal-actions">
-                        <button type="button" class="btn btn-secondary" @click="closeEnd()">Cancelar</button>
-                        <button type="submit" class="btn btn-danger">Encerrar contrato</button>
+                    @foreach ($checklist as $idx => $item)
+                        <label class="check-item">
+                            <input type="checkbox" name="checked[]" value="{{ $idx }}" @checked(! empty($item['ok']))>
+                            <span>{{ $item['label'] }}</span>
+                        </label>
+                    @endforeach
+                    <div class="row mt-2">
+                        <button type="submit" class="btn btn-sec btn-sm">Salvar checklist</button>
                     </div>
                 </form>
-            </div>
+
+                @if ($isActive)
+                    <hr class="hr">
+                    <div x-data="{ openEnd: false }">
+                        <button type="button" class="btn btn-danger btn-sm" @click="openEnd = true">Encerrar contrato</button>
+
+                        <div x-show="openEnd" x-cloak @keydown.escape.window="openEnd = false">
+                            <div class="modal-backdrop" @click.self="openEnd = false">
+                                <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="enc-titulo">
+                                    <div class="modal-head">
+                                        <h2 id="enc-titulo">Encerrar contrato?</h2>
+                                        <button type="button" class="modal-close" @click="openEnd = false" aria-label="Fechar">×</button>
+                                    </div>
+                                    <form method="POST" action="{{ route('contracts.end', $contract) }}" class="stack" style="gap:14px;">
+                                        @csrf
+                                        <div class="field">
+                                            <label for="ends_on">Data de encerramento</label>
+                                            <input id="ends_on" name="ends_on" type="date" class="input" required value="{{ old('ends_on', $today->toDateString()) }}">
+                                        </div>
+                                        <p class="muted" style="font-size:13.5px;">O imóvel passa para “vago” e sai do fluxo dos próximos meses. Os recibos já emitidos continuam válidos.</p>
+                                        <div class="modal-foot" style="margin-top:4px;">
+                                            <button type="button" class="btn btn-sec" @click="openEnd = false">Manter contrato</button>
+                                            <button type="submit" class="btn btn-danger">Sim, encerrar</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </section>
+
+            {{-- Simulador + agendamento de reajuste --}}
+            <section id="simulador"
+                     class="card card-pad"
+                     x-data="adjustmentSimulator({{ $contract->monthly_rent_cents }}, @js($indices), @js(old('index', $contract->scheduled_adjustment_index ?? $contract->adjustment_index ?? 'IPCA')))">
+                <div class="card-head">
+                    <h2>Simulador de reajuste</h2>
+                    <span class="pill p-aberto">IPCA · IGP-M · INPC</span>
+                </div>
+
+                <form method="POST" action="{{ route('contracts.schedule-adjustment', $contract) }}" class="stack" style="gap:14px;">
+                    @csrf
+                    <div class="field">
+                        <label for="sim-indice">Índice (referência acum. 12m até nov/2026)</label>
+                        <select id="sim-indice" name="index" class="input" x-model="mode" @change="onModeChange()">
+                            <option value="IPCA">IPCA (IBGE) · +4,68%</option>
+                            <option value="IGPM">IGP-M (FGV) · +6,12%</option>
+                            <option value="INPC">INPC (IBGE) · +4,85%</option>
+                            <option value="FIXO">Valor fixo negociado</option>
+                        </select>
+                    </div>
+
+                    <div class="field" x-show="mode !== 'FIXO'">
+                        <label for="sim-rate">Percentual do reajuste (% — editável)</label>
+                        <input id="sim-rate" name="rate" type="number" step="0.01" min="0" max="100" class="input" x-model="rate">
+                        <span class="hint">Valores de referência do acumulado 12m; ajuste se tiver índice oficial atualizado.</span>
+                    </div>
+
+                    <div class="field" x-show="mode === 'FIXO'" x-cloak>
+                        <label for="sim-fixo-valor">Novo valor negociado (R$)</label>
+                        <input id="sim-fixo-valor" name="fixed_amount" type="number" step="0.01" min="1" class="input" x-model="fixedAmount" placeholder="Ex.: 1950.00">
+                    </div>
+
+                    <div class="sim-fluxo">
+                        <div class="sim-no">
+                            <div class="l">Atual</div>
+                            <div class="v tnum" x-text="formatBRL(currentCents)">R$ {{ number_format($contract->monthly_rent_cents / 100, 2, ',', '.') }}</div>
+                        </div>
+                        <div class="sim-seta" aria-hidden="true">→</div>
+                        <div class="sim-no">
+                            <div class="l">Diferença</div>
+                            <div class="v tnum" x-text="formatDiff(diffCents)">+ R$ 0,00</div>
+                            <div class="s" x-text="diffPctLabel">—</div>
+                        </div>
+                        <div class="sim-seta" aria-hidden="true">→</div>
+                        <div class="sim-no novo">
+                            <div class="l">Novo valor</div>
+                            <div class="v tnum" x-text="formatBRL(newCents)">—</div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="sim-mes">Aplicar a partir de</label>
+                        <select id="sim-mes" name="from_month" class="input">
+                            @foreach ($futureMonths as $fm)
+                                <option value="{{ $fm['value'] }}" @selected(old('from_month', $contract->scheduled_from_month ? \Carbon\CarbonImmutable::parse($contract->scheduled_from_month)->format('Y-m') : '') === $fm['value'])>
+                                    {{ $fm['label'] }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    @if ($contract->scheduled_from_month && $contract->scheduled_adjustment_cents)
+                        <div class="alert" style="margin:0;background:var(--accent-soft);border-color:var(--accent);">
+                            <strong>Reajuste agendado:</strong>
+                            <span class="tnum">R$ {{ number_format($contract->scheduled_adjustment_cents / 100, 2, ',', '.') }}</span>
+                            a partir de
+                            <strong>{{ ucfirst(\Carbon\CarbonImmutable::parse($contract->scheduled_from_month)->locale('pt_BR')->translatedFormat('F/Y')) }}</strong>
+                            ({{ $contract->scheduled_adjustment_index }}{{ $contract->scheduled_adjustment_rate !== null ? ' · '.number_format($contract->scheduled_adjustment_rate, 2, ',', '.').'%' : '' }}).
+                        </div>
+                    @endif
+
+                    <div>
+                        <button type="submit" class="btn">Agendar reajuste</button>
+                    </div>
+                </form>
+            </section>
         </div>
-    </dialog>
-</div>
+
+        {{-- Competências do contrato --}}
+        <section class="card" aria-label="Competências do contrato">
+            <div class="card-head" style="padding:18px 22px 0;">
+                <h2>Competências</h2>
+            </div>
+            <div class="tabela-wrap">
+                <table class="tabela">
+                    <thead>
+                        <tr>
+                            <th>Mês</th>
+                            <th>Vencimento</th>
+                            <th>Situação</th>
+                            <th style="text-align:right;">Valor</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($contract->competencies->take(18) as $comp)
+                            @php
+                                $vis = $comp->visualStatus($today);
+                                $refLabel = mb_strtolower(\Carbon\CarbonImmutable::parse($comp->reference_month)->locale('pt_BR')->translatedFormat('M/Y'));
+                            @endphp
+                            <tr id="row-{{ $comp->id }}">
+                                <td style="font-weight:700;font-family:var(--font-display);">{{ $refLabel }}</td>
+                                <td class="tnum">{{ \Carbon\CarbonImmutable::parse($comp->due_on)->format('d/m/Y') }}</td>
+                                <td>
+                                    <span class="pill {{ $vis['pill_class'] }}">{{ $vis['label'] }}</span>
+                                    <div class="pill-sub" style="margin-top:3px;">{{ $vis['sub'] }}</div>
+                                </td>
+                                <td class="num">
+                                    R$ {{ number_format($comp->amount_cents / 100, 2, ',', '.') }}
+                                    @if ($comp->manually_adjusted)
+                                        <div class="pill-sub">ajustado</div>
+                                    @endif
+                                </td>
+                                <td style="text-align:right;white-space:nowrap;">
+                                    @if ($comp->receipt)
+                                        <a href="{{ route('receipts.show', $comp->receipt) }}" class="btn btn-sec btn-sm">{{ $comp->receipt->number }}</a>
+                                    @elseif (! $comp->isPaid())
+                                        <button type="button" class="btn btn-sec btn-sm"
+                                                @click="$dispatch('zelo-adjust', {
+                                                    action: @js(route('competencies.update-amount', $comp)),
+                                                    label: @js('Ajustar valor · '.$refLabel),
+                                                    amountBrl: @js('R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
+                                                    adjustNote: @js($comp->adjust_note ?? ''),
+                                                    trigger: $el
+                                                })">
+                                            Ajustar
+                                        </button>
+                                    @else
+                                        <form method="POST" action="{{ route('receipts.store', $comp) }}" style="display:inline;">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
 @endsection

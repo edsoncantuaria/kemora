@@ -60,6 +60,19 @@ class AuthorizationTest extends TestCase
         $this->actingAs($intruder)->post(route('receipts.cancel', $receipt), [
             'cancel_reason' => 'teste',
         ])->assertForbidden();
+
+        $this->actingAs($intruder)->get(route('portal.show', $contract))->assertForbidden();
+        $this->actingAs($intruder)->post(route('expenses.store', $property), [
+            'category' => 'IPTU',
+            'description' => 'Teste',
+            'amount' => '100.00',
+            'spent_on' => '2026-12-08',
+        ])->assertForbidden();
+        $this->actingAs($intruder)->post(route('contracts.schedule-adjustment', $contract), [
+            'index' => 'IPCA',
+            'rate' => 4.68,
+            'from_month' => '2027-06',
+        ])->assertForbidden();
     }
 
     public function test_rotas_protegidas_exigem_login(): void
@@ -67,6 +80,7 @@ class AuthorizationTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('login'));
         $this->get(route('properties.index'))->assertRedirect(route('login'));
         $this->get(route('receipts.index'))->assertRedirect(route('login'));
+        $this->get(route('reports.index'))->assertRedirect(route('login'));
         $this->get(route('account.show'))->assertRedirect(route('login'));
         $this->get(route('export.csv'))->assertRedirect(route('login'));
         $this->get(route('export.backup'))->assertRedirect(route('login'));

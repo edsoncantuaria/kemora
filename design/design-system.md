@@ -1,16 +1,48 @@
-# Zelo — sistema visual (inspirado no Stitch projeto 8105323422249720123, com identidade própria)
+# Zelo — Sistema Visual v2 "Correnteza"
 
-Conceito: chaveiro e etiqueta de chave. Cada imóvel é uma etiqueta de chave (furo, argola) sobre uma bancada fria; o mês é o quadro de chaves.
-O Stitch sugeriu papel quente + mono; o Dia 20 já usa isso. O Zelo NÃO repete: base fria de concreto/cinza-esverdeado, latão como acento.
+> O mês como um fluxo: o dinheiro entrando ao longo de uma linha do tempo horizontal, com números gigantes e o recibo como um comprovante de fluxo que nasce no fim.
 
-Cores (claro): fundo #EEF1EE (concreto), superfície #F8FAF8, hairline #D5DCD6, tinta #12201B (verde-quase-preto, texto e botão), texto secundário #4C5A54,
-latão #A9791F (acento, argola da chave, foco decorativo), recebido #1F6B4A, aguardando #A9791F, atrasado #B23A2E, info #2C5E75.
-Escuro: fundo #0F1A16, superfície #16241F, hairline #2A3B34, tinta clara #E8EFEA, latão #D4A743.
-Tipografia: Bricolage Grotesque (títulos, nome do imóvel, 600, tracking -.02em) + Instrument Sans (UI) ; valores com tabular-nums na própria Instrument Sans (SEM monoespaçada; o Dia 20 usa mono).
-Formas: etiqueta de chave com cantos 14px e chanfro no topo (clip-path), furo de 12px com argola SVG; botões 8px; inputs 8px.
-Elevação: sem sombras pesadas; a etiqueta "levanta" 2px no hover com sombra 0 6px 14px rgba(18,32,27,.10).
-Estados com carimbo redondo (círculo) ao lado do valor, não retangular: RECEBIDO (verde), AGUARDANDO (latão), ATRASADO (vermelho).
-Layout: topo fixo fino com seletor de mês grande (Bricolage), quadro de etiquetas em grade responsiva (1/2/3/4 colunas), painel lateral direito "Recibo" com prévia do recibo A4 em tempo real.
-Landing: o quadro de chaves como protagonista (parede de etiquetas que o visitante pode virar para "recebido"), sem esqueleto genérico.
-Acessibilidade: AA, foco visível 2px tinta + 2px offset, alvos >=44px no toque, sem rolagem horizontal em 360px, prefers-reduced-motion.
-Sem emojis, sem fotos de casa, sem 3D, sem azul corporativo, sem glow.
+## Conceito
+
+O Zelo abandona o tema de chaveiro/etiqueta/latão e assume a forma de uma **central de fluxo**: fundo frio de geleira, tinta azul-noite, uma única cor de ação laranja-sinal e números gigantes em Sora.
+
+- **O mês como linha do tempo:** cada vencimento é um nó na linha horizontal (com marcador `HOJE · DIA DD`), acompanhado de um **rio segmentado** (recebido / atrasado / a vencer) com correnteza animada.
+- **Recibo como comprovante de fluxo:** sem papel quente, sem picote, sem canhoto, sem carimbo. Topo azul-noite com valor gigante e valor por extenso, seguido da **linha de vida** (`Emitido → Recebido → Compartilhado`) e detalhes em 3 colunas.
+- **Navegação:** barra superior fixa com abas segmentadas (`Painel · Imóveis · Recibos · Relatórios · Conta`) no desktop e **tab bar inferior fixa** no mobile. Sem sidebar.
+- **Clareza:** uma coisa principal por tela; no máximo uma linha curta de apoio por seção; explicações longas sempre recolhidas em popover `ⓘ` acessível (fecha com clique fora ou `Esc`).
+
+## Paleta de cores
+
+| Token | Claro (Geleira) | Escuro (Modo noite) | Uso |
+|---|---|---|---|
+| `--bg` | `#E7ECF1` | `#081222` | Fundo da aplicação |
+| `--surface` | `#FFFFFF` | `#0D1E33` | Cartões e superfícies principais |
+| `--surface-2` | `#F4F7FA` | `#122740` | Superfícies secundárias, abas, caixas Pix |
+| `--ink` | `#0A1E33` | `#E9F0F7` | Texto principal, selo recebido, barra recebida |
+| `--muted` | `#506378` | `#9AB0C6` | Texto de apoio e rótulos (contraste AA garantido) |
+| `--line` | `#D2DCE6` | `#1D3449` | Divisórias e bordas sutis |
+| `--accent` | `#D9480F` | `#FF6A1A` | Única cor de ação (laranja-sinal), bordas de alerta, foco |
+| `--accent-btn` | `#C4400B` | `#FF6A1A` | Botão primário (`#FFFFFF` no claro / `#081222` no escuro — WCAG AA ≥ 4,5:1) |
+| `--accent-deep` | `#B93A08` | `#FF833D` | Hover de botão primário |
+| `--accent-soft` | `#FDEADD` | `#33190A` | Fundos suaves de destaque, lembretes e selo atrasado |
+
+## Status (palavra + forma, nunca só cor, nunca verde)
+
+- **Recebido:** selo sólido azul-noite (`--ink`) + `✓ RECEBIDO`
+- **Recebido com atraso:** selo sólido laranja (`--accent-btn`) + `✓ RECEBIDO COM ATRASO` + `+N dias`
+- **Atrasado:** selo laranja suave com contorno grosso (`--accent`) + `! ATRASADO` + `há N dias` (nó pulsando na linha do tempo)
+- **A receber:** selo contorno (`--line-strong`) + `A RECEBER` + `vence dia DD`
+- **Cancelado:** selo contorno tracejado + `✕ CANCELADO`
+
+## Tipografia (auto-hospedada em `public/fonts/`)
+
+- **Sora** (variável 400–800): display, títulos, valores gigantes e cabeçalhos numéricos.
+- **Instrument Sans** (variável 400–700): interface, formulários, tabelas e textos de apoio.
+- Todos os valores e datas usam `font-variant-numeric: tabular-nums` (`.tnum`).
+- Sem dependência de internet em tempo de execução.
+
+## Formas, movimento e acessibilidade
+
+- **Raios:** cartões `18px`, inputs e botões `12px`, selos e abas `999px` (pílula).
+- **Animações com significado:** correnteza no segmento recebido do rio (`1.6s`), count-up dos totais (`700ms`), nascimento do recibo (`450ms`), pulso no nó atrasado (`1.8s`). `prefers-reduced-motion: reduce` desliga todas.
+- **Acessibilidade:** contraste WCAG AA (verificado via Axe + estilo calculado), foco visível `2px solid var(--accent)` com `2px` de offset, alvos de toque `≥ 44px` no mobile, zero rolagem horizontal de 360px a 1440px, modais/sheets com `dialog`, foco gerenciado e fechamento via `Esc`.

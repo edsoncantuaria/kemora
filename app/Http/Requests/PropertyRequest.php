@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Property;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,9 @@ class PropertyRequest extends FormRequest
 
         return [
             'nickname' => ['required', 'string', 'max:80'],
+            'type' => ['nullable', 'string', 'max:60', Rule::in(Property::TYPES)],
             'address' => ['required', 'string', 'max:255'],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
             'city' => ['required', 'string', 'max:120'],
             'state' => ['required', 'string', 'size:2', Rule::in($states)],
             'notes' => ['nullable', 'string', 'max:1000'],

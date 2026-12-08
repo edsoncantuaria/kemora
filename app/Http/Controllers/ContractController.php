@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Rent\AdjustmentSimulator;
 use App\Http\Requests\ContractRequest;
+use App\Models\Competency;
 use App\Models\Contract;
 use App\Models\Property;
 use App\Services\CompetencySynchronizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ContractController extends Controller
@@ -58,16 +61,132 @@ class ContractController extends Controller
         return redirect()->route('contracts.show', $contract)->with('status', 'Contrato atualizado.');
     }
 
-    public function show(Contract $contract): View
+    public function show(Request $request, Contract $contract): View
     {
         $this->authorize('view', $contract);
 
-        $contract->load(['property', 'competencies' => fn ($q) => $q->orderByDesc('reference_month')->with('receipt')]);
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+        $year = $today->year;
+
+        $contract->load([
+            'property.user',
+            'competencies' => fn ($q) => $q->orderByDesc('reference_month')->with('receipt'),
+        ]);
+
+        $userPropertiesCount = Property::query()
+            ->where('user_id', $contract->property->user_id)
+            ->count();
+
+        $propertyPosition = Property::query()
+            ->where('user_id', $contract->property->user_id)
+            ->where('id', '<=', $contract->property_id)
+            ->count();
+
+        $yearComps = $contract->competencies
+            ->filter(fn (Competency $c) => CarbonImmutable::parse($c->reference_month)->year === $year)
+            ->sortBy('reference_month')
+            ->values();
+
+        // Opções de meses futuros (próximos 12 meses a partir do mês seguinte)
+        $futureMonths = [];
+        $cursor = $today->startOfMonth()->addMonthNoOverflow();
+        for ($i = 0; $i < 12; $i++) {
+            $futureMonths[] = [
+                'value' => $cursor->format('Y-m'),
+                'label' => ucfirst($cursor->locale('pt_BR')->translatedFormat('F/Y')),
+            ];
+            $cursor = $cursor->addMonthNoOverflow();
+        }
 
         return view('contracts.show', [
             'contract' => $contract,
-            'today' => CarbonImmutable::today('America/Sao_Paulo'),
+            'today' => $today,
+            'year' => $year,
+            'yearComps' => $yearComps,
+            'userPropertiesCount' => $userPropertiesCount,
+            'propertyPosition' => $propertyPosition,
+            'indices' => AdjustmentSimulator::referenceIndices(),
+            'futureMonths' => $futureMonths,
         ]);
+    }
+
+    public function scheduleAdjustment(Request $request, Contract $contract, CompetencySynchronizer $synchronizer): RedirectResponse
+    {
+        $this->authorize('update', $contract);
+
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+
+        $data = $request->validate([
+            'index' => ['required', 'string', Rule::in(AdjustmentSimulator::validIndexes())],
+            'rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'fixed_amount' => ['nullable', 'string'],
+            'from_month' => ['required', 'date_format:Y-m'],
+        ], [
+            'index.required' => 'Escolha o índice ou valor fixo.',
+            'index.in' => 'Índice inválido.',
+            'rate.numeric' => 'Informe um percentual válido.',
+            'rate.min' => 'O percentual deve ficar entre 0% e 100%.',
+            'rate.max' => 'O percentual deve ficar entre 0% e 100%.',
+            'from_month.required' => 'Escolha o mês de início do reajuste.',
+            'from_month.date_format' => 'Mês inválido.',
+        ]);
+
+        $fromMonth = CarbonImmutable::createFromFormat('Y-m-d', $data['from_month'].'-01', 'America/Sao_Paulo');
+        if (! $fromMonth instanceof CarbonImmutable || ! $fromMonth->startOfMonth()->gt($today->startOfMonth())) {
+            return back()->withErrors(['from_month' => 'Escolha um mês futuro para aplicar o reajuste.'])->withInput();
+        }
+
+        $fixedCents = null;
+        if ($data['index'] === 'FIXO') {
+            $fixedCents = $this->parseAmountToCents((string) ($data['fixed_amount'] ?? ''));
+            if ($fixedCents === null || $fixedCents <= 0) {
+                return back()->withErrors(['fixed_amount' => 'Informe um novo valor válido maior que zero.'])->withInput();
+            }
+        }
+
+        $rate = isset($data['rate']) && $data['rate'] !== '' ? (float) $data['rate'] : null;
+
+        $sim = AdjustmentSimulator::simulate(
+            currentRentCents: $contract->monthly_rent_cents,
+            index: $data['index'],
+            rate: $rate,
+            fixedCents: $fixedCents,
+        );
+
+        $contract->update([
+            'scheduled_adjustment_index' => $sim['index'],
+            'scheduled_adjustment_rate' => $sim['rate'],
+            'scheduled_adjustment_cents' => $sim['new_cents'],
+            'scheduled_from_month' => $fromMonth->startOfMonth()->toDateString(),
+        ]);
+
+        // Atualiza competências futuras já criadas (sem sobrescrever ajuste manual nem recebidas)
+        Competency::query()
+            ->where('contract_id', $contract->id)
+            ->whereDate('reference_month', '>=', $fromMonth->startOfMonth()->toDateString())
+            ->whereNull('received_at')
+            ->where('manually_adjusted', false)
+            ->update(['amount_cents' => $sim['new_cents']]);
+
+        $synchronizer->sync($contract->fresh(), $today->startOfMonth());
+
+        return back()->with('status', 'Reajuste agendado para '.ucfirst($fromMonth->locale('pt_BR')->translatedFormat('M/Y')).'.');
+    }
+
+    public function updateChecklist(Request $request, Contract $contract): RedirectResponse
+    {
+        $this->authorize('update', $contract);
+
+        $items = $contract->resolvedChecklist();
+        $checked = array_map('intval', (array) $request->input('checked', []));
+
+        foreach ($items as $idx => $item) {
+            $items[$idx]['ok'] = in_array($idx, $checked, true);
+        }
+
+        $contract->update(['checklist' => $items]);
+
+        return back()->with('status', 'Checklist de documentos atualizado.');
     }
 
     public function end(Request $request, Contract $contract): RedirectResponse
@@ -86,5 +205,25 @@ class ContractController extends Controller
         $contract->update(['ends_on' => $data['ends_on']]);
 
         return back()->with('status', 'Contrato encerrado.');
+    }
+
+    private function parseAmountToCents(string $value): ?int
+    {
+        $clean = preg_replace('/[^\d,.\s]/', '', $value);
+        if ($clean === null) {
+            return null;
+        }
+        $clean = str_replace(' ', '', trim($clean));
+        if (str_contains($clean, ',')) {
+            $clean = str_replace('.', '', $clean);
+            $clean = str_replace(',', '.', $clean);
+        }
+        if ($clean === '' || ! is_numeric($clean)) {
+            return null;
+        }
+
+        $cents = (int) round(((float) $clean) * 100);
+
+        return $cents > 0 ? $cents : null;
     }
 }

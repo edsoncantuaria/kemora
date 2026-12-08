@@ -4,83 +4,111 @@
     <meta charset="utf-8">
     <title>Recibo {{ $receipt->number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #12201B; margin: 28px; }
-        h1 { font-size: 24px; margin: 0 0 4px 0; }
-        .muted { color: #4C5A54; }
-        .small { font-size: 10px; }
-        .label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #4C5A54; margin-bottom: 2px; }
-        .value { font-size: 12px; margin-bottom: 10px; }
-        .box { border: 1px solid #D5DCD6; padding: 18px; }
-        .row { width: 100%; border-collapse: collapse; }
-        .row td { vertical-align: top; padding: 6px 8px 6px 0; width: 50%; }
-        .amount { border-top: 1px solid #D5DCD6; border-bottom: 1px solid #D5DCD6; padding: 14px 0; margin: 14px 0; }
-        .amount-value { font-size: 22px; font-weight: bold; }
-        .footer { margin-top: 22px; font-size: 10px; color: #4C5A54; line-height: 1.6; }
-        .cancelled { display: inline-block; padding: 4px 10px; border: 2px solid #B23A2E; color: #B23A2E; font-weight: bold; font-size: 11px; margin-bottom: 10px; }
-        .header { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-        .header td { vertical-align: top; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #0A1E33; margin: 24px; background: #FFFFFF; }
+        .card { border: 1px solid #D2DCE6; border-radius: 10px; overflow: hidden; }
+        .top { background: #0A1E33; color: #E7ECF1; padding: 20px 22px; }
+        .top-table { width: 100%; border-collapse: collapse; }
+        .top-table td { vertical-align: top; }
+        .rt-num { font-size: 10px; font-weight: bold; letter-spacing: 1px; color: #C7D6E4; text-transform: uppercase; }
+        .rt-valor { font-size: 28px; font-weight: bold; color: #FFFFFF; margin-top: 6px; }
+        .rt-extenso { font-size: 11px; font-style: italic; color: #D2DCE6; margin-top: 4px; }
+        .pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 10px; font-weight: bold; letter-spacing: 0.6px; text-transform: uppercase; }
+        .pill-ok { background: #FFFFFF; color: #0A1E33; }
+        .pill-canc { border: 1.5px dashed #FFFFFF; color: #FFFFFF; }
+        .lifecycle { background: #F4F7FA; border-bottom: 1px solid #D2DCE6; padding: 12px 22px; }
+        .lc-table { width: 100%; border-collapse: collapse; }
+        .lc-table td { font-size: 10.5px; color: #506378; }
+        .lc-table b { color: #0A1E33; }
+        .details { width: 100%; border-collapse: collapse; }
+        .details td { width: 33.33%; vertical-align: top; padding: 16px 18px; border-right: 1px solid #D2DCE6; }
+        .details td:last-child { border-right: 0; }
+        .rot { font-size: 9px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #506378; margin-bottom: 4px; }
+        .val { font-size: 12px; font-weight: bold; color: #0A1E33; margin-bottom: 3px; }
+        .sub { font-size: 10.5px; color: #506378; line-height: 1.45; }
+        .decl { padding: 16px 22px; border-top: 1px solid #D2DCE6; font-size: 11.5px; line-height: 1.6; }
+        .aviso { font-size: 10px; color: #506378; margin-top: 8px; }
+        .cancel-box { padding: 12px 22px; border-top: 1px solid #D2DCE6; background: #FEECEB; color: #B42318; font-size: 11px; }
     </style>
 </head>
 <body>
-    <div class="box">
-        @if ($receipt->isCancelled())
-            <div class="cancelled">CANCELADO</div>
+    @php
+        $isCancelled = $receipt->isCancelled();
+        $dueDay = $receipt->competency?->contract?->due_day;
+    @endphp
+    <div class="card">
+        <div class="top">
+            <table class="top-table">
+                <tr>
+                    <td>
+                        <div class="rt-num">RECIBO {{ $receipt->number }} · {{ mb_strtoupper($receipt->period_label) }}</div>
+                        <div class="rt-valor">{{ $receipt->formattedAmount() }}</div>
+                        <div class="rt-extenso">{{ $receipt->amount_words }}</div>
+                    </td>
+                    <td style="text-align:right; width: 180px;">
+                        <span class="pill {{ $isCancelled ? 'pill-canc' : 'pill-ok' }}">
+                            {{ $isCancelled ? 'CANCELADO' : 'RECEBIDO' }}
+                        </span>
+                        <div style="font-size:10.5px; color:#D2DCE6; margin-top:8px;">
+                            {{ $receipt->paymentMethodLabel() }} · {{ \Carbon\CarbonImmutable::parse($receipt->received_on)->format('d/m/Y') }}
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="lifecycle">
+            <table class="lc-table">
+                <tr>
+                    <td><b>1. Emitido:</b> {{ \Carbon\CarbonImmutable::parse($receipt->issued_on)->format('d/m/Y') }}</td>
+                    <td><b>2. {{ $isCancelled ? 'Cancelado' : 'Recebido' }}:</b> {{ \Carbon\CarbonImmutable::parse($receipt->received_on)->format('d/m/Y') }}</td>
+                    <td style="text-align:right;"><b>3. Reimpressões:</b> {{ $receipt->reprint_count }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <table class="details">
+            <tr>
+                <td>
+                    <div class="rot">Locador(a)</div>
+                    <div class="val">{{ $receipt->landlord_name }}</div>
+                    <div class="sub">
+                        @if ($receipt->landlord_cpf) CPF {{ $receipt->landlord_cpf }}<br> @endif
+                        {{ $receipt->landlord_city ?: $receipt->issued_place }}
+                    </div>
+                </td>
+                <td>
+                    <div class="rot">Inquilino</div>
+                    <div class="val">{{ $receipt->tenant_name }}</div>
+                    <div class="sub">
+                        {{ $receipt->property_nickname }}<br>
+                        {{ $receipt->property_address }}
+                        @if ($receipt->tenant_document)
+                            <br>{{ strlen(preg_replace('/\D/', '', $receipt->tenant_document) ?? '') === 14 ? 'CNPJ' : 'CPF' }} {{ $receipt->tenant_document }}
+                        @endif
+                    </div>
+                </td>
+                <td>
+                    <div class="rot">Competência</div>
+                    <div class="val">{{ $receipt->period_label }}</div>
+                    <div class="sub">
+                        {{ $receipt->property_city_state }}
+                        @if ($dueDay)<br>Vencimento dia {{ str_pad((string) $dueDay, 2, '0', STR_PAD_LEFT) }} @endif
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="decl">
+            <p style="margin:0;">Declaro que recebi de <strong>{{ $receipt->tenant_name }}</strong> o valor acima referente ao aluguel do imóvel <strong>{{ $receipt->property_nickname }}</strong>, competência <strong>{{ $receipt->period_label }}</strong>.</p>
+            <p class="aviso">Recibo simples de aluguel. Não substitui documento fiscal nem contrato.</p>
+        </div>
+
+        @if ($isCancelled)
+            <div class="cancel-box">
+                <strong>Cancelado em {{ $receipt->cancelled_at?->format('d/m/Y H:i') }}.</strong>
+                Motivo: {{ $receipt->cancel_reason }}
+            </div>
         @endif
-
-        <table class="header">
-            <tr>
-                <td>
-                    <div class="label">Recibo de aluguel</div>
-                    <h1>Recibo</h1>
-                    <div class="muted">Número {{ $receipt->number }}</div>
-                </td>
-                <td style="text-align:right;">
-                    <div class="label">Emissão</div>
-                    <div class="value">{{ $receipt->issued_on->format('d/m/Y') }}</div>
-                    @if ($receipt->issued_place)
-                        <div class="muted small">{{ $receipt->issued_place }}</div>
-                    @endif
-                </td>
-            </tr>
-        </table>
-
-        <table class="row">
-            <tr>
-                <td>
-                    <div class="label">Locador</div>
-                    <div class="value">{{ $receipt->landlord_name }}@if($receipt->landlord_cpf)<br><span class="muted small">CPF {{ $receipt->landlord_cpf }}</span>@endif</div>
-                </td>
-                <td>
-                    <div class="label">Inquilino</div>
-                    <div class="value">{{ $receipt->tenant_name }}@if($receipt->tenant_document)<br><span class="muted small">{{ strlen(preg_replace('/\D/', '', $receipt->tenant_document)) === 14 ? 'CNPJ' : 'CPF' }} {{ $receipt->tenant_document }}</span>@endif</div>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <div class="label">Imóvel</div>
-                    <div class="value">{{ $receipt->property_nickname }}<br><span class="muted small">{{ $receipt->property_address }} — {{ $receipt->property_city_state }}</span></div>
-                </td>
-                <td>
-                    <div class="label">Competência</div>
-                    <div class="value">{{ $receipt->period_label }}<br><span class="muted small">Recebido em {{ $receipt->received_on->format('d/m/Y') }} · {{ $receipt->payment_method }}</span></div>
-                </td>
-            </tr>
-        </table>
-
-        <div class="amount">
-            <div class="label">Valor recebido</div>
-            <div class="amount-value">R$ {{ number_format($receipt->amount_cents / 100, 2, ',', '.') }}</div>
-            <div class="muted" style="margin-top:4px;">{{ $receipt->amount_words }}</div>
-        </div>
-
-        <p>Declaro que recebi de <strong>{{ $receipt->tenant_name }}</strong> o valor acima referente ao aluguel do imóvel <strong>{{ $receipt->property_nickname }}</strong>, competência <strong>{{ $receipt->period_label }}</strong>.</p>
-
-        <div class="footer">
-            <p>Recibo simples de aluguel. Não substitui documento fiscal nem contrato.</p>
-            @if ($receipt->isCancelled())
-                <p style="color:#B23A2E;">Cancelado em {{ $receipt->cancelled_at?->format('d/m/Y H:i') }}. Motivo: {{ $receipt->cancel_reason }}</p>
-            @endif
-        </div>
     </div>
 </body>
 </html>

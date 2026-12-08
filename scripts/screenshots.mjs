@@ -34,7 +34,7 @@ async function waitForServer(url, timeoutMs = 20000) {
   throw new Error(`Servidor não respondeu em ${url} após ${timeoutMs}ms`);
 }
 
-async function assertNoBrokenContent(page, label) {
+async function assertCleanPage(page, label) {
   const body = await page.content();
   const bad = ['lorem ipsum', 'undefined', 'NaN', '[object Object]'];
   for (const token of bad) {
@@ -42,20 +42,21 @@ async function assertNoBrokenContent(page, label) {
       throw new Error(`Conteúdo quebrado em ${label}: encontrado "${token}"`);
     }
   }
+  const overflow = await page.evaluate(() => {
+    const el = document.documentElement;
+    return el.scrollWidth - el.clientWidth;
+  });
+  if (overflow > 2) {
+    throw new Error(`Overflow horizontal em ${label}: +${overflow}px`);
+  }
 }
 
-async function snap(page, name, { fullPage = true } = {}) {
+async function snap(page, name, { fullPage = true, hideTabbarOnFullPage = false } = {}) {
+  if (fullPage && hideTabbarOnFullPage) {
+    await page.addStyleTag({ content: '.tabbar { display: none !important; } .page { padding-bottom: 36px !important; }' });
+  }
   const file = path.join(shotsDir, name);
   await page.screenshot({ path: file, fullPage });
-  fs.copyFileSync(file, path.join(publicShots, path.basename(file)));
-  console.log(`  captured ${name}`);
-}
-
-async function snapElement(page, selector, name) {
-  const el = page.locator(selector).first();
-  await el.waitFor({ state: 'visible' });
-  const file = path.join(shotsDir, name);
-  await el.screenshot({ path: file });
   fs.copyFileSync(file, path.join(publicShots, path.basename(file)));
   console.log(`  captured ${name}`);
 }
@@ -87,11 +88,14 @@ async function captureFlowFrames(page) {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${baseURL}/`);
   await page.waitForLoadState('networkidle');
-  await sleep(600);
+  await sleep(400);
   await shot('landing');
-  await page.locator('.wall-tag').nth(2).click();
-  await sleep(500);
-  await shot('landing-click');
+
+  await page.locator('.hero-key', { hasText: 'Kitnet Centro' }).click();
+  await sleep(250);
+  await page.getByRole('button', { name: 'Marcar recebido agora (Pix)' }).click();
+  await sleep(450);
+  await shot('landing-live-receipt');
 
   await page.goto(`${baseURL}/entrar`);
   await page.getByLabel('E-mail').fill('demo@zelo.example');
@@ -102,30 +106,33 @@ async function captureFlowFrames(page) {
   await page.waitForURL(/\/painel/);
   await page.waitForLoadState('networkidle');
   await sleep(400);
-  await shot('quadro');
+  await shot('painel');
 
-  const mark = page.getByRole('button', { name: /Marcar .* como recebido|Marcar recebido/ }).first();
+  const mark = page.getByRole('button', { name: 'Marcar recebido' }).first();
   if (await mark.isVisible().catch(() => false)) {
     await mark.click();
     await page.getByLabel('Data do recebimento').waitFor({ state: 'visible', timeout: 5000 });
-    await sleep(400);
-    await shot('modal');
+    await sleep(350);
+    await shot('sheet-receber');
     await page.keyboard.press('Escape');
     await sleep(200);
   }
 
+  await page.goto(`${baseURL}/relatorios`);
+  await page.waitForLoadState('networkidle');
+  await sleep(350);
+  await shot('relatorios');
+
   await page.goto(`${baseURL}/recibos`);
   await page.waitForLoadState('networkidle');
-  await sleep(400);
+  await sleep(350);
   await shot('recibos');
 
   return frames;
 }
 
 async function makeGif(frames) {
-  // Keep it small: scale down, low fps, palette.
   const listFile = path.join(tmpDir, 'frames.txt');
-  // duplicate last frame for a small pause
   const padded = [...frames, frames[frames.length - 1], frames[frames.length - 1]];
   fs.writeFileSync(listFile, padded.map((f) => `file '${f}'\nduration 0.9`).join('\n') + `\nfile '${padded[padded.length - 1]}'\n`);
   const palette = path.join(tmpDir, 'palette.png');
@@ -138,10 +145,9 @@ async function makeGif(frames) {
 }
 
 async function makeOg() {
-  // Build a 1280x640 OG image from the hero screenshot using ffmpeg (pad/crop to exact size).
   const src = path.join(shotsDir, 'hero-wide.png');
   const out = path.join(shotsDir, 'og.png');
-  execSync(`/usr/bin/ffmpeg -y -i ${JSON.stringify(src)} -vf "scale=1280:640:force_original_aspect_ratio=decrease,pad=1280:640:(ow-iw)/2:(oh-ih)/2:color=#EEF1EE" ${JSON.stringify(out)}`, { cwd: root, stdio: 'pipe' });
+  execSync(`/usr/bin/ffmpeg -y -i ${JSON.stringify(src)} -vf "scale=1280:640:force_original_aspect_ratio=decrease,pad=1280:640:(ow-iw)/2:(oh-ih)/2:color=#E7ECF1" ${JSON.stringify(out)}`, { cwd: root, stdio: 'pipe' });
   fs.copyFileSync(out, path.join(publicShots, 'og.png'));
   fs.copyFileSync(out, path.join(root, 'public', 'og.png'));
   console.log('  og.png');
@@ -179,26 +185,26 @@ async function main() {
   server.stdout.on('data', () => {});
   server.stderr.on('data', () => {});
 
+  const consoleErrors = [];
+
   try {
     await waitForServer(`${baseURL}/up`);
-    const probe = await (await fetch(`${baseURL}/up`)).text();
-    // Ensure we are talking to this app, not another service on the same port.
-    if (!probe.includes('ok') && !probe.includes('OK')) {
-      // /up returns 200 with body; continue
-    }
 
     const browser = await chromium.launch();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'pt-BR' });
     const page = await context.newPage();
+    page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
 
-    console.log('Capturing surfaces (light)...');
     await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    console.log('Capturing landing & auth...');
     await page.goto(`${baseURL}/`);
     await page.waitForLoadState('networkidle');
-    await assertNoBrokenContent(page, 'landing light');
+    await assertCleanPage(page, 'landing light');
     await snap(page, 'landing-light.png');
 
-    // hero: wide crop of landing hero
+    // hero wide / hero
     await page.setViewportSize({ width: 1280, height: 640 });
     await page.goto(`${baseURL}/`);
     await page.waitForLoadState('networkidle');
@@ -207,54 +213,98 @@ async function main() {
     fs.copyFileSync(path.join(shotsDir, 'hero.png'), path.join(publicShots, 'hero.png'));
     console.log('  captured hero.png');
 
-    // back to 1440x900
     await page.setViewportSize({ width: 1440, height: 900 });
     await setTheme(page, 'dark');
     await page.goto(`${baseURL}/`);
     await page.waitForLoadState('networkidle');
-    await assertNoBrokenContent(page, 'landing dark');
+    await assertCleanPage(page, 'landing dark');
     await snap(page, 'landing-dark.png');
 
     await page.setViewportSize({ width: 390, height: 844 });
     await setTheme(page, 'light');
     await page.goto(`${baseURL}/`);
     await page.waitForLoadState('networkidle');
-    await assertNoBrokenContent(page, 'landing mobile');
+    await assertCleanPage(page, 'landing mobile');
     await snap(page, 'landing-mobile.png');
 
-    // auth
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // login
+    for (const theme of ['light', 'dark']) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await setTheme(page, theme);
+      await page.goto(`${baseURL}/entrar`);
+      await page.waitForLoadState('networkidle');
+      await assertCleanPage(page, `login ${theme}`);
+      await snap(page, `login-${theme}.png`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await setTheme(page, 'light');
     await page.goto(`${baseURL}/entrar`);
-    await assertNoBrokenContent(page, 'login');
-    await snap(page, 'login-light.png');
+    await page.waitForLoadState('networkidle');
+    await assertCleanPage(page, 'login mobile');
+    await snap(page, 'login-mobile.png');
 
-    // logged in surfaces
+    // logged in
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setTheme(page, 'light');
     await loginAsDemo(page);
 
+    // Descobre IDs reais do contrato (Casa do Cedro / Apto 302) e recibo ZL-000027
+    await page.goto(`${baseURL}/imoveis`);
+    await page.waitForLoadState('networkidle');
+    const contratoHref = await page.locator('.imovel-card', { hasText: 'Casa do Cedro' }).getByRole('link', { name: 'Contrato e reajuste' }).getAttribute('href');
+    const portalHref = await page.locator('.imovel-card', { hasText: 'Apto. 302' }).getByRole('link', { name: 'Portal do inquilino' }).getAttribute('href');
+
+    await page.goto(`${baseURL}/recibos`);
+    await page.waitForLoadState('networkidle');
+    const reciboHref = await page.locator('tr', { hasText: 'ZL-000027' }).getByRole('link', { name: 'Abrir' }).getAttribute('href');
+
     const surfaces = [
-      { url: '/painel', name: 'quadro', heading: 'Seus aluguéis' },
-      { url: '/imoveis', name: 'imoveis', heading: 'Imóveis e contratos' },
-      { url: '/recibos', name: 'recibos', heading: 'Recibos' },
+      { url: `${baseURL}/painel`, name: 'painel', alias: 'quadro' },
+      { url: `${baseURL}/imoveis`, name: 'imoveis' },
+      { url: contratoHref, name: 'contrato' },
+      { url: `${baseURL}/recibos`, name: 'recibos' },
+      { url: reciboHref, name: 'recibo' },
+      { url: `${baseURL}/relatorios`, name: 'relatorios' },
+      { url: portalHref, name: 'portal' },
+      { url: `${baseURL}/conta`, name: 'conta' },
     ];
 
+    console.log('Capturing authenticated surfaces (1440 light/dark + 390 mobile)...');
     for (const s of surfaces) {
       for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width: 1440, height: 900 });
         await setTheme(page, theme);
-        await page.goto(`${baseURL}${s.url}`);
+        await page.goto(s.url);
         await page.waitForLoadState('networkidle');
-        await assertNoBrokenContent(page, `${s.name} ${theme}`);
+        await assertCleanPage(page, `${s.name} ${theme}`);
         await snap(page, `${s.name}-${theme}.png`);
+        if (s.alias) {
+          fs.copyFileSync(path.join(shotsDir, `${s.name}-${theme}.png`), path.join(shotsDir, `${s.alias}-${theme}.png`));
+          fs.copyFileSync(path.join(shotsDir, `${s.name}-${theme}.png`), path.join(publicShots, `${s.alias}-${theme}.png`));
+        }
       }
+
       await page.setViewportSize({ width: 390, height: 844 });
       await setTheme(page, 'light');
-      await page.goto(`${baseURL}${s.url}`);
+      await page.goto(s.url);
       await page.waitForLoadState('networkidle');
-      await snap(page, `${s.name}-mobile.png`);
+      await assertCleanPage(page, `${s.name} mobile`);
+      // Fix #7: esconde tabbar fixa durante fullPage para não flutuar no meio da captura
+      await snap(page, `${s.name}-mobile.png`, { fullPage: true, hideTabbarOnFullPage: true });
+      if (s.alias) {
+        fs.copyFileSync(path.join(shotsDir, `${s.name}-mobile.png`), path.join(shotsDir, `${s.alias}-mobile.png`));
+        fs.copyFileSync(path.join(shotsDir, `${s.name}-mobile.png`), path.join(publicShots, `${s.alias}-mobile.png`));
+      }
     }
 
-    // hero.webp (convert hero.png)
+    // Também captura painel mobile viewport (com tabbar fixa visível no fundo) para conferência visual
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setTheme(page, 'light');
+    await page.goto(`${baseURL}/painel`);
+    await page.waitForLoadState('networkidle');
+    await snap(page, 'painel-mobile-viewport.png', { fullPage: false });
+
+    // hero.webp
     execSync(`/usr/bin/ffmpeg -y -i ${JSON.stringify(path.join(shotsDir, 'hero.png'))} -vf "scale=1440:-1:flags=lanczos" -q:v 82 ${JSON.stringify(path.join(shotsDir, 'hero.webp'))}`, { cwd: root, stdio: 'pipe' });
     fs.copyFileSync(path.join(shotsDir, 'hero.webp'), path.join(publicShots, 'hero.webp'));
     console.log('  hero.webp');
@@ -274,7 +324,12 @@ async function main() {
 
     await context.close();
     await browser.close();
-    console.log('Screenshots done.');
+
+    if (consoleErrors.length > 0) {
+      throw new Error(`Erros de console durante capturas:\n${consoleErrors.join('\n')}`);
+    }
+
+    console.log('Screenshots done (0 console errors, 0 horizontal overflow).');
   } finally {
     server.kill('SIGTERM');
   }

@@ -1,37 +1,48 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Entrar', 'hideGlobalErrors' => true])
 
 @section('content')
-<div class="auth-shell">
-    <div class="auth-card panel">
-        <div class="panel-body">
-            <div class="auth-header">
-                <p class="eyebrow">Acesso</p>
-                <h1 class="auth-title">Entrar</h1>
-                <p class="auth-sub">Acesse seu quadro de aluguéis.</p>
-            </div>
+    <div class="auth" x-data="{ email: @js(old('email', '')), password: '' }">
+        <div class="text-center mb-4">
+            <div class="eyebrow" style="justify-content:center;">Bem-vindo de volta</div>
+            <h1 style="font-size:30px;">Entre no seu fluxo</h1>
+            <p class="muted mt-2">O quadro do mês, os recibos e o portal do inquilino esperam por você.</p>
+        </div>
 
-            <form method="POST" action="{{ route('login') }}" novalidate>
+        <div class="card auth-card">
+            <nav class="auth-tabs" aria-label="Acesso">
+                <a href="{{ route('login') }}" class="ativo" aria-current="page">Entrar</a>
+                <a href="{{ route('register') }}">Criar conta</a>
+                <a href="{{ route('password.request') }}">Esqueci a senha</a>
+            </nav>
+
+            <form method="POST" action="{{ route('login') }}" class="stack" style="gap:14px;">
                 @csrf
                 <div class="field">
-                    <label class="field-label" for="email">E-mail</label>
-                    <input class="input" id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" autofocus @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
-                    @error('email') <span class="field-error" id="email-error" role="alert">{{ $message }}</span> @enderror
+                    <label for="email">E-mail</label>
+                    <input class="input" id="email" name="email" type="email" x-model="email" required autofocus autocomplete="email" placeholder="voce@exemplo.com">
+                    @error('email') <span class="input-err">{{ $message }}</span> @enderror
                 </div>
-                <div class="field">
-                    <label class="field-label" for="password">Senha</label>
-                    <input class="input" id="password" name="password" type="password" required autocomplete="current-password" @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
-                    @error('password') <span class="field-error" id="password-error" role="alert">{{ $message }}</span> @enderror
-                </div>
-                <div class="field" style="display:flex; align-items:center; gap:10px;">
-                    <input id="remember" name="remember" type="checkbox" value="1" @checked(old('remember')) style="width:18px; height:18px;">
-                    <label for="remember" class="small">Lembrar de mim</label>
-                </div>
-                <button type="submit" class="btn btn-primary btn-block">Entrar</button>
-            </form>
 
-            <p class="auth-footer"><a href="{{ route('password.request') }}">Esqueci minha senha</a></p>
-            <p class="auth-footer">Não tem conta? <a href="{{ route('register') }}">Criar conta</a></p>
+                <div class="field">
+                    <label for="password">Senha</label>
+                    <input class="input" id="password" name="password" type="password" x-model="password" required autocomplete="current-password" placeholder="Sua senha">
+                    @error('password') <span class="input-err">{{ $message }}</span> @enderror
+                </div>
+
+                <label class="check-item">
+                    <input type="checkbox" name="remember" value="1" @checked(old('remember'))>
+                    <span>Manter conectado neste navegador</span>
+                </label>
+
+                <button type="submit" class="btn btn-block">Entrar</button>
+                <button type="button" class="btn btn-sec btn-block" @click="email = 'demo@zelo.example'; password = 'senha-demo-1234'; window.zeloToast('Credencial de demonstração preenchida.');">
+                    Preencher conta de demonstração
+                </button>
+            </form>
         </div>
+
+        <p class="muted text-center mt-3" style="font-size:13px;">
+            Demonstração: <b>demo@zelo.example</b> · <b>senha-demo-1234</b>
+        </p>
     </div>
-</div>
 @endsection

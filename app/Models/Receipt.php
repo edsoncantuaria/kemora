@@ -130,4 +130,15 @@ class Receipt extends Model
     {
         return 'R$ '.number_format($this->amount_cents / 100, 2, ',', '.');
     }
+
+    public function paymentMethodLabel(): string
+    {
+        return match ($this->payment_method) {
+            'pix' => 'Pix',
+            'transferencia' => 'Transferência',
+            'dinheiro' => 'Dinheiro',
+            'outro' => 'Outro',
+            default => $this->payment_method !== '' ? ucfirst($this->payment_method) : '—',
+        };
+    }
 }
