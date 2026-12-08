@@ -78,6 +78,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/competencias/{competency}/receber', [CompetencyController::class, 'receive'])->name('competencies.receive');
     Route::post('/competencias/{competency}/desfazer-recebimento', [CompetencyController::class, 'undoReceive'])->name('competencies.undo-receive');
     Route::post('/competencias/{competency}/ajustar-valor', [CompetencyController::class, 'updateAmount'])->name('competencies.update-amount');
+    Route::post('/competencias/{competency}/parcelar', [CompetencyController::class, 'createInstallments'])->name('competencies.installments.store');
+    Route::post('/competencias/{competency}/parcelas/{payment}/baixar', [CompetencyController::class, 'payInstallment'])->name('competencies.installments.pay');
+    Route::post('/competencias/{competency}/parcelar/cancelar', [CompetencyController::class, 'cancelInstallments'])->name('competencies.installments.cancel');
+    Route::post('/competencias/{competency}/pagamentos/{payment}/estornar', [CompetencyController::class, 'refundPayment'])->name('competencies.payments.refund');
 
     Route::post('/competencias/{competency}/recibo', [ReceiptController::class, 'store'])->name('receipts.store');
     Route::get('/recibos', [ReceiptController::class, 'index'])->name('receipts.index');

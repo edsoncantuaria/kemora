@@ -137,11 +137,11 @@
                 <h2>
                     Quem paga quando
                     <span class="info">
-                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre recebimento integral">i</button>
-                        <span class="popover" hidden>Cada linha representa o aluguel integral do mês. Para descontos ou acréscimos combinados, use "Ajustar" antes de marcar recebido.</span>
+                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre recebimentos">i</button>
+                        <span class="popover" hidden>Aceita recebimento integral, parcial (com saldo restante) e parcelamento de atrasados em até 12x, com recibo numerado por pagamento.</span>
                     </span>
                 </h2>
-                <span class="muted" style="font-size:12px;letter-spacing:0.06em;font-weight:700;">SEM RECEBIMENTO PARCIAL</span>
+                <span class="muted" style="font-size:12px;letter-spacing:0.06em;font-weight:700;">INTEGRAL · PARCIAL · PARCELADO</span>
             </div>
 
             @if (count($items) === 0)
@@ -157,83 +157,220 @@
                             $property = $item['property'];
                             $visual = $item['visual'];
                             $isPaid = $comp->isPaid();
-                            $isLate = $item['status'] === \App\Models\Competency::STATUS_LATE;
+                            $isPartial = $comp->isPartial();
+                            $isLate = $item['status'] === \App\Models\Competency::STATUS_LATE
+                                || ($isPartial && \Carbon\CarbonImmutable::parse($comp->due_on)->startOfDay()->lt($today->startOfDay()));
                             $dayFormatted = str_pad((string) $item['day'], 2, '0', STR_PAD_LEFT);
+                            $remainingCents = $item['remaining_cents'];
+                            $receivedItemCents = $item['received_cents'];
+                            $paidCount = $item['paid_payments']->count();
+                            $isSingleIntegralPaid = $isPaid && $paidCount <= 1;
+                            $installments = $item['installments'];
                         @endphp
                         <div id="comp-{{ $comp->id }}"
-                             class="fluxo-row"
                              x-show="filter === 'todos' || (filter === 'recebidos' && {{ $isPaid ? 'true' : 'false' }}) || (filter === 'aberto' && {{ ! $isPaid ? 'true' : 'false' }}) || (filter === 'atrasados' && {{ $isLate ? 'true' : 'false' }})">
-                            <div class="fluxo-dia {{ $visual['day_class'] }}" aria-hidden="true">
-                                <b>{{ $dayFormatted }}</b>
-                                <span>{{ $shortMonthAbbr }}</span>
-                            </div>
+                            <div class="fluxo-row">
+                                <div class="fluxo-dia {{ $visual['day_class'] }}" aria-hidden="true">
+                                    <b>{{ $dayFormatted }}</b>
+                                    <span>{{ $shortMonthAbbr }}</span>
+                                </div>
 
-                            <div class="fluxo-quem">
-                                <b><a href="{{ route('contracts.show', $contract) }}" style="color:var(--ink);">{{ $property->nickname }}</a></b>
-                                <span>{{ $contract->tenant_name }} · {{ $property->address }}</span>
-                            </div>
+                                <div class="fluxo-quem">
+                                    <b><a href="{{ route('contracts.show', $contract) }}" style="color:var(--ink);">{{ $property->nickname }}</a></b>
+                                    <span>{{ $contract->tenant_name }} · {{ $property->address }}</span>
+                                </div>
 
-                            <div class="fluxo-valor">
-                                <b class="tnum">R$ {{ number_format($comp->amount_cents / 100, 2, ',', '.') }}</b>
-                                <span>{{ $comp->manually_adjusted ? 'valor ajustado · ' : '' }}vence dia {{ $item['day'] }}</span>
-                            </div>
-
-                            <div class="fluxo-status">
-                                <span class="pill {{ $visual['pill_class'] }}">{{ $visual['label'] }}</span>
-                                <span class="pill-sub">{{ $visual['sub'] }}</span>
-                            </div>
-
-                            <div class="fluxo-acoes">
-                                @if ($isPaid)
-                                    @if ($comp->receipt)
-                                        <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">Recibo {{ $comp->receipt->number }}</a>
+                                <div class="fluxo-valor">
+                                    <b class="tnum">R$ {{ number_format($comp->amount_cents / 100, 2, ',', '.') }}</b>
+                                    @if ($isPartial)
+                                        <span>recebido R$ {{ number_format($receivedItemCents / 100, 2, ',', '.') }} · falta R$ {{ number_format($remainingCents / 100, 2, ',', '.') }}</span>
                                     @else
-                                        <form method="POST" action="{{ route('receipts.store', $comp) }}">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
-                                        </form>
+                                        <span>{{ $comp->manually_adjusted ? 'valor ajustado · ' : '' }}vence dia {{ $item['day'] }}</span>
                                     @endif
-                                    <button type="button" class="btn btn-ghost btn-sm"
-                                            @click="$dispatch('zelo-confirm', {
-                                                title: 'Desfazer recebimento?',
-                                                message: @js('O recebimento de '.$property->nickname.' (R$ '.number_format($comp->amount_cents / 100, 2, ',', '.').') volta para "a receber"'.($comp->receipt ? ' e o recibo '.$comp->receipt->number.' é cancelado.' : '.')),
-                                                confirmLabel: 'Sim, desfazer',
-                                                cancelLabel: 'Manter recebido',
-                                                danger: true,
-                                                action: @js(route('competencies.undo-receive', $comp)),
-                                                method: 'POST',
-                                                fields: { cancel_receipt: '1' },
-                                                trigger: $el
-                                            })">
-                                        Desfazer
-                                    </button>
-                                @else
-                                    <button type="button" class="btn btn-sm"
-                                            @click="$dispatch('zelo-receive', {
-                                                action: @js(route('competencies.receive', $comp)),
-                                                label: @js($property->nickname.' · '.$monthShortLower),
-                                                subtitle: @js($contract->tenant_name.' — R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
-                                                receivedAt: @js($today->toDateString()),
-                                                paymentMethod: 'pix',
-                                                emitReceipt: true,
-                                                pixPayload: @js($item['pix_payload']),
-                                                pixQrSvg: @js($item['pix_qr_svg']),
-                                                trigger: $el
-                                            })">
-                                        Marcar recebido
-                                    </button>
-                                    <button type="button" class="btn btn-sec btn-sm"
-                                            @click="$dispatch('zelo-adjust', {
-                                                action: @js(route('competencies.update-amount', $comp)),
-                                                label: @js('Ajustar valor · '.$property->nickname),
-                                                amountBrl: @js('R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
-                                                adjustNote: @js($comp->adjust_note ?? ''),
-                                                trigger: $el
-                                            })">
-                                        Ajustar
-                                    </button>
-                                @endif
+                                </div>
+
+                                <div class="fluxo-status">
+                                    <span class="pill {{ $visual['pill_class'] }}">{{ $visual['label'] }}</span>
+                                    <span class="pill-sub">{{ $visual['sub'] }}</span>
+                                </div>
+
+                                <div class="fluxo-acoes">
+                                    @if ($isPaid)
+                                        @if ($comp->receipt)
+                                            <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">Recibo {{ $comp->receipt->number }}</a>
+                                        @elseif ($isSingleIntegralPaid)
+                                            <form method="POST" action="{{ route('receipts.store', $comp) }}">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
+                                            </form>
+                                        @endif
+
+                                        @if ($isSingleIntegralPaid)
+                                            <button type="button" class="btn btn-ghost btn-sm"
+                                                    @click="$dispatch('zelo-confirm', {
+                                                        title: 'Desfazer recebimento?',
+                                                        message: @js('O recebimento de '.$property->nickname.' (R$ '.number_format($comp->amount_cents / 100, 2, ',', '.').') volta para "a receber"'.($comp->receipt ? ' e o recibo '.$comp->receipt->number.' é cancelado.' : '.')),
+                                                        confirmLabel: 'Sim, desfazer',
+                                                        cancelLabel: 'Manter recebido',
+                                                        danger: true,
+                                                        action: @js(route('competencies.undo-receive', $comp)),
+                                                        method: 'POST',
+                                                        fields: { cancel_receipt: '1' },
+                                                        trigger: $el
+                                                    })">
+                                                Desfazer
+                                            </button>
+                                        @else
+                                            <button type="button" class="btn btn-ghost btn-sm"
+                                                    @click="$dispatch('zelo-payments', {
+                                                        label: @js($property->nickname.' · '.$monthShortLower),
+                                                        subtitle: @js($paidCount.' pagamentos registrados · total R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
+                                                        payments: @js($item['payments_payload']),
+                                                        trigger: $el
+                                                    })">
+                                                Pagamentos ({{ $paidCount }})
+                                            </button>
+                                        @endif
+                                    @else
+                                        <button type="button" class="btn btn-sm"
+                                                @click="$dispatch('zelo-receive', {
+                                                    action: @js(route('competencies.receive', $comp)),
+                                                    label: @js($property->nickname.' · '.$monthShortLower),
+                                                    subtitle: @js($contract->tenant_name.' — falta R$ '.number_format($remainingCents / 100, 2, ',', '.')),
+                                                    receivedAt: @js($today->toDateString()),
+                                                    paymentMethod: 'pix',
+                                                    emitReceipt: true,
+                                                    remainingCents: {{ $remainingCents }},
+                                                    fixedAmount: false,
+                                                    pixPayload: @js($item['pix_payload']),
+                                                    pixQrSvg: @js($item['pix_qr_svg']),
+                                                    trigger: $el
+                                                })">
+                                            {{ $isPartial ? 'Receber' : 'Marcar recebido' }}
+                                        </button>
+
+                                        @if ($item['can_installment'])
+                                            <button type="button" class="btn btn-sec btn-sm"
+                                                    @click="$dispatch('zelo-installment', {
+                                                        action: @js(route('competencies.installments.store', $comp)),
+                                                        label: @js('Parcelar · '.$property->nickname),
+                                                        subtitle: @js('Saldo em aberto: R$ '.number_format($remainingCents / 100, 2, ',', '.')),
+                                                        remainingCents: {{ $remainingCents }},
+                                                        firstDueOn: @js($item['default_first_due_on']),
+                                                        trigger: $el
+                                                    })">
+                                                Parcelar
+                                            </button>
+                                        @endif
+
+                                        @if ($paidCount > 0)
+                                            <button type="button" class="btn btn-ghost btn-sm"
+                                                    @click="$dispatch('zelo-payments', {
+                                                        label: @js($property->nickname.' · '.$monthShortLower),
+                                                        subtitle: @js('Recebido R$ '.number_format($receivedItemCents / 100, 2, ',', '.').' · falta R$ '.number_format($remainingCents / 100, 2, ',', '.')),
+                                                        payments: @js($item['payments_payload']),
+                                                        trigger: $el
+                                                    })">
+                                                Pagamentos ({{ $paidCount }})
+                                            </button>
+                                        @elseif (! $item['has_installments'])
+                                            <button type="button" class="btn btn-sec btn-sm"
+                                                    @click="$dispatch('zelo-adjust', {
+                                                        action: @js(route('competencies.update-amount', $comp)),
+                                                        label: @js('Ajustar valor · '.$property->nickname),
+                                                        amountBrl: @js('R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
+                                                        adjustNote: @js($comp->adjust_note ?? ''),
+                                                        trigger: $el
+                                                    })">
+                                                Ajustar
+                                            </button>
+                                        @endif
+                                    @endif
+                                </div>
                             </div>
+
+                            @if ($installments->isNotEmpty())
+                                <div class="parcelas-box" aria-label="Parcelamento de {{ $property->nickname }}">
+                                    <div class="parcelas-head">
+                                        <span><strong>Parcelamento</strong> · {{ $installments->whereNotNull('paid_on')->count() }}/{{ $installments->count() }} pagas</span>
+                                        @if ($item['has_installments'])
+                                            <button type="button" class="btn btn-ghost btn-sm"
+                                                    @click="$dispatch('zelo-confirm', {
+                                                        title: 'Cancelar parcelas em aberto?',
+                                                        message: 'As parcelas ainda não pagas serão removidas e o saldo restante volta para a competência. Parcelas já pagas e seus recibos são mantidos.',
+                                                        confirmLabel: 'Cancelar plano',
+                                                        cancelLabel: 'Manter plano',
+                                                        danger: true,
+                                                        action: @js(route('competencies.installments.cancel', $comp)),
+                                                        method: 'POST',
+                                                        fields: {},
+                                                        trigger: $el
+                                                    })">
+                                                Cancelar plano
+                                            </button>
+                                        @endif
+                                    </div>
+                                    <div class="parcelas-lista">
+                                        @foreach ($installments as $inst)
+                                            @php
+                                                $instPaid = $inst->isPaid();
+                                                $instOverdue = $inst->isOverdue($today);
+                                                $instPix = $item['installment_pix'][$inst->id] ?? ['payload' => '', 'svg' => ''];
+                                            @endphp
+                                            <div class="parcela-item">
+                                                <div class="parcela-info">
+                                                    <b>{{ $inst->kindLabel() }}</b>
+                                                    <span class="tnum">{{ $inst->formattedAmount() }}</span>
+                                                    <span class="muted tnum">
+                                                        @if ($instPaid)
+                                                            paga em {{ \Carbon\CarbonImmutable::parse($inst->paid_on)->format('d/m/Y') }} · {{ $inst->paymentMethodLabel() }}
+                                                        @else
+                                                            vence {{ \Carbon\CarbonImmutable::parse($inst->due_on)->format('d/m/Y') }}
+                                                        @endif
+                                                    </span>
+                                                    @if ($instPaid)
+                                                        <span class="pill p-recebido">✓ PAGA</span>
+                                                    @elseif ($instOverdue)
+                                                        <span class="pill p-vencido">! ATRASADA</span>
+                                                    @else
+                                                        <span class="pill p-aberto">AGENDADA</span>
+                                                    @endif
+                                                </div>
+                                                <div class="parcela-acoes">
+                                                    @if ($instPaid)
+                                                        @if ($inst->receipt)
+                                                            <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $inst->receipt) }}">Recibo {{ $inst->receipt->number }}</a>
+                                                        @else
+                                                            <form method="POST" action="{{ route('receipts.store', $comp) }}" style="display:inline;">
+                                                                @csrf
+                                                                <input type="hidden" name="payment_id" value="{{ $inst->id }}">
+                                                                <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
+                                                            </form>
+                                                        @endif
+                                                    @else
+                                                        <button type="button" class="btn btn-sm"
+                                                                @click="$dispatch('zelo-receive', {
+                                                                    action: @js(route('competencies.installments.pay', [$comp, $inst])),
+                                                                    label: @js($inst->kindLabel().' · '.$property->nickname),
+                                                                    subtitle: @js($contract->tenant_name.' — '.$inst->formattedAmount()),
+                                                                    receivedAt: @js($today->toDateString()),
+                                                                    paymentMethod: 'pix',
+                                                                    emitReceipt: true,
+                                                                    remainingCents: {{ $inst->amount_cents }},
+                                                                    fixedAmount: true,
+                                                                    pixPayload: @js($instPix['payload']),
+                                                                    pixQrSvg: @js($instPix['svg']),
+                                                                    trigger: $el
+                                                                })">
+                                                            Baixar parcela
+                                                        </button>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>

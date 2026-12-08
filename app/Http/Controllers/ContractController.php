@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Pix\BrCode;
 use App\Domain\Rent\AdjustmentSimulator;
 use App\Http\Requests\ContractRequest;
 use App\Models\Competency;
 use App\Models\Contract;
+use App\Models\Payment;
 use App\Models\Property;
 use App\Services\CompetencySynchronizer;
 use Carbon\CarbonImmutable;
@@ -70,8 +72,51 @@ class ContractController extends Controller
 
         $contract->load([
             'property.user',
-            'competencies' => fn ($q) => $q->orderByDesc('reference_month')->with('receipt'),
+            'competencies' => fn ($q) => $q->orderByDesc('reference_month')->with(['receipt', 'activeReceipts', 'payments.receipt']),
         ]);
+
+        $user = $contract->property->user;
+        $nextDueBase = $today->startOfMonth()->addMonthNoOverflow();
+        $defaultFirstDueOn = $nextDueBase->day(min($contract->due_day, $nextDueBase->daysInMonth))->toDateString();
+
+        $compExtras = [];
+        foreach ($contract->competencies->take(18) as $comp) {
+            $rem = $comp->remainingCents();
+            $pixAmount = $rem > 0 ? $rem : (int) $comp->amount_cents;
+            $pixPayload = '';
+            $pixQrSvg = '';
+            if ($user->pix_key && $rem > 0) {
+                $txid = 'ZELO'.CarbonImmutable::parse($comp->reference_month)->format('Ym').str_pad((string) $contract->property_id, 2, '0', STR_PAD_LEFT);
+                $pixPayload = BrCode::payload(
+                    pixKey: $user->pix_key,
+                    merchantName: $user->name,
+                    merchantCity: $user->city ?: $contract->property->city,
+                    amountCents: $pixAmount,
+                    txid: $txid,
+                );
+                $pixQrSvg = BrCode::svgMatrix($pixPayload);
+            }
+
+            $paidPayments = $comp->payments->filter(fn (Payment $p) => $p->isPaid())->values();
+            $paymentsPayload = $paidPayments->map(fn (Payment $p): array => [
+                'id' => $p->id,
+                'kind_label' => $p->kindLabel(),
+                'amount_formatted' => $p->formattedAmount(),
+                'paid_on' => $p->paid_on ? CarbonImmutable::parse($p->paid_on)->format('d/m/Y') : '—',
+                'method' => $p->paymentMethodLabel(),
+                'receipt_number' => $p->receipt?->number,
+                'receipt_url' => $p->receipt ? route('receipts.show', $p->receipt) : null,
+                'emit_receipt_url' => $p->receipt ? null : route('receipts.store', $comp),
+                'refund_url' => route('competencies.payments.refund', [$comp, $p]),
+            ])->all();
+
+            $compExtras[$comp->id] = [
+                'pix_payload' => $pixPayload,
+                'pix_qr_svg' => $pixQrSvg,
+                'payments_payload' => $paymentsPayload,
+                'installments' => $comp->payments->filter(fn (Payment $p) => $p->kind === Payment::KIND_INSTALLMENT)->sortBy('installment_no')->values(),
+            ];
+        }
 
         $userPropertiesCount = Property::query()
             ->where('user_id', $contract->property->user_id)
@@ -107,6 +152,8 @@ class ContractController extends Controller
             'propertyPosition' => $propertyPosition,
             'indices' => AdjustmentSimulator::referenceIndices(),
             'futureMonths' => $futureMonths,
+            'defaultFirstDueOn' => $defaultFirstDueOn,
+            'compExtras' => $compExtras,
         ]);
     }
 

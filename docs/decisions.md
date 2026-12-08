@@ -23,3 +23,4 @@ A tabela abaixo registra o que foi espelhado do esqueleto oficial `laravel/larav
 - **Recibo imutável após emissão**: cancelamento registra motivo; não apaga o registro.
 - **Sem cobrança/Pix automático**: escopo deliberado para manter operação e compliance simples.
 - **Consulta CNPJ opcional**: usa BrasilAPI só quando o usuário pede; falha de rede não bloqueia o cadastro.
+- **Pagamentos em tabela própria (`payments`)**: cada recebimento (integral, parcial ou parcela de atrasado) é registrado em `payments` com recibo individual (`receipts.payment_id`). `Competency.received_at` e `payment_method` seguem sincronizados como marcadores de quitação, enquanto painel, relatórios (regime de caixa) e portal derivam os valores reais de `payments`.

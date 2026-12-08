@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { registerPaymentDialogs } from './payments';
 
 window.Alpine = Alpine;
 
@@ -242,48 +243,7 @@ Alpine.data('confirmDialog', () => ({
     },
 }));
 
-// Sheet de Marcar Recebido (com data, forma, emitir recibo e Pix copia e cola)
-Alpine.data('receiveDialog', () => ({
-    open: false,
-    action: '',
-    label: '',
-    subtitle: '',
-    receivedAt: '',
-    paymentMethod: 'pix',
-    emitReceipt: true,
-    pixPayload: '',
-    pixQrSvg: '',
-    returnFocusTo: null,
-    openReceive(config) {
-        this.action = config.action;
-        this.label = config.label || 'Marcar recebido';
-        this.subtitle = config.subtitle || '';
-        this.receivedAt = config.receivedAt || new Date().toISOString().slice(0, 10);
-        this.paymentMethod = config.paymentMethod || 'pix';
-        this.emitReceipt = config.emitReceipt !== false;
-        this.pixPayload = config.pixPayload || '';
-        this.pixQrSvg = config.pixQrSvg || '';
-        this.returnFocusTo = config.trigger || document.activeElement;
-        this.open = true;
-        this.$nextTick(() => {
-            const dialog = this.$refs.dialog;
-            if (dialog && !dialog.open) dialog.showModal();
-            this.$refs.receivedAt?.focus();
-        });
-    },
-    copyPix() {
-        window.zeloCopy(this.pixPayload, 'Pix copia e cola copiado.');
-    },
-    closeDialog() {
-        const dialog = this.$refs.dialog;
-        if (dialog && dialog.open) dialog.close();
-        this.open = false;
-        if (this.returnFocusTo && typeof this.returnFocusTo.focus === 'function') {
-            this.returnFocusTo.focus();
-        }
-    },
-    onCancel(event) { event.preventDefault(); this.closeDialog(); },
-}));
+registerPaymentDialogs(Alpine);
 
 // Modal de Ajustar Valor da Competência
 Alpine.data('adjustDialog', () => ({

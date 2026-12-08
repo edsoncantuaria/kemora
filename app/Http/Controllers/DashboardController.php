@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Pix\BrCode;
 use App\Models\Competency;
 use App\Models\Contract;
+use App\Models\Payment;
 use App\Models\Receipt;
 use App\Services\CompetencySynchronizer;
 use Carbon\CarbonImmutable;
@@ -41,7 +42,7 @@ class DashboardController extends Controller
         $monthComps = Competency::query()
             ->whereHas('contract.property', fn ($q) => $q->where('user_id', $user->id))
             ->whereDate('reference_month', $month->toDateString())
-            ->with(['contract.property', 'receipt'])
+            ->with(['contract.property', 'receipt', 'activeReceipts', 'payments.receipt'])
             ->orderBy('due_on')
             ->orderBy('id')
             ->get();
@@ -63,6 +64,9 @@ class DashboardController extends Controller
             $property = $contract->property;
             $status = $competency->status($today);
             $visual = $competency->visualStatus($today);
+            $receivedCents = $competency->receivedCents();
+            $remainingCents = $competency->remainingCents();
+            $pixAmountCents = $remainingCents > 0 ? $remainingCents : (int) $competency->amount_cents;
 
             $pixPayload = '';
             $pixQrSvg = '';
@@ -72,11 +76,55 @@ class DashboardController extends Controller
                     pixKey: $user->pix_key,
                     merchantName: $user->name,
                     merchantCity: $user->city ?: $property->city,
-                    amountCents: $competency->amount_cents,
+                    amountCents: $pixAmountCents,
                     txid: $txid,
                 );
                 $pixQrSvg = BrCode::svgMatrix($pixPayload);
             }
+
+            $installments = $competency->payments
+                ->filter(fn (Payment $p) => $p->kind === Payment::KIND_INSTALLMENT)
+                ->sortBy('installment_no')
+                ->values();
+
+            $installmentPix = [];
+            if ($user->pix_key) {
+                foreach ($installments as $inst) {
+                    if ($inst->isScheduled()) {
+                        $instTxid = 'ZELOP'.$month->format('Ym').str_pad((string) $inst->id, 4, '0', STR_PAD_LEFT);
+                        $pPayload = BrCode::payload(
+                            pixKey: $user->pix_key,
+                            merchantName: $user->name,
+                            merchantCity: $user->city ?: $property->city,
+                            amountCents: $inst->amount_cents,
+                            txid: $instTxid,
+                        );
+                        $installmentPix[$inst->id] = [
+                            'payload' => $pPayload,
+                            'svg' => BrCode::svgMatrix($pPayload),
+                        ];
+                    }
+                }
+            }
+
+            $paidPayments = $competency->payments
+                ->filter(fn (Payment $p) => $p->isPaid())
+                ->values();
+
+            $paymentsPayload = $paidPayments->map(fn (Payment $p): array => [
+                'id' => $p->id,
+                'kind_label' => $p->kindLabel(),
+                'amount_formatted' => $p->formattedAmount(),
+                'paid_on' => $p->paid_on ? CarbonImmutable::parse($p->paid_on)->format('d/m/Y') : '—',
+                'method' => $p->paymentMethodLabel(),
+                'receipt_number' => $p->receipt?->number,
+                'receipt_url' => $p->receipt ? route('receipts.show', $p->receipt) : null,
+                'emit_receipt_url' => $p->receipt ? null : route('receipts.store', $competency),
+                'refund_url' => route('competencies.payments.refund', [$competency, $p]),
+            ])->all();
+
+            $nextDueBase = $today->startOfMonth()->addMonthNoOverflow();
+            $defaultFirstDueOn = $nextDueBase->day(min($contract->due_day, $nextDueBase->daysInMonth))->toDateString();
 
             $day = (int) CarbonImmutable::parse($competency->due_on)->day;
             $nodeLeftPct = $daysInMonth > 1 ? round((($day - 1) / ($daysInMonth - 1)) * 100, 2) : 0.0;
@@ -89,20 +137,31 @@ class DashboardController extends Controller
                 'visual' => $visual,
                 'day' => $day,
                 'node_left_pct' => $nodeLeftPct,
+                'received_cents' => $receivedCents,
+                'remaining_cents' => $remainingCents,
+                'can_installment' => $competency->canBeInstallmented($today),
+                'has_installments' => $competency->hasActiveInstallmentPlan(),
+                'installments' => $installments,
+                'installment_pix' => $installmentPix,
+                'paid_payments' => $paidPayments,
+                'payments_payload' => $paymentsPayload,
+                'default_first_due_on' => $defaultFirstDueOn,
                 'pix_payload' => $pixPayload,
                 'pix_qr_svg' => $pixQrSvg,
             ];
 
             $summary['due_cents'] += $competency->amount_cents;
+            $summary['received_cents'] += $receivedCents;
             $summary['total_count']++;
 
-            if ($status === Competency::STATUS_PAID) {
-                $summary['received_cents'] += $competency->amount_cents;
+            if ($competency->isPaid()) {
                 $summary['received_count']++;
-            } elseif ($status === Competency::STATUS_LATE) {
-                $summary['late_cents'] += $competency->amount_cents;
-            } else {
-                $summary['open_cents'] += $competency->amount_cents;
+            } elseif ($remainingCents > 0) {
+                if (CarbonImmutable::parse($competency->due_on)->startOfDay()->lt($today->startOfDay())) {
+                    $summary['late_cents'] += $remainingCents;
+                } else {
+                    $summary['open_cents'] += $remainingCents;
+                }
             }
         }
 
@@ -158,7 +217,7 @@ class DashboardController extends Controller
             $bornReceipt = Receipt::query()
                 ->where('user_id', $user->id)
                 ->where('id', (int) $bornId)
-                ->with('competency.contract.property')
+                ->with(['competency.contract.property', 'competency.payments', 'payment'])
                 ->first();
         }
 

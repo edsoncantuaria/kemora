@@ -157,7 +157,7 @@
         </dialog>
     </div>
 
-    {{-- Sheet de marcar recebido (com data, forma, emitir recibo e Pix copia e cola) --}}
+    {{-- Sheet de marcar recebido (integral, parcial ou baixa de parcela) --}}
     <div x-data="receiveDialog()"
          @zelo-receive.window="openReceive($event.detail)"
          @keydown.escape.window="if (open) closeDialog()">
@@ -174,6 +174,34 @@
                     </div>
                     <form :action="action" method="POST" class="stack" style="gap:14px;">
                         @csrf
+                        <template x-if="!fixedAmount && remainingCents > 0">
+                            <div class="field">
+                                <label for="receive-amount">Valor recebido</label>
+                                <div class="amount-shortcuts" role="group" aria-label="Atalhos de valor">
+                                    <button type="button" class="chip" :class="{ 'ativo': amountMode === 'integral' }" @click="setShortcut('integral')">Integral</button>
+                                    <button type="button" class="chip" :class="{ 'ativo': amountMode === 'metade' }" @click="setShortcut('metade')">Metade</button>
+                                    <button type="button" class="chip" :class="{ 'ativo': amountMode === 'outro' }" @click="setShortcut('outro')">Outro valor</button>
+                                </div>
+                                <input class="input tnum" id="receive-amount" name="amount_brl" type="text" inputmode="numeric" required x-ref="amountInput" x-model="amountBrl" @input="onAmountInput($event)" placeholder="R$ 0,00">
+                                <div class="amount-preview" :class="{ 'is-error': amountInvalid }">
+                                    <template x-if="amountInvalid">
+                                        <span>Informe um valor entre R$ 0,01 e <b class="tnum" x-text="formatBRL(remainingCents)"></b>.</span>
+                                    </template>
+                                    <template x-if="!amountInvalid && remainingAfterCents > 0">
+                                        <span>Resto a receber: <b class="tnum" x-text="formatBRL(remainingAfterCents)"></b></span>
+                                    </template>
+                                    <template x-if="!amountInvalid && remainingAfterCents === 0">
+                                        <span>Quita o saldo desta competência.</span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="fixedAmount && remainingCents > 0">
+                            <div class="resumo-linha" style="padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);">
+                                <span>Valor da parcela</span>
+                                <b class="tnum" x-text="formatBRL(remainingCents)"></b>
+                            </div>
+                        </template>
                         <div class="field">
                             <label for="receive-date">Data do recebimento</label>
                             <input class="input" id="receive-date" name="received_at" type="date" required x-ref="receivedAt" x-model="receivedAt">
@@ -206,9 +234,113 @@
                         </template>
                         <div class="modal-foot" style="margin-top:4px;">
                             <button type="button" class="btn btn-sec" @click="closeDialog()">Cancelar</button>
-                            <button type="submit" class="btn">Confirmar recebimento</button>
+                            <button type="submit" class="btn" :disabled="amountInvalid">Confirmar recebimento</button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </dialog>
+    </div>
+
+    {{-- Sheet de parcelar atrasado --}}
+    <div x-data="installmentDialog()"
+         @zelo-installment.window="openInstallment($event.detail)"
+         @keydown.escape.window="if (open) closeDialog()">
+        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)" aria-labelledby="installment-title">
+            <div class="modal-backdrop is-sheet" @click.self="closeDialog()">
+                <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="installment-title">
+                    <div class="modal-head">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:4px;">Parcelar atrasado</div>
+                            <h2 id="installment-title" x-text="label"></h2>
+                            <p class="muted" style="font-size:13.5px;margin-top:2px;" x-text="subtitle" x-show="subtitle"></p>
+                        </div>
+                        <button type="button" class="modal-close" @click="closeDialog()" aria-label="Fechar">×</button>
+                    </div>
+                    <form :action="action" method="POST" class="stack" style="gap:14px;">
+                        @csrf
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="installment-count">Número de parcelas</label>
+                                <select class="input" id="installment-count" name="installments" x-ref="installmentsSelect" x-model.number="installments">
+                                    <template x-for="n in [2,3,4,5,6,7,8,9,10,11,12]" :key="n">
+                                        <option :value="n" x-text="`${n}x`"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="installment-first-due">Primeiro vencimento</label>
+                                <input class="input" id="installment-first-due" name="first_due_on" type="date" required x-model="firstDueOn">
+                            </div>
+                        </div>
+                        <div>
+                            <div class="muted" style="font-size:11.5px;letter-spacing:0.06em;font-weight:700;margin-bottom:6px;">PREVISÃO DAS PARCELAS (RESTO NA ÚLTIMA)</div>
+                            <div class="parcelas-preview">
+                                <template x-for="row in previewRows" :key="row.no">
+                                    <div class="parcelas-preview-row">
+                                        <span>Parcela <b x-text="`${row.no}/${row.total}`"></b> · vence <span class="tnum" x-text="row.due"></span></span>
+                                        <b class="tnum" x-text="row.amount"></b>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="modal-foot" style="margin-top:4px;">
+                            <button type="button" class="btn btn-sec" @click="closeDialog()">Cancelar</button>
+                            <button type="submit" class="btn">Criar parcelamento</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    </div>
+
+    {{-- Sheet de histórico de pagamentos com estorno por pagamento --}}
+    <div x-data="paymentsHistoryDialog()"
+         @zelo-payments.window="openHistory($event.detail)"
+         @keydown.escape.window="if (open) closeDialog()">
+        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)" aria-labelledby="payments-history-title">
+            <div class="modal-backdrop is-sheet" @click.self="closeDialog()">
+                <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="payments-history-title">
+                    <div class="modal-head">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:4px;">Histórico de pagamentos</div>
+                            <h2 id="payments-history-title" x-text="label"></h2>
+                            <p class="muted" style="font-size:13.5px;margin-top:2px;" x-text="subtitle" x-show="subtitle"></p>
+                        </div>
+                        <button type="button" class="modal-close" @click="closeDialog()" aria-label="Fechar">×</button>
+                    </div>
+                    <div class="pagamentos-lista">
+                        <template x-if="payments.length === 0">
+                            <p class="muted" style="font-size:14px;">Nenhum pagamento confirmado nesta competência.</p>
+                        </template>
+                        <template x-for="p in payments" :key="p.id">
+                            <div class="pagamento-item">
+                                <div class="pagamento-meta">
+                                    <b class="tnum" x-text="p.amount_formatted"></b>
+                                    <span class="muted" x-text="`${p.kind_label} · ${p.paid_on} · ${p.method}`"></span>
+                                </div>
+                                <div class="pagamento-acoes">
+                                    <template x-if="p.receipt_url">
+                                        <a class="btn btn-sec btn-sm" :href="p.receipt_url" x-text="`Recibo ${p.receipt_number}`"></a>
+                                    </template>
+                                    <template x-if="!p.receipt_url && p.emit_receipt_url">
+                                        <form :action="p.emit_receipt_url" method="POST" style="display:inline;">
+                                            @csrf
+                                            <input type="hidden" name="payment_id" :value="p.id">
+                                            <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
+                                        </form>
+                                    </template>
+                                    <form :action="p.refund_url" method="POST" style="display:inline;">
+                                        @csrf
+                                        <button type="submit" class="btn btn-danger btn-sm">Estornar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="modal-foot">
+                        <button type="button" class="btn btn-sec" @click="closeDialog()">Fechar</button>
+                    </div>
                 </div>
             </div>
         </dialog>

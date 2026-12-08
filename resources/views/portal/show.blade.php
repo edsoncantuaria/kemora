@@ -4,7 +4,8 @@
     @php
         $heroComp = $openComp ?? $currentComp;
         $heroVisual = $heroComp?->visualStatus($today);
-        $heroPaid = $currentComp && $currentComp->isPaid();
+        $heroPaid = $currentComp && $currentComp->isPaid() && $openComp === null;
+        $heroRemaining = $openComp ? $openComp->remainingCents() : 0;
     @endphp
 
     <div class="page-head">
@@ -22,13 +23,28 @@
         {{-- Hero do portal --}}
         <section class="card portal-hero">
             <div>
-                <div class="flow-label">Próximo aluguel · {{ $property->nickname }}</div>
+                <div class="flow-label">
+                    @if ($nextInstallment)
+                        Próxima parcela ({{ $nextInstallment->kindLabel() }}) · {{ $property->nickname }}
+                    @elseif ($openComp && $openComp->isPartial())
+                        Resto a pagar · {{ $property->nickname }}
+                    @else
+                        Próximo aluguel · {{ $property->nickname }}
+                    @endif
+                </div>
                 <div class="ph-valor tnum">
-                    R$ {{ number_format(($heroComp?->amount_cents ?? $contract->monthly_rent_cents) / 100, 2, ',', '.') }}
+                    R$ {{ number_format($pixAmountCents / 100, 2, ',', '.') }}
                 </div>
                 <div class="ph-vence">
-                    Vence dia {{ str_pad((string) $contract->due_day, 2, '0', STR_PAD_LEFT) }}
-                    @if ($heroComp) de {{ mb_strtolower($heroComp->referenceLabel()) }} @endif
+                    @if ($nextInstallment)
+                        Vence em {{ \Carbon\CarbonImmutable::parse($nextInstallment->due_on)->format('d/m/Y') }}
+                    @else
+                        Vence dia {{ str_pad((string) $contract->due_day, 2, '0', STR_PAD_LEFT) }}
+                        @if ($heroComp) de {{ mb_strtolower($heroComp->referenceLabel()) }} @endif
+                    @endif
+                    @if ($openComp && $openComp->isPartial())
+                        · já recebido R$ {{ number_format($openComp->receivedCents() / 100, 2, ',', '.') }}
+                    @endif
                     · {{ $property->nickname }} · {{ $property->address }}
                 </div>
             </div>
@@ -82,6 +98,8 @@
                     <b>
                         @if ($heroPaid)
                             Quitado ({{ $currentComp->paymentMethodLabel() }})
+                        @elseif ($openComp && $openComp->isPartial())
+                            Parcial · resta R$ {{ number_format($heroRemaining / 100, 2, ',', '.') }}
                         @else
                             Aguardando pagamento manual
                         @endif
@@ -91,6 +109,17 @@
                     <span>Chave Pix do locador</span>
                     <b>{{ $landlord->pix_key ?: 'Não cadastrada' }}</b>
                 </div>
+
+                @if ($upcomingInstallments->isNotEmpty())
+                    <hr class="hr">
+                    <div class="muted" style="font-size:11.5px;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;">PRÓXIMAS PARCELAS</div>
+                    @foreach ($upcomingInstallments as $inst)
+                        <div class="resumo-linha">
+                            <span>{{ $inst->kindLabel() }} · vence <span class="tnum">{{ \Carbon\CarbonImmutable::parse($inst->due_on)->format('d/m/Y') }}</span></span>
+                            <b class="tnum">{{ $inst->formattedAmount() }}</b>
+                        </div>
+                    @endforeach
+                @endif
 
                 @if ($latestReceipt)
                     <div class="row mt-4">
@@ -108,13 +137,25 @@
                     <p class="muted">Nenhuma competência registrada ainda.</p>
                 @else
                     @foreach ($history as $comp)
-                        @php $vis = $comp->visualStatus($today); @endphp
+                        @php
+                            $vis = $comp->visualStatus($today);
+                            $activeRecs = $comp->activeReceipts;
+                        @endphp
                         <div class="resumo-linha resumo-linha--wrap">
-                            <span>{{ ucfirst($comp->referenceLabel()) }}</span>
+                            <span>
+                                {{ ucfirst($comp->referenceLabel()) }}
+                                @if ($comp->isPartial())
+                                    <span class="muted tnum" style="font-size:12px;">(recebido R$ {{ number_format($comp->receivedCents() / 100, 2, ',', '.') }})</span>
+                                @endif
+                            </span>
                             <span class="portal-hist-right">
                                 <span class="pill {{ $vis['pill_class'] }}">{{ $vis['label'] }}</span>
                                 <b class="tnum">R$ {{ number_format($comp->amount_cents / 100, 2, ',', '.') }}</b>
-                                @if ($comp->receipt)
+                                @if ($activeRecs->count() > 1)
+                                    @foreach ($activeRecs as $rec)
+                                        <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $rec) }}">{{ $rec->number }}</a>
+                                    @endforeach
+                                @elseif ($comp->receipt)
                                     <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">2ª via</a>
                                 @endif
                             </span>

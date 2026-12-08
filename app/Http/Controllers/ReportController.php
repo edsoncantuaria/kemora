@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Tax\CarneLeao;
 use App\Models\Competency;
 use App\Models\Expense;
+use App\Models\Payment;
 use App\Models\Property;
 use App\Models\Receipt;
 use Carbon\CarbonImmutable;
@@ -31,8 +32,24 @@ class ReportController extends Controller
         $competencies = Competency::query()
             ->whereHas('contract.property', fn ($q) => $q->where('user_id', $user->id))
             ->whereYear('reference_month', $year)
-            ->with('contract.property')
+            ->with(['contract.property', 'payments'])
             ->get();
+
+        $paidPayments = Payment::query()
+            ->whereHas('competency.contract.property', fn ($q) => $q->where('user_id', $user->id))
+            ->whereNotNull('paid_on')
+            ->whereYear('paid_on', $year)
+            ->with('competency.contract')
+            ->get();
+
+        $scheduledInstallmentsCents = (int) Payment::query()
+            ->whereHas('competency.contract.property', fn ($q) => $q->where('user_id', $user->id))
+            ->where('kind', Payment::KIND_INSTALLMENT)
+            ->whereNull('paid_on')
+            ->whereYear('due_on', $year)
+            ->sum('amount_cents');
+
+        $remainingYearCents = (int) $competencies->sum(fn (Competency $c) => $c->remainingCents());
 
         $expenses = Expense::query()
             ->where('user_id', $user->id)
@@ -42,15 +59,15 @@ class ReportController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        // Recebido por mês (1..12)
+        // Recebido por mês (1..12) derivado de payments.paid_on
         $monthlyBars = [];
         $monthNamesShort = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
         $maxMonthCents = 1;
 
         for ($m = 1; $m <= 12; $m++) {
             $ym = sprintf('%04d-%02d', $year, $m);
-            $receivedCents = (int) $competencies
-                ->filter(fn (Competency $c) => $c->received_at !== null && CarbonImmutable::parse($c->reference_month)->format('Y-m') === $ym)
+            $receivedCents = (int) $paidPayments
+                ->filter(fn (Payment $p) => $p->paid_on !== null && CarbonImmutable::parse($p->paid_on)->format('Y-m') === $ym)
                 ->sum('amount_cents');
             $dueCents = (int) $competencies
                 ->filter(fn (Competency $c) => CarbonImmutable::parse($c->reference_month)->format('Y-m') === $ym)
@@ -71,7 +88,7 @@ class ReportController extends Controller
             ];
         }
 
-        $totalReceivedCents = (int) $competencies->whereNotNull('received_at')->sum('amount_cents');
+        $totalReceivedCents = (int) $paidPayments->sum('amount_cents');
         $totalExpensesCents = (int) $expenses->sum('amount_cents');
         $netProfitCents = $totalReceivedCents - $totalExpensesCents;
 
@@ -79,11 +96,11 @@ class ReportController extends Controller
         $cancelledReceipts = Receipt::query()->where('user_id', $user->id)->whereNotNull('cancelled_at')->count();
         $activeReceipts = $totalReceipts - $cancelledReceipts;
 
-        // Lucro real por imóvel no ano
+        // Lucro real por imóvel no ano (recebido real − despesas)
         $byProperty = [];
         foreach ($properties as $property) {
-            $propReceived = (int) $competencies
-                ->filter(fn (Competency $c) => $c->received_at !== null && $c->contract->property_id === $property->id)
+            $propReceived = (int) $paidPayments
+                ->filter(fn (Payment $p) => $p->competency->contract->property_id === $property->id)
                 ->sum('amount_cents');
             $propExpenses = (int) $expenses
                 ->filter(fn (Expense $e) => $e->property_id === $property->id)
@@ -99,14 +116,14 @@ class ReportController extends Controller
             ];
         }
 
-        // Carnê-leão estimado do mês atual (ou dezembro do ano filtrado)
+        // Carnê-leão estimado do mês atual (ou dezembro do ano filtrado): receita real recebida no mês
         $carneMonth = $year === $today->year
             ? $today->startOfMonth()
             : CarbonImmutable::create($year, 12, 1)->startOfMonth();
         $carneYm = $carneMonth->format('Y-m');
 
-        $carneRevenueCents = (int) $competencies
-            ->filter(fn (Competency $c) => CarbonImmutable::parse($c->reference_month)->format('Y-m') === $carneYm)
+        $carneRevenueCents = (int) $paidPayments
+            ->filter(fn (Payment $p) => $p->paid_on !== null && CarbonImmutable::parse($p->paid_on)->format('Y-m') === $carneYm)
             ->sum('amount_cents');
 
         $carneDeductibleCents = (int) $expenses
@@ -122,6 +139,8 @@ class ReportController extends Controller
             'monthlyBars' => $monthlyBars,
             'maxMonthCents' => $maxMonthCents,
             'totalReceivedCents' => $totalReceivedCents,
+            'remainingYearCents' => $remainingYearCents,
+            'scheduledInstallmentsCents' => $scheduledInstallmentsCents,
             'totalExpensesCents' => $totalExpensesCents,
             'netProfitCents' => $netProfitCents,
             'totalReceipts' => $totalReceipts,

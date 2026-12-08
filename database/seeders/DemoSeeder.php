@@ -6,6 +6,7 @@ use App\Domain\Money\AmountInWords;
 use App\Models\Competency;
 use App\Models\Contract;
 use App\Models\Expense;
+use App\Models\Payment;
 use App\Models\Property;
 use App\Models\Receipt;
 use App\Models\User;
@@ -170,8 +171,9 @@ class DemoSeeder extends Seeder
             $contracts[$key] = $contract;
         }
 
-        // Limpa recibos e despesas existentes do usuário demo para manter sequência exata ZL-000001..27 ao re-rodar seed.
+        // Limpa recibos, pagamentos e despesas existentes do usuário demo para manter sequência exata ZL-000001..27 ao re-rodar seed.
         Receipt::query()->where('user_id', $user->id)->delete();
+        Payment::query()->whereHas('competency.contract.property', fn ($q) => $q->where('user_id', $user->id))->delete();
         Expense::query()->where('user_id', $user->id)->delete();
 
         // Marca todas as competências de 2025 como recebidas no vencimento (histórico anterior a 2026).
@@ -182,9 +184,17 @@ class DemoSeeder extends Seeder
                 ->get();
 
             foreach ($past as $comp) {
+                $paidDate = CarbonImmutable::parse($comp->due_on)->toDateString();
                 $comp->update([
-                    'received_at' => CarbonImmutable::parse($comp->due_on)->toDateString(),
+                    'received_at' => $paidDate,
                     'payment_method' => 'pix',
+                ]);
+                Payment::query()->create([
+                    'competency_id' => $comp->id,
+                    'amount_cents' => $comp->amount_cents,
+                    'paid_on' => $paidDate,
+                    'payment_method' => 'pix',
+                    'kind' => Payment::KIND_INTEGRAL,
                 ]);
             }
         }
@@ -276,6 +286,8 @@ class DemoSeeder extends Seeder
             }
         }
 
+        /** @var array<int, Payment> $paymentByCompId */
+        $paymentByCompId = [];
         foreach ($payments2026 as $row) {
             $key = $row[0];
             $ym = $row[1];
@@ -296,6 +308,15 @@ class DemoSeeder extends Seeder
                 $update['adjust_note'] = $row[5];
             }
             $comp->update($update);
+            $comp->refresh();
+
+            $paymentByCompId[$comp->id] = Payment::query()->create([
+                'competency_id' => $comp->id,
+                'amount_cents' => $comp->amount_cents,
+                'paid_on' => $receivedAt,
+                'payment_method' => $method,
+                'kind' => Payment::KIND_INTEGRAL,
+            ]);
         }
 
         // Sequência exata ZL-000001..ZL-000027 sem pular número (ZL-000016 cancelado, ZL-000017 ativo ajustado)
@@ -335,9 +356,12 @@ class DemoSeeder extends Seeder
             $contract = $contracts[$key];
             $reference = CarbonImmutable::parse($ym.'-01');
 
-            Receipt::query()->create([
+            $linkedPayment = $paymentByCompId[$comp->id] ?? null;
+
+            $receipt = Receipt::query()->create([
                 'user_id' => $user->id,
                 'competency_id' => $comp->id,
+                'payment_id' => $cancelReason === null ? $linkedPayment?->id : null,
                 'number' => 'ZL-'.str_pad((string) $numInt, 6, '0', STR_PAD_LEFT),
                 'number_int' => $numInt,
                 'landlord_name' => $user->name,
@@ -360,6 +384,10 @@ class DemoSeeder extends Seeder
                 'cancel_reason' => $cancelReason,
                 'reprint_count' => $reprints,
             ]);
+
+            if ($cancelReason === null && $linkedPayment !== null) {
+                $linkedPayment->update(['receipt_id' => $receipt->id]);
+            }
         }
 
         // 8 despesas de 2026 (total R$ 1.195,00)

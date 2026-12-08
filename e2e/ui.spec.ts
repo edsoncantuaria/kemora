@@ -103,7 +103,8 @@ test('sheet de recebimento é acessível e fecha com Esc', async ({ page }) => {
   await setTheme(page, 'light');
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAsDemo(page);
-  await page.goto('/painel');
+  // Os testes de fluxo anteriores já quitaram/marcaram dez/2026; usa um mês futuro
+  await page.goto('/painel?mes=2027-01');
 
   const mark = page.getByRole('button', { name: 'Marcar recebido' }).first();
   await mark.click();

@@ -15,6 +15,7 @@ class Receipt extends Model
      * @property int $id
      * @property int $user_id
      * @property int $competency_id
+     * @property int|null $payment_id
      * @property string $number
      * @property int $number_int
      * @property string $landlord_name
@@ -38,6 +39,7 @@ class Receipt extends Model
      * @property int $reprint_count
      * @property-read User $user
      * @property-read Competency $competency
+     * @property-read Payment|null $payment
      */
 
     /** @use HasFactory<ReceiptFactory> */
@@ -49,6 +51,7 @@ class Receipt extends Model
     protected $fillable = [
         'user_id',
         'competency_id',
+        'payment_id',
         'number',
         'number_int',
         'landlord_name',
@@ -102,6 +105,31 @@ class Receipt extends Model
     public function competency(): BelongsTo
     {
         return $this->belongsTo(Competency::class);
+    }
+
+    /**
+     * @return BelongsTo<Payment, $this>
+     */
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class);
+    }
+
+    public function paymentKindLabel(): string
+    {
+        if ($this->payment !== null) {
+            return $this->payment->kindLabel();
+        }
+
+        if (str_contains($this->period_label, '· parcial')) {
+            return 'Parcial';
+        }
+
+        if (preg_match('/·\s*parcela\s+(\d+\/\d+)/i', $this->period_label, $matches) === 1) {
+            return 'Parcela '.$matches[1];
+        }
+
+        return 'Integral';
     }
 
     public function isCancelled(): bool

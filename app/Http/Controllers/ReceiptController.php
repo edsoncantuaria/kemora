@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Domain\Money\AmountInWords;
 use App\Models\Competency;
+use App\Models\Payment;
 use App\Models\Receipt;
+use App\Services\PaymentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +22,7 @@ class ReceiptController extends Controller
 
         $query = Receipt::query()
             ->where('user_id', $userId)
-            ->with('competency.contract.property');
+            ->with(['competency.contract.property', 'payment']);
 
         $search = trim((string) $request->query('q', ''));
         if ($search !== '') {
@@ -58,11 +60,36 @@ class ReceiptController extends Controller
         ]);
     }
 
-    public function store(Request $request, Competency $competency): RedirectResponse
+    public function store(Request $request, Competency $competency, PaymentService $payments): RedirectResponse
     {
         $this->authorize('update', $competency);
 
-        $competency->load('contract.property', 'receipt');
+        $competency->load('contract.property', 'receipt', 'payments');
+
+        $paymentId = $request->input('payment_id');
+        if ($paymentId !== null && $paymentId !== '') {
+            $payment = Payment::query()
+                ->where('competency_id', $competency->id)
+                ->where('id', (int) $paymentId)
+                ->first();
+
+            if (! $payment || ! $payment->isPaid()) {
+                return back()->withErrors(['receipt' => 'Selecione um pagamento já confirmado para emitir o recibo.']);
+            }
+
+            $existingForPayment = Receipt::query()
+                ->where('payment_id', $payment->id)
+                ->whereNull('cancelled_at')
+                ->first();
+
+            if ($existingForPayment) {
+                return redirect()->route('receipts.show', $existingForPayment)->with('status', 'Este pagamento já tem um recibo ativo.');
+            }
+
+            $receipt = $payments->issueReceiptForPayment($request->user(), $competency, $payment);
+
+            return redirect()->route('receipts.show', $receipt)->with('status', 'Recibo emitido.');
+        }
 
         if (! $competency->isPaid()) {
             return back()->withErrors(['receipt' => 'Marque o recebimento antes de emitir o recibo.']);
@@ -75,6 +102,18 @@ class ReceiptController extends Controller
 
         if ($existing) {
             return redirect()->route('receipts.show', $existing)->with('status', 'Esta competência já tem um recibo ativo.');
+        }
+
+        $singleIntegralPayment = $competency->payments
+            ->filter(fn (Payment $p) => $p->isPaid())
+            ->values();
+
+        if ($singleIntegralPayment->count() === 1) {
+            /** @var Payment $payment */
+            $payment = $singleIntegralPayment->first();
+            $receipt = $payments->issueReceiptForPayment($request->user(), $competency, $payment);
+
+            return redirect()->route('receipts.show', $receipt)->with('status', 'Recibo emitido.');
         }
 
         $user = $request->user();
@@ -115,7 +154,7 @@ class ReceiptController extends Controller
     {
         $this->authorize('view', $receipt);
 
-        $receipt->load('competency.contract.property');
+        $receipt->load(['competency.contract.property', 'competency.payments', 'payment']);
 
         $expiresAt = now('America/Sao_Paulo')->addDays(30);
         $signedUrl = URL::temporarySignedRoute('receipts.public', $expiresAt, ['receipt' => $receipt->id]);
@@ -140,6 +179,7 @@ class ReceiptController extends Controller
     {
         $this->authorize('view', $receipt);
 
+        $receipt->load(['competency.contract.property', 'competency.payments', 'payment']);
         $receipt->increment('reprint_count');
         $receipt->refresh();
 
@@ -155,6 +195,7 @@ class ReceiptController extends Controller
 
     public function publicPdf(Request $request, Receipt $receipt)
     {
+        $receipt->load(['competency.contract.property', 'competency.payments', 'payment']);
         $receipt->increment('reprint_count');
         $receipt->refresh();
 
@@ -187,12 +228,19 @@ class ReceiptController extends Controller
             'cancel_reason' => $data['cancel_reason'],
         ]);
 
+        if ($receipt->payment_id !== null) {
+            Payment::query()
+                ->where('id', $receipt->payment_id)
+                ->where('receipt_id', $receipt->id)
+                ->update(['receipt_id' => null]);
+        }
+
         return back()->with('status', 'Recibo cancelado. A sequência não pula número.');
     }
 
     public function publicShow(Request $request, Receipt $receipt): View
     {
-        $receipt->load('competency.contract.property');
+        $receipt->load(['competency.contract.property', 'competency.payments', 'payment']);
 
         $expiresTs = $request->query('expires');
         $validUntil = is_numeric($expiresTs)

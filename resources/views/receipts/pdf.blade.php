@@ -34,6 +34,8 @@
     @php
         $isCancelled = $receipt->isCancelled();
         $dueDay = $receipt->competency?->contract?->due_day;
+        $kindLabel = $receipt->paymentKindLabel();
+        $remainingCents = $receipt->competency ? $receipt->competency->remainingCents() : 0;
     @endphp
     <div class="card">
         <div class="top">
@@ -91,8 +93,12 @@
                     <div class="rot">Competência</div>
                     <div class="val">{{ $receipt->period_label }}</div>
                     <div class="sub">
+                        Pagamento: {{ $kindLabel }}<br>
                         {{ $receipt->property_city_state }}
                         @if ($dueDay)<br>Vencimento dia {{ str_pad((string) $dueDay, 2, '0', STR_PAD_LEFT) }} @endif
+                        @if (! $isCancelled && $remainingCents > 0)
+                            <br><strong>Resta R$ {{ number_format($remainingCents / 100, 2, ',', '.') }} desta competência</strong>
+                        @endif
                     </div>
                 </td>
             </tr>

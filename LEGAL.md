@@ -15,9 +15,9 @@ O Zelo é uma ferramenta simples para controle de aluguéis e emissão de recibo
 
 O recibo emitido pelo Zelo é um recibo simples de aluguel. Ele não substitui documento fiscal nem contrato. O usuário é responsável por conferir os dados do locador, do inquilino, do imóvel, do valor e da competência antes de emitir e compartilhar.
 
-## Recebimento parcial
+## Recebimento parcial e parcelado
 
-Esta versão não registra recebimento parcial. O recebimento é marcado como completo, com data e forma.
+O recebimento pode ser registrado como integral, parcial (com saldo restante na competência) ou em parcelas mensais de aluguéis atrasados (2 a 12 parcelas). Cada pagamento confirmado pode ter um recibo numerado próprio, e pagamentos podem ser estornados individualmente, o que cancela o recibo daquele pagamento.
 
 ## Dados
 

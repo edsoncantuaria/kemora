@@ -2,17 +2,150 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Money\AmountInWords;
 use App\Models\Competency;
+use App\Models\Payment;
 use App\Models\Receipt;
+use App\Services\PaymentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 class CompetencyController extends Controller
 {
-    public function receive(Request $request, Competency $competency): RedirectResponse
+    public function receive(Request $request, Competency $competency, PaymentService $payments): RedirectResponse
+    {
+        $this->authorize('update', $competency);
+
+        $data = $request->validate([
+            'received_at' => ['required', 'date'],
+            'payment_method' => ['required', 'string', Rule::in(Competency::PAYMENT_METHODS)],
+            'amount_brl' => ['nullable', 'string'],
+            'amount_cents' => ['nullable', 'integer'],
+            'emit_receipt' => ['nullable', 'boolean'],
+        ], [
+            'received_at.required' => 'Informe a data do recebimento.',
+            'received_at.date' => 'A data do recebimento é inválida.',
+            'payment_method.required' => 'Informe a forma de recebimento.',
+            'payment_method.in' => 'A forma de recebimento é inválida.',
+        ]);
+
+        $remaining = $competency->remainingCents();
+        if ($remaining <= 0) {
+            return back()->withErrors(['competency' => 'Esta competência já está quitada.']);
+        }
+
+        $amountCents = $remaining;
+        if (isset($data['amount_cents'])) {
+            $amountCents = (int) $data['amount_cents'];
+        } elseif (isset($data['amount_brl']) && trim((string) $data['amount_brl']) !== '') {
+            $parsed = $payments->parseBrlToCents((string) $data['amount_brl']);
+            if ($parsed === null) {
+                return back()->withErrors(['amount_brl' => 'Informe um valor válido maior que zero.']);
+            }
+            $amountCents = $parsed;
+        }
+
+        if ($amountCents <= 0) {
+            return back()->withErrors(['amount_brl' => 'Informe um valor maior que zero.']);
+        }
+
+        if ($amountCents > $remaining) {
+            return back()->withErrors([
+                'amount_brl' => 'O valor não pode ultrapassar o restante a receber (R$ '.number_format($remaining / 100, 2, ',', '.').').',
+            ]);
+        }
+
+        try {
+            $result = $payments->recordPayment(
+                user: $request->user(),
+                competency: $competency,
+                amountCents: $amountCents,
+                paidOn: CarbonImmutable::parse($data['received_at']),
+                paymentMethod: $data['payment_method'],
+                emitReceipt: $request->boolean('emit_receipt'),
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['amount_brl' => $e->getMessage()]);
+        }
+
+        $competency->refresh();
+        $receipt = $result['receipt'];
+        $prefix = $competency->isPaid() ? 'Recebimento registrado' : 'Recebimento parcial registrado';
+
+        if ($receipt !== null) {
+            return back()
+                ->with('status', $prefix.' · recibo '.$receipt->number.' emitido.')
+                ->with('born_receipt_id', $receipt->id);
+        }
+
+        return back()->with('status', $prefix.'.');
+    }
+
+    public function undoReceive(Request $request, Competency $competency): RedirectResponse
+    {
+        $this->authorize('update', $competency);
+
+        $activeReceipts = Receipt::query()
+            ->where('competency_id', $competency->id)
+            ->whereNull('cancelled_at')
+            ->get();
+
+        if ($activeReceipts->isNotEmpty()) {
+            if ($request->boolean('cancel_receipt')) {
+                Receipt::query()
+                    ->where('competency_id', $competency->id)
+                    ->whereNull('cancelled_at')
+                    ->update([
+                        'cancelled_at' => now(),
+                        'cancel_reason' => 'Recebimento desfeito pelo locador no quadro do mês.',
+                    ]);
+            } else {
+                return back()->withErrors(['competency' => 'Cancele o recibo antes de desfazer o recebimento.']);
+            }
+        }
+
+        $competency->payments()->whereNotNull('paid_on')->delete();
+        $competency->update([
+            'received_at' => null,
+            'payment_method' => null,
+        ]);
+
+        return back()->with('status', 'Recebimento desfeito. A competência voltou para "a receber".');
+    }
+
+    public function createInstallments(Request $request, Competency $competency, PaymentService $payments): RedirectResponse
+    {
+        $this->authorize('update', $competency);
+
+        $data = $request->validate([
+            'installments' => ['required', 'integer', 'min:2', 'max:12'],
+            'first_due_on' => ['required', 'date'],
+        ], [
+            'installments.required' => 'Informe o número de parcelas.',
+            'installments.integer' => 'Informe um número inteiro de parcelas.',
+            'installments.min' => 'O parcelamento deve ter entre 2 e 12 parcelas.',
+            'installments.max' => 'O parcelamento deve ter entre 2 e 12 parcelas.',
+            'first_due_on.required' => 'Informe o vencimento da primeira parcela.',
+            'first_due_on.date' => 'A data do primeiro vencimento é inválida.',
+        ]);
+
+        try {
+            $payments->createInstallments(
+                competency: $competency,
+                count: (int) $data['installments'],
+                firstDueOn: CarbonImmutable::parse($data['first_due_on']),
+                today: CarbonImmutable::today('America/Sao_Paulo'),
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['installments' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Parcelamento em '.$data['installments'].'x criado.');
+    }
+
+    public function payInstallment(Request $request, Competency $competency, Payment $payment, PaymentService $payments): RedirectResponse
     {
         $this->authorize('update', $competency);
 
@@ -27,87 +160,58 @@ class CompetencyController extends Controller
             'payment_method.in' => 'A forma de recebimento é inválida.',
         ]);
 
-        $competency->update([
-            'received_at' => $data['received_at'],
-            'payment_method' => $data['payment_method'],
-        ]);
-
-        if ($request->boolean('emit_receipt')) {
-            $existing = Receipt::query()
-                ->where('competency_id', $competency->id)
-                ->whereNull('cancelled_at')
-                ->first();
-
-            if (! $existing) {
-                $competency->load('contract.property');
-                $user = $request->user();
-                $contract = $competency->contract;
-                $property = $contract->property;
-                $number = Receipt::nextNumberForUser($user->id);
-                $issuedOn = CarbonImmutable::today('America/Sao_Paulo');
-                $reference = CarbonImmutable::parse($competency->reference_month);
-
-                $existing = Receipt::query()->create([
-                    'user_id' => $user->id,
-                    'competency_id' => $competency->id,
-                    'number' => $number['number'],
-                    'number_int' => $number['number_int'],
-                    'landlord_name' => $user->name,
-                    'landlord_cpf' => $user->cpf,
-                    'landlord_city' => $user->city,
-                    'tenant_name' => $contract->tenant_name,
-                    'tenant_document' => $contract->tenant_document,
-                    'property_nickname' => $property->nickname,
-                    'property_address' => $property->address,
-                    'property_city_state' => $property->city.'/'.$property->state,
-                    'reference_month' => $reference->startOfMonth()->toDateString(),
-                    'period_label' => ucfirst($reference->locale('pt_BR')->translatedFormat('F/Y')),
-                    'amount_cents' => $competency->amount_cents,
-                    'amount_words' => AmountInWords::fromCents((int) $competency->amount_cents),
-                    'received_on' => CarbonImmutable::parse($competency->received_at)->toDateString(),
-                    'payment_method' => (string) $competency->payment_method,
-                    'issued_on' => $issuedOn->toDateString(),
-                    'issued_place' => $user->city,
-                ]);
-            }
-
-            return back()
-                ->with('status', 'Recebimento registrado · recibo '.$existing->number.' emitido.')
-                ->with('born_receipt_id', $existing->id);
+        try {
+            $result = $payments->payInstallment(
+                user: $request->user(),
+                competency: $competency,
+                payment: $payment,
+                paidOn: CarbonImmutable::parse($data['received_at']),
+                paymentMethod: $data['payment_method'],
+                emitReceipt: $request->boolean('emit_receipt'),
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['payment' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Recebimento registrado.');
+        $label = $result['payment']->kindLabel();
+        $receipt = $result['receipt'];
+
+        if ($receipt !== null) {
+            return back()
+                ->with('status', $label.' recebida · recibo '.$receipt->number.' emitido.')
+                ->with('born_receipt_id', $receipt->id);
+        }
+
+        return back()->with('status', $label.' marcada como recebida.');
     }
 
-    public function undoReceive(Request $request, Competency $competency): RedirectResponse
+    public function cancelInstallments(Competency $competency, PaymentService $payments): RedirectResponse
     {
         $this->authorize('update', $competency);
 
-        $activeReceipt = Receipt::query()
-            ->where('competency_id', $competency->id)
-            ->whereNull('cancelled_at')
-            ->first();
-
-        if ($activeReceipt) {
-            if ($request->boolean('cancel_receipt')) {
-                $activeReceipt->update([
-                    'cancelled_at' => now(),
-                    'cancel_reason' => 'Recebimento desfeito pelo locador no quadro do mês.',
-                ]);
-            } else {
-                return back()->withErrors(['competency' => 'Cancele o recibo antes de desfazer o recebimento.']);
-            }
+        try {
+            $payments->cancelInstallments($competency);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['installments' => $e->getMessage()]);
         }
 
-        $competency->update([
-            'received_at' => null,
-            'payment_method' => null,
-        ]);
-
-        return back()->with('status', 'Recebimento desfeito. A competência voltou para "a receber".');
+        return back()->with('status', 'Parcelas em aberto canceladas. Pagamentos já confirmados foram mantidos.');
     }
 
-    public function updateAmount(Request $request, Competency $competency): RedirectResponse
+    public function refundPayment(Competency $competency, Payment $payment, PaymentService $payments): RedirectResponse
+    {
+        $this->authorize('update', $competency);
+
+        try {
+            $payments->refundPayment($competency, $payment);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['payment' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Pagamento estornado.');
+    }
+
+    public function updateAmount(Request $request, Competency $competency, PaymentService $payments): RedirectResponse
     {
         $this->authorize('update', $competency);
 
@@ -119,9 +223,16 @@ class CompetencyController extends Controller
             'amount_brl.required' => 'Informe o valor.',
         ]);
 
-        $cents = $this->parseBrlToCents($data['amount_brl']);
+        $cents = $payments->parseBrlToCents($data['amount_brl']);
         if ($cents === null || $cents <= 0) {
             return back()->withErrors(['amount_brl' => 'Informe um valor válido maior que zero.']);
+        }
+
+        $receivedCents = $competency->receivedCents();
+        if ($cents < $receivedCents) {
+            return back()->withErrors([
+                'amount_brl' => 'O valor não pode ser menor do que já foi recebido (R$ '.number_format($receivedCents / 100, 2, ',', '.').').',
+            ]);
         }
 
         $competency->update([
@@ -130,12 +241,15 @@ class CompetencyController extends Controller
             'adjust_note' => isset($data['adjust_note']) && trim($data['adjust_note']) !== '' ? trim($data['adjust_note']) : $competency->adjust_note,
         ]);
 
+        $competency->syncSettlementMarkers();
+
         if ($request->boolean('apply_forward')) {
             $referenceMonth = CarbonImmutable::parse($competency->reference_month);
             Competency::query()
                 ->where('contract_id', $competency->contract_id)
                 ->whereDate('reference_month', '>', $referenceMonth->toDateString())
                 ->whereNull('received_at')
+                ->whereDoesntHave('payments')
                 ->update([
                     'amount_cents' => $cents,
                     'manually_adjusted' => true,
@@ -143,23 +257,5 @@ class CompetencyController extends Controller
         }
 
         return back()->with('status', 'Valor atualizado.');
-    }
-
-    private function parseBrlToCents(string $value): ?int
-    {
-        $clean = preg_replace('/[^\d,.\s]/', '', $value);
-        if ($clean === null) {
-            return null;
-        }
-        $clean = str_replace(' ', '', trim($clean));
-        if (str_contains($clean, ',')) {
-            $clean = str_replace('.', '', $clean);
-            $clean = str_replace(',', '.', $clean);
-        }
-        if ($clean === '' || ! is_numeric($clean)) {
-            return null;
-        }
-
-        return (int) round(((float) $clean) * 100);
     }
 }

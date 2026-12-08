@@ -90,8 +90,10 @@ class CorrentezaFeaturesTest extends TestCase
         $response->assertSee('R$ 1.195,00');
         $response->assertSee('R$ 75.855,00');
         $response->assertSee('26 de 27');
-        $response->assertSee('R$ 6.705,00');
-        $response->assertSee('R$ 947,88');
+        // Carnê-leão em regime de caixa: dezembro recebeu R$ 2.400,00 reais menos R$ 95,00 dedutíveis
+        $response->assertSee('R$ 2.400,00');
+        $response->assertSee('R$ 2.305,00');
+        $response->assertSee('R$ 0,00');
 
         CarbonImmutable::setTestNow();
     }

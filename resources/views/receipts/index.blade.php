@@ -69,7 +69,10 @@
                                 $refShort = mb_strtolower(\Carbon\CarbonImmutable::parse($receipt->reference_month)->locale('pt_BR')->translatedFormat('M/Y'));
                             @endphp
                             <tr>
-                                <td style="font-family:var(--font-display);font-weight:700;white-space:nowrap;">{{ $receipt->number }}</td>
+                                <td style="font-family:var(--font-display);font-weight:700;white-space:nowrap;">
+                                    {{ $receipt->number }}
+                                    <div class="pill-sub">{{ $receipt->paymentKindLabel() }}</div>
+                                </td>
                                 <td>
                                     {{ $refShort }}
                                     <div class="pill-sub tnum">{{ \Carbon\CarbonImmutable::parse($receipt->received_on)->format('d/m/Y') }}</div>

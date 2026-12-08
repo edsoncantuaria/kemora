@@ -17,7 +17,7 @@ class ExportController extends Controller
         $rows = Competency::query()
             ->whereHas('contract.property', fn ($q) => $q->where('user_id', $user->id))
             ->whereYear('reference_month', $year)
-            ->with(['contract.property', 'receipt'])
+            ->with(['contract.property', 'receipt', 'activeReceipts', 'payments'])
             ->orderBy('reference_month')
             ->get();
 
@@ -29,10 +29,30 @@ class ExportController extends Controller
                 return;
             }
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['competencia', 'imovel', 'inquilino', 'vencimento', 'valor_centavos', 'valor_brl', 'status', 'recebido_em', 'forma', 'recibo'], ';');
+            fputcsv($out, [
+                'competencia',
+                'imovel',
+                'inquilino',
+                'vencimento',
+                'valor_centavos',
+                'valor_brl',
+                'status',
+                'recebido_em',
+                'forma',
+                'recibo',
+                'recebido_centavos',
+                'recebido_brl',
+                'resto_centavos',
+                'resto_brl',
+                'recibos',
+            ], ';');
 
             foreach ($rows as $competency) {
                 $status = $competency->status(CarbonImmutable::today('America/Sao_Paulo'));
+                $receivedCents = $competency->receivedCents();
+                $remainingCents = $competency->remainingCents();
+                $receiptNumbers = $competency->activeReceipts->pluck('number')->implode('|');
+
                 fputcsv($out, [
                     CarbonImmutable::parse($competency->reference_month)->format('Y-m'),
                     $competency->contract->property->nickname,
@@ -44,6 +64,11 @@ class ExportController extends Controller
                     $competency->received_at ? CarbonImmutable::parse($competency->received_at)->format('Y-m-d') : null,
                     $competency->payment_method,
                     $competency->receipt?->number,
+                    $receivedCents,
+                    number_format($receivedCents / 100, 2, ',', '.'),
+                    $remainingCents,
+                    number_format($remainingCents / 100, 2, ',', '.'),
+                    $receiptNumbers,
                 ], ';');
             }
 
@@ -57,6 +82,7 @@ class ExportController extends Controller
     {
         $user = $request->user()->load([
             'properties.contracts.competencies.receipts',
+            'properties.contracts.competencies.payments',
             'properties.expenses',
         ]);
 
@@ -82,8 +108,21 @@ class ExportController extends Controller
                         'recibos' => $competency->receipts->map(fn ($r) => [
                             'numero' => $r->number,
                             'valor_centavos' => $r->amount_cents,
+                            'payment_id' => $r->payment_id,
                             'cancelado_em' => $r->cancelled_at ? CarbonImmutable::parse($r->cancelled_at)->toIso8601String() : null,
                             'motivo_cancelamento' => $r->cancel_reason,
+                        ])->values()->all(),
+                        'pagamentos' => $competency->payments->map(fn ($p) => [
+                            'id' => $p->id,
+                            'valor_centavos' => $p->amount_cents,
+                            'pago_em' => $p->paid_on ? CarbonImmutable::parse($p->paid_on)->toDateString() : null,
+                            'forma' => $p->payment_method,
+                            'tipo' => $p->kind,
+                            'parcela_numero' => $p->installment_no,
+                            'parcela_total' => $p->installment_total,
+                            'grupo_parcelamento' => $p->installment_group,
+                            'vencimento' => $p->due_on ? CarbonImmutable::parse($p->due_on)->toDateString() : null,
+                            'receipt_id' => $p->receipt_id,
                         ])->values()->all(),
                     ];
                 }

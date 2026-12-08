@@ -20,6 +20,58 @@ test('landing ao vivo: clicar imóvel e marcar recebido emite recibo ali', async
   await expect(page.locator('.hero-receipt')).toContainText('mil e cem reais');
 });
 
+test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a 1ª parcela', async ({ page }) => {
+  await setTheme(page, 'light');
+  await loginAsDemo(page);
+
+  // Recebe metade do aluguel a vencer (Casa do Cedro · R$ 1.800,00)
+  const cedroRow = page.locator('.fluxo-row', { hasText: 'Casa do Cedro' });
+  await cedroRow.getByRole('button', { name: 'Marcar recebido' }).click();
+  const receiveSheet = page.locator('dialog[open]');
+  await expect(receiveSheet.getByLabel('Valor recebido')).toHaveValue(/1\.800,00/);
+  await receiveSheet.getByRole('button', { name: 'Metade' }).click();
+  await expect(receiveSheet.getByLabel('Valor recebido')).toHaveValue(/900,00/);
+  await expect(receiveSheet.locator('.amount-preview')).toContainText('R$ 900,00');
+  await receiveSheet.getByLabel('Emitir recibo numerado agora').uncheck();
+  await receiveSheet.getByRole('button', { name: 'Confirmar recebimento' }).click();
+  await expect(page.getByRole('status').first()).toContainText('Recebimento parcial registrado');
+  await expect(cedroRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText('falta R$ 900,00');
+  await expect(cedroRow.getByText('recebido R$ 900,00 · falta R$ 900,00').first()).toBeVisible();
+
+  // Parcelar o atrasado (Kitnet Centro · R$ 1.100,00) em 3x
+  const kitnetRow = page.locator('.fluxo-row', { hasText: 'Kitnet Centro' });
+  await expect(kitnetRow.locator('.pill', { hasText: 'ATRASADO' })).toBeVisible();
+  await kitnetRow.getByRole('button', { name: 'Parcelar' }).click();
+  const installmentSheet = page.locator('dialog[open]');
+  await expect(installmentSheet.getByLabel('Número de parcelas')).toHaveValue('3');
+  await expect(installmentSheet.getByLabel('Primeiro vencimento')).toHaveValue('2027-01-03');
+  await expect(installmentSheet.locator('.parcelas-preview')).toContainText('R$ 366,68'); // resto na última
+  await installmentSheet.getByRole('button', { name: 'Criar parcelamento' }).click();
+  await expect(page.getByRole('status').first()).toContainText('Parcelamento em 3x criado');
+
+  const parcelasBox = page.locator('[aria-label="Parcelamento de Kitnet Centro"]');
+  await expect(parcelasBox).toContainText('0/3 pagas');
+  await expect(parcelasBox.getByText('AGENDADA').first()).toBeVisible();
+
+  // Baixa a 1ª parcela com recibo próprio
+  await parcelasBox.getByRole('button', { name: 'Baixar parcela' }).first().click();
+  const baixaSheet = page.locator('dialog[open]');
+  await expect(baixaSheet.getByText('Valor da parcela')).toBeVisible();
+  await expect(baixaSheet.locator('.resumo-linha')).toContainText('R$ 366,66');
+  await baixaSheet.getByRole('button', { name: 'Confirmar recebimento' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Recebimento registrado' })).toBeVisible();
+  const reciboCard = page.locator('.recibo-card');
+  await expect(reciboCard).toContainText('ZL-000028');
+  await expect(reciboCard).toContainText('Parcela 1/3');
+  await expect(reciboCard).toContainText('Resta R$ 733,34 desta competência');
+
+  // Estado final: Kitnet parcial com 1/3 pagas
+  await expect(page.getByRole('status').first()).toContainText('Parcela 1/3 recebida · recibo ZL-000028 emitido');
+  await expect(kitnetRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText('falta R$ 733,34');
+  await expect(parcelasBox).toContainText('1/3 pagas');
+});
+
 test('painel: mês anterior, popover Esc, tema escuro, marcar recebido e recibo nasce', async ({ page }) => {
   await setTheme(page, 'light');
   await loginAsDemo(page);
@@ -28,7 +80,7 @@ test('painel: mês anterior, popover Esc, tema escuro, marcar recebido e recibo 
   await expect(page.getByText('Previsto no mês')).toBeVisible();
 
   // Popover ⓘ abre e fecha com Esc
-  const infoBtn = page.getByRole('button', { name: 'Sobre recebimento integral' });
+  const infoBtn = page.getByRole('button', { name: 'Sobre recebimentos' });
   await infoBtn.click();
   await expect(infoBtn).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
@@ -47,7 +99,8 @@ test('painel: mês anterior, popover Esc, tema escuro, marcar recebido e recibo 
   await expect(page.locator('.mes-titulo')).toContainText('Novembro/2026');
   await expect(page.getByText('RECEBIDO COM ATRASO')).toBeVisible();
 
-  // Voltar para Dezembro/2026 e marcar recebido → recibo ZL-000028 nasce
+  // Voltar para Dezembro/2026 e marcar recebido → recibo nasce
+  // (ZL-000028 já foi emitido pelo teste anterior: recibo da 1ª parcela do Kitnet)
   await page.getByRole('link', { name: 'Próximo mês' }).click();
   await expect(page.locator('.mes-titulo')).toContainText('Dezembro/2026');
 
@@ -63,7 +116,7 @@ test('painel: mês anterior, popover Esc, tema escuro, marcar recebido e recibo 
   await dialog.getByRole('button', { name: 'Confirmar recebimento' }).click();
 
   await expect(page.getByRole('heading', { name: 'Recebimento registrado' })).toBeVisible();
-  await expect(page.locator('.recibo-card').getByText('ZL-000028')).toBeVisible();
+  await expect(page.locator('.recibo-card').getByText('ZL-000029')).toBeVisible();
 });
 
 test('imóveis, simulador de reajuste, portal do inquilino e lançar despesa', async ({ page }) => {
@@ -90,10 +143,12 @@ test('imóveis, simulador de reajuste, portal do inquilino e lançar despesa', a
   await expect(page.getByRole('heading', { name: 'Seu aluguel, sem ligar para ninguém' })).toBeVisible();
   await expect(page.locator('#portal-pix-code')).toContainText('marina.costa@zelo.example');
 
-  // Relatórios + lançar despesa
+  // Relatórios + lançar despesa (KPIs em regime de caixa; números exatos são
+  // cobertos pelo PHPUnit, pois aqui o estado acumula dos testes anteriores)
   await page.goto('/relatorios');
   await expect(page.getByRole('heading', { name: 'O ano em números' })).toBeVisible();
-  await expect(page.getByText('R$ 947,88')).toBeVisible();
+  await expect(page.getByText('A receber (restos)')).toBeVisible();
+  await expect(page.getByText('R$ 1.195,00')).toBeVisible();
   await page.getByLabel('Valor (R$)').fill('135.00');
   await page.getByLabel('Descrição').fill('Reparo torneira teste e2e');
   await page.getByRole('button', { name: 'Lançar despesa' }).click();

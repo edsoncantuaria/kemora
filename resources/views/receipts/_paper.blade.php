@@ -3,6 +3,8 @@
     $shared = $receipt->reprint_count > 0;
     $dueDay = $receipt->competency?->contract?->due_day;
     $adjusted = (bool) ($receipt->competency?->manually_adjusted ?? false);
+    $kindLabel = $receipt->paymentKindLabel();
+    $remainingCents = $receipt->competency ? $receipt->competency->remainingCents() : 0;
 @endphp
 
 <article class="card recibo-card {{ ! empty($animate) ? 'nascer' : '' }}" aria-label="Recibo {{ $receipt->number }}">
@@ -77,8 +79,12 @@
             <div class="rd-rot">Competência</div>
             <b>{{ $receipt->period_label }}</b>
             <span>
-                @if ($adjusted) Valor ajustado · @endif
-                @if ($dueDay) vencimento dia {{ str_pad((string) $dueDay, 2, '0', STR_PAD_LEFT) }} @else {{ $receipt->property_city_state }} @endif
+                Pagamento: {{ $kindLabel }}
+                @if ($adjusted) · Valor ajustado @endif
+                @if ($dueDay) · vencimento dia {{ str_pad((string) $dueDay, 2, '0', STR_PAD_LEFT) }} @else · {{ $receipt->property_city_state }} @endif
+                @if (! $isCancelled && $remainingCents > 0)
+                    <br><strong>Resta R$ {{ number_format($remainingCents / 100, 2, ',', '.') }} desta competência</strong>
+                @endif
             </span>
         </div>
     </div>

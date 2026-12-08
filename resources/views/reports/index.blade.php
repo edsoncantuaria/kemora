@@ -25,7 +25,12 @@
             <div class="card kpi">
                 <div class="l">Recebido em {{ $year }}</div>
                 <div class="v tnum">R$ {{ number_format($totalReceivedCents / 100, 2, ',', '.') }}</div>
-                <div class="s">Total confirmado no ano</div>
+                <div class="s">
+                    A receber (restos): <b class="tnum">R$ {{ number_format($remainingYearCents / 100, 2, ',', '.') }}</b>
+                    @if ($scheduledInstallmentsCents > 0)
+                        — dos quais <b class="tnum">R$ {{ number_format($scheduledInstallmentsCents / 100, 2, ',', '.') }}</b> em parcelas a vencer
+                    @endif
+                </div>
             </div>
             <div class="card kpi">
                 <div class="l">Despesas em {{ $year }}</div>

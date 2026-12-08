@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 - 2026-12-08
+
+- **Pagamentos parciais, parcelamento de atrasados e recibo por pagamento**:
+  - Nova tabela `payments` (com backfill automático das competências já quitadas) e vínculo `receipts.payment_id`, fechando o ciclo mês → vencimento → recebimento (integral, parcial ou parcelado) → recibo → próximo mês.
+  - **Recebimento parcial**: sheet de recebimento com campo de valor mascarado em BRL, atalhos `Integral` / `Metade` / `Outro valor`, cálculo ao vivo do saldo restante, Pix copia e cola para o valor em aberto e novo estado `◐ PARCIAL · falta R$ X` no painel e na linha do tempo.
+  - **Parcelamento de atrasados (2–12x)**: criação de plano mensal com divisão igual e resto na última parcela, baixa individual por parcela (com recibo próprio e indicação de parcela atrasada) e cancelamento do plano mantendo parcelas já pagas.
+  - **Estorno por pagamento**: histórico de pagamentos por competência no painel e na tela do contrato, com estorno individual que cancela automaticamente o recibo daquele pagamento e recalcula o saldo.
+  - **Recibo por pagamento/parcela**: `period_label` com sufixo (`· parcial` ou `· parcela 2/6`), tipo do pagamento no papel/PDF/lista e indicação do saldo restante da competência quando houver.
+  - **Relatórios em regime de caixa**: barras mensais, lucro real por imóvel e carnê-leão derivados de `payments.paid_on`, além de "A receber (restos)" e "Parcelas a vencer".
+  - **Portal do inquilino, CSV e Backup JSON**: portal exibe saldo restante, próximas parcelas e Pix do próximo valor em aberto; CSV ganha colunas `recebido_centavos`, `recebido_brl`, `resto_centavos`, `resto_brl` e `recibos`; backup JSON inclui `payments` por competência.
+
 ## 0.4.0 - 2026-12-08
 
 - **Redesign completo v2 "Correnteza"**: fundo geleira fria (`#E7ECF1`), tinta azul-noite (`#0A1E33`), laranja-sinal (`#D9480F`) como única cor de ação, tema escuro "modo noite" (`#081222` / `#FF6A1A`), tipografia auto-hospedada **Sora** + **Instrument Sans** em `public/fonts/` (sem Bricolage Grotesque e sem dependência externa).

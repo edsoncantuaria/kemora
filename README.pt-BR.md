@@ -39,7 +39,7 @@ Controle de aluguéis para locadores pessoa física (1 a 10 imóveis): o mês co
 
 O Zelo é um aplicativo web em Laravel 13 + SQLite voltado para locadores pessoa física. Na direção visual **Correnteza** (fundo geleira fria `#E7ECF1`, azul-noite `#0A1E33`, laranja-sinal `#D9480F`, tipografia auto-hospedada Sora + Instrument Sans, modo claro e modo noite), o mês ganha forma de **linha do tempo horizontal** com um **rio segmentado** (recebido / atrasado / a vencer) e **recibos como comprovantes de fluxo**.
 
-O foco é o dia a dia sem planilha: saber quem pagou, cobrar manualmente via Pix copia e cola, registrar recebimentos com um toque, emitir recibos sequenciais em PDF, lançar despesas por imóvel para ver o lucro real, simular e agendar reajustes e acompanhar a estimativa mensal do carnê-leão.
+O foco é o dia a dia sem planilha: saber quem pagou, cobrar manualmente via Pix copia e cola, registrar recebimentos integrais, parciais ou parcelamentos de atrasados (2–12x), emitir recibos sequenciais em PDF por pagamento, lançar despesas por imóvel para ver o lucro real, simular e agendar reajustes e acompanhar a estimativa mensal do carnê-leão.
 
 ## O que não faz
 
@@ -48,7 +48,6 @@ O foco é o dia a dia sem planilha: saber quem pagou, cobrar manualmente via Pix
 - **Não calcula multa nem juros** — o valor do mês é o do contrato, com ajuste manual quando combinado.
 - **Não faz contrato nem garantia locatícia** — e não declara IR por você (apenas estima o carnê-leão para organização com o contador).
 - **Não é sistema de imobiliária** nem integração bancária.
-- **Não registra recebimento parcial** nesta versão.
 
 ## Quickstart
 
