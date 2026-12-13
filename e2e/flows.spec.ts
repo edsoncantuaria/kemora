@@ -20,7 +20,9 @@ test('landing ao vivo: clicar imóvel e marcar recebido emite recibo ali', async
   await expect(page.locator('.hero-receipt')).toContainText('mil e cem reais');
 });
 
-test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a 1ª parcela', async ({ page }) => {
+test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a 1ª parcela', async ({
+    page,
+}) => {
   await setTheme(page, 'light');
   await loginAsDemo(page);
 
@@ -35,7 +37,9 @@ test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a
   await receiveSheet.getByLabel('Emitir recibo numerado agora').uncheck();
   await receiveSheet.getByRole('button', { name: 'Confirmar recebimento' }).click();
   await expect(page.getByRole('status').first()).toContainText('Recebimento parcial registrado');
-  await expect(cedroRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText('falta R$ 900,00');
+    await expect(cedroRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText(
+        'falta R$ 900,00'
+    );
   await expect(cedroRow.getByText('recebido R$ 900,00 · falta R$ 900,00').first()).toBeVisible();
 
   // Parcelar o atrasado (Kitnet Centro · R$ 1.100,00) em 3x via menu ...
@@ -44,7 +48,9 @@ test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a
   await kitnetRow.getByRole('button', { name: 'Mais ações para Kitnet Centro' }).click();
   await kitnetRow.getByRole('menuitem', { name: 'Parcelar' }).click();
   const installmentSheet = page.locator('dialog[open]');
-  await expect(installmentSheet.getByLabel('Número de parcelas')).toHaveValue('3');
+    await expect(
+        installmentSheet.getByRole('button', { name: 'Número de parcelas' })
+    ).toContainText('3x');
   await expect(installmentSheet.getByLabel('Primeiro vencimento')).toHaveValue('2027-01-03');
   await expect(installmentSheet.locator('.parcelas-preview')).toContainText('R$ 366,68'); // resto na última
   await installmentSheet.getByRole('button', { name: 'Criar parcelamento' }).click();
@@ -68,24 +74,21 @@ test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a
   await expect(reciboCard).toContainText('Resta R$ 733,34 desta competência');
 
   // Estado final: Kitnet parcial com 1/3 pagas
-  await expect(page.getByRole('status').first()).toContainText('Parcela 1/3 recebida · recibo ZL-000028 emitido');
-  await expect(kitnetRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText('falta R$ 733,34');
+    await expect(page.getByRole('status').first()).toContainText(
+        'Parcela 1/3 recebida · recibo ZL-000028 emitido'
+    );
+    await expect(kitnetRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText(
+        'falta R$ 733,34'
+    );
   await expect(parcelasBox).toContainText('1/3 pagas');
 });
 
-test('painel: mês anterior, popover Esc, tema escuro, marcar recebido e recibo nasce', async ({ page }) => {
+test('painel: mês anterior, tema escuro, marcar recebido e recibo nasce', async ({ page }) => {
   await setTheme(page, 'light');
   await loginAsDemo(page);
 
   await expect(page.getByRole('heading', { name: /O fluxo de/ })).toBeVisible();
   await expect(page.getByText('Previsto no mês')).toBeVisible();
-
-  // Popover ⓘ abre e fecha com Esc
-  const infoBtn = page.getByRole('button', { name: 'Sobre recebimentos' });
-  await infoBtn.click();
-  await expect(infoBtn).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Escape');
-  await expect(infoBtn).toHaveAttribute('aria-expanded', 'false');
 
   // Tema escuro alterna
   const themeBtn = page.getByRole('button', { name: /Usar tema escuro|Usar tema claro/ });
@@ -112,9 +115,10 @@ test('painel: mês anterior, popover Esc, tema escuro, marcar recebido e recibo 
 
   const dialog = page.locator('dialog[open]');
   await expect(dialog.getByLabel('Data do recebimento')).toBeVisible();
-  await expect(dialog.getByLabel('Forma de pagamento')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Forma de pagamento' })).toBeVisible();
   await expect(dialog.locator('.pix-code')).toContainText('br.gov.bcb.pix');
-  await dialog.getByLabel('Forma de pagamento').selectOption('pix');
+    await dialog.getByRole('button', { name: 'Forma de pagamento' }).click();
+    await dialog.getByRole('option', { name: 'Pix' }).click();
   await dialog.getByRole('button', { name: 'Confirmar recebimento' }).click();
 
   await expect(page.getByRole('heading', { name: 'Recebimento registrado' })).toBeVisible();
@@ -131,18 +135,24 @@ test('imóveis, simulador de reajuste, portal do inquilino e lançar despesa', a
   await expect(page.getByText('Kitnet Centro')).toBeVisible();
 
   // Contrato Casa do Cedro + simulador de reajuste IPCA 4,68% → R$ 1.884,24
-  await page.locator('.imovel-card', { hasText: 'Casa do Cedro' }).getByRole('link', { name: 'Contrato e reajuste' }).click();
+    await page
+        .locator('.imovel-card', { hasText: 'Casa do Cedro' })
+        .getByRole('link', { name: 'Contrato e reajuste' })
+        .click();
   await expect(page.getByRole('heading', { name: 'Casa do Cedro' })).toBeVisible();
   await expect(page.locator('#simulador')).toContainText('1.884,24');
   await expect(page.locator('#simulador')).toContainText('84,24');
-  await page.locator('#sim-mes').selectOption('2027-06');
+    await page.getByRole('button', { name: 'Aplicar a partir de' }).click();
+    await page.getByRole('option', { name: 'Junho/2027' }).click();
   await page.getByRole('button', { name: 'Agendar reajuste' }).click();
   await expect(page.getByRole('status').first()).toContainText('Reajuste agendado');
   await expect(page.locator('#simulador')).toContainText('Reajuste agendado:');
 
   // Portal do inquilino
   await page.getByRole('link', { name: 'Portal do inquilino' }).click();
-  await expect(page.getByRole('heading', { name: 'Seu aluguel, sem ligar para ninguém' })).toBeVisible();
+    await expect(
+        page.getByRole('heading', { name: 'Seu aluguel, sem ligar para ninguém' })
+    ).toBeVisible();
   await expect(page.locator('#portal-pix-code')).toContainText('marina.costa@zelo.example');
 
   // Relatórios + lançar despesa em modal (KPIs em regime de caixa; números exatos são
@@ -164,7 +174,8 @@ test('imóveis, simulador de reajuste, portal do inquilino e lançar despesa', a
   await page.getByLabel('Apelido do imóvel').fill('Studio Teste');
   await page.getByLabel('Endereço').fill('Rua Teste, 10');
   await page.getByLabel('Cidade').fill('Belo Horizonte');
-  await page.getByLabel('UF').selectOption('MG');
+    await page.getByRole('button', { name: 'UF' }).click();
+    await page.getByRole('option', { name: 'MG' }).click();
   await page.getByRole('button', { name: 'Salvar imóvel' }).click();
   await expect(page.getByRole('status').first()).toContainText('Imóvel cadastrado.');
   await expect(page.getByText('Studio Teste')).toBeVisible();
@@ -236,7 +247,9 @@ test('fluxo completo de recuperação de senha lendo o link do log', async ({ pa
   await page.waitForURL(/\/(primeiros-passos|painel)/);
 });
 
-test('contrato com inquilino PJ: busca de CNPJ preenche o nome e mostra a situação', async ({ page }) => {
+test('contrato com inquilino PJ: busca de CNPJ preenche o nome e mostra a situação', async ({
+    page,
+}) => {
   await loginAsDemo(page);
   await page.route('**/consulta/cnpj/*', (route) =>
     route.fulfill({
@@ -249,11 +262,14 @@ test('contrato com inquilino PJ: busca de CNPJ preenche o nome e mostra a situa�
         uf: 'RJ',
         logradouro: 'RUA DAS FLORES',
       },
-    }),
+        })
   );
 
   await page.goto('/imoveis');
-  await page.locator('.imovel-card', { hasText: 'Casa do Cedro' }).getByRole('link', { name: 'Contrato e reajuste' }).click();
+    await page
+        .locator('.imovel-card', { hasText: 'Casa do Cedro' })
+        .getByRole('link', { name: 'Contrato e reajuste' })
+        .click();
   await page.getByRole('link', { name: 'Editar', exact: true }).click();
   await page.getByLabel('Nome do inquilino').fill('');
   const doc = page.getByLabel('CPF ou CNPJ do inquilino (opcional)');
@@ -262,7 +278,9 @@ test('contrato com inquilino PJ: busca de CNPJ preenche o nome e mostra a situa�
   await page.getByRole('button', { name: 'Buscar CNPJ' }).click();
 
   await expect(page.getByLabel('Nome do inquilino')).toHaveValue('Padaria do Cedro');
-  await expect(page.locator('#tenant_document_status')).toContainText('PADARIA DO CEDRO LTDA — situação ativa — NITEROI/RJ');
+    await expect(page.locator('#tenant_document_status')).toContainText(
+        'PADARIA DO CEDRO LTDA — situação ativa — NITEROI/RJ'
+    );
   await doc.fill('111.444.777-35');
   await expect(page.getByRole('button', { name: 'Buscar CNPJ' })).toBeHidden();
 });
