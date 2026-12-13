@@ -23,12 +23,12 @@ Controle de aluguéis para locadores pessoa física (1 a 10 imóveis): o mês co
 > O Zelo é uma aplicação local-first para controle de recebimentos e recibos. Não processa pagamentos, não emite cobrança bancária, não confirma Pix automaticamente e não substitui orientação contábil, jurídica ou fiscal. Não use dados reais na demonstração pública.
 
 <p align="center">
-  <img src="docs/assets/preview.gif" alt="Fluxo do Zelo v2 Correnteza: landing ao vivo, login, painel de fluxo, sheet de recebimento com Pix, relatórios e recibos" width="760">
+  <img src="docs/assets/preview.gif" alt="Fluxo do Zelo: landing ao vivo, login, painel do mês, sheet de recebimento com Pix, relatórios e recibos" width="760">
 </p>
 
 ## Links rápidos
 
-- [Sistema visual (Correnteza)](design/design-system.md)
+- [Sistema visual](design/design-system.md)
 - [Documentação de decisões](docs/decisions.md)
 - [Especificação](docs/ESPECIFICACAO.md)
 - [Revisão / nota](docs/revisao.md)
@@ -37,7 +37,7 @@ Controle de aluguéis para locadores pessoa física (1 a 10 imóveis): o mês co
 
 ## O que é
 
-O Zelo é um aplicativo web em Laravel 13 + SQLite voltado para locadores pessoa física. Na direção visual **Correnteza** (fundo geleira fria `#E7ECF1`, azul-noite `#0A1E33`, laranja-sinal `#D9480F`, tipografia auto-hospedada Sora + Instrument Sans, modo claro e modo noite), o mês ganha forma de **linha do tempo horizontal** com um **rio segmentado** (recebido / atrasado / a vencer) e **recibos como comprovantes de fluxo**.
+O Zelo é um aplicativo web em Laravel 13 + SQLite voltado para locadores pessoa física. Na interface neutra (fundo `#F7F8FA`, superfície e barra superior brancas, borda `#E3E6EA`, Inter 13px auto-hospedada e acento verde escuro fino), o mês ganha forma de **linha do tempo horizontal** com uma **barra segmentada** (recebido / atrasado / a vencer) e **recibos numerados**.
 
 O foco é o dia a dia sem planilha: saber quem pagou, cobrar manualmente via Pix copia e cola, registrar recebimentos integrais, parciais ou parcelamentos de atrasados (2–12x), emitir recibos sequenciais em PDF por pagamento, lançar despesas por imóvel para ver o lucro real, simular e agendar reajustes e acompanhar a estimativa mensal do carnê-leão.
 
@@ -160,7 +160,7 @@ npm run screenshots
 | `app/Models/` | Modelos Eloquent (`User`, `Property`, `Contract`, `Competency`, `Receipt`, `Expense`) |
 | `app/Policies/` | Autorização por dono |
 | `app/Services/` | Sincronização de competências com reajuste agendado e consulta CNPJ |
-| `resources/views/` | Views Blade no tema Correnteza + PDF A4 |
+| `resources/views/` | Views Blade + PDF A4 |
 | `tests/Unit`, `tests/Feature` | Testes PHPUnit |
 | `e2e/` | Testes Playwright (fluxos, UI, acessibilidade) |
 

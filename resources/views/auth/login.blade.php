@@ -4,7 +4,7 @@
     <div class="auth" x-data="{ email: @js(old('email', '')), password: '' }">
         <div class="text-center mb-4">
             <div class="eyebrow" style="justify-content:center;">Bem-vindo de volta</div>
-            <h1 style="font-size:30px;">Entre no seu fluxo</h1>
+            <h1 style="font-size:18px;">Entre no seu fluxo</h1>
             <p class="muted mt-2">O quadro do mês, os recibos e o portal do inquilino esperam por você.</p>
         </div>
 

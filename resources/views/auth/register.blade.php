@@ -4,7 +4,7 @@
     <div class="auth">
         <div class="text-center mb-4">
             <div class="eyebrow" style="justify-content:center;">Comece em um minuto</div>
-            <h1 style="font-size:30px;">Criar conta</h1>
+            <h1 style="font-size:18px;">Criar conta</h1>
             <p class="muted mt-2">Cadastre-se para organizar seus imóveis, competências e recibos.</p>
         </div>
 

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#E7ECF1">
+    <meta name="theme-color" content="#FFFFFF">
     <meta name="description" content="{{ $description ?? 'Zelo: controle de aluguéis para locador pessoa física. O mês como um fluxo, com recibos numerados em PDF.' }}">
     <meta property="og:title" content="{{ isset($title) ? $title.' — '.config('app.name') : config('app.name').' — Seu aluguel na conta' }}">
     <meta property="og:description" content="{{ $description ?? 'Controle seus aluguéis, marque o recebido com um toque e emita recibos numerados em PDF.' }}">
@@ -26,7 +26,7 @@
                 var theme = stored === 'dark' || stored === 'light' ? stored : (prefersDark ? 'dark' : 'light');
                 document.documentElement.dataset.theme = theme;
                 var meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', theme === 'dark' ? '#081222' : '#E7ECF1');
+                if (meta) meta.setAttribute('content', theme === 'dark' ? '#141619' : '#FFFFFF');
             } catch (e) {}
         })();
     </script>
@@ -46,8 +46,8 @@
     <header class="topbar no-print">
         <a href="{{ $user && $showAppNav ? route('dashboard') : route('home') }}" class="brand">
             <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
-                <rect width="36" height="36" rx="10" fill="#0A1E33"/>
-                <path d="M8 13c5-4 9 4 14 0s6 3 6 3M8 20c5-4 9 4 14 0s6 3 6 3M8 27c5-4 9 4 14 0" fill="none" stroke="#FF6A1A" stroke-width="2.4" stroke-linecap="round"/>
+                <rect x="1" y="1" width="34" height="34" rx="6" fill="#FFFFFF" stroke="#E3E6EA"/>
+                <path d="M8 13c5-4 9 4 14 0s6 3 6 3M8 20c5-4 9 4 14 0s6 3 6 3M8 27c5-4 9 4 14 0" fill="none" stroke="#1F5C3D" stroke-width="2" stroke-linecap="round"/>
             </svg>
             <span class="brand-name">Zelo</span>
             <span class="brand-tag" aria-hidden="true">aluguéis</span>

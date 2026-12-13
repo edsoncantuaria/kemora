@@ -8,7 +8,7 @@
 
     <div class="wizard">
         <div class="eyebrow">{{ $property->nickname }}</div>
-        <h1 style="font-size:30px;">{{ $isEdit ? 'Editar contrato' : 'Novo contrato' }}</h1>
+        <h1 style="font-size:18px;">{{ $isEdit ? 'Editar contrato' : 'Novo contrato' }}</h1>
         <p class="page-lead">{{ $property->address }} · {{ $property->city }}/{{ $property->state }}</p>
 
         <form method="POST"

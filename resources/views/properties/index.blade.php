@@ -81,7 +81,7 @@
                                     · R$ {{ number_format($card['year_received_cents'] / 100, 2, ',', '.') }} recebidos em {{ $month->year }}
                                 </div>
                             @else
-                                <div class="v muted" style="font-size:24px;">Sem contrato ativo</div>
+                                <div class="v muted" style="font-size:16px;">Sem contrato ativo</div>
                                 <div class="s">{{ $property->address }}</div>
                             @endif
                         </div>

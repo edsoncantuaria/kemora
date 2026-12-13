@@ -9,7 +9,7 @@
     @if ($isEdit)
         <div class="wizard">
             <div class="eyebrow">Editar imóvel</div>
-            <h1 style="font-size:30px;">{{ $property->nickname }}</h1>
+            <h1 style="font-size:18px;">{{ $property->nickname }}</h1>
             <p class="page-lead">Atualize o apelido, endereço ou observações do imóvel.</p>
 
             <form method="POST" action="{{ route('properties.update', $property) }}" class="card card-pad mt-4 stack" style="gap:14px;">
@@ -83,7 +83,7 @@
             titles: ['Imóvel', 'Inquilino e contrato (opcional)', 'Revisão']
         }">
             <div class="eyebrow">Novo imóvel</div>
-            <h1 style="font-size:30px;" x-text="titles[step - 1]">Imóvel</h1>
+            <h1 style="font-size:18px;" x-text="titles[step - 1]">Imóvel</h1>
             <p class="page-lead">Cadastre o imóvel e, se já estiver alugado, amarre o contrato no mesmo fluxo.</p>
 
             <div class="wizard-steps mt-4" aria-hidden="true">

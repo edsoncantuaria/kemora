@@ -28,7 +28,7 @@
         ]
     }">
         <div class="eyebrow">Primeiros passos</div>
-        <h1 style="font-size:30px;" x-text="titles[step - 1]">Você</h1>
+        <h1 style="font-size:18px;" x-text="titles[step - 1]">Você</h1>
         <p class="page-lead" x-text="subs[step - 1]">Quem recebe os aluguéis e onde o dinheiro cai.</p>
 
         <div class="wizard-steps mt-4" aria-hidden="true">

@@ -68,13 +68,13 @@
             <div class="flow-top">
                 <div>
                     <div class="flow-label">Já entrou em {{ $monthShortLower }}</div>
-                    <div class="flow-big tnum" style="font-size:clamp(36px,5.4vw,54px);margin-top:6px;">
+                    <div class="flow-big tnum" style="font-size:24px;margin-top:6px;">
                         <span class="cur">R$</span><span data-countup="{{ $receivedCents }}">{{ number_format($receivedCents / 100, 2, ',', '.') }}</span>
                     </div>
                 </div>
                 <div class="flow-top-right">
                     <div class="flow-label">Previsto no mês</div>
-                    <div class="flow-big tnum" style="font-size:clamp(22px,3vw,28px);margin-top:8px;">R$ {{ number_format($totalCents / 100, 2, ',', '.') }}</div>
+                    <div class="flow-big tnum" style="font-size:18px;margin-top:8px;">R$ {{ number_format($totalCents / 100, 2, ',', '.') }}</div>
                     <div class="muted" style="font-size:13px;margin-top:2px;">{{ $summary['received_count'] }} de {{ $summary['total_count'] }} imóveis · {{ $pctFlow }}% do fluxo</div>
                 </div>
             </div>

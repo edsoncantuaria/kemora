@@ -4,7 +4,7 @@
     <div class="auth">
         <div class="text-center mb-4">
             <div class="eyebrow" style="justify-content:center;">Recuperar acesso</div>
-            <h1 style="font-size:30px;">Esqueci minha senha</h1>
+            <h1 style="font-size:18px;">Esqueci minha senha</h1>
             <p class="muted mt-2">Informe seu e-mail para receber o link de redefinição.</p>
         </div>
 

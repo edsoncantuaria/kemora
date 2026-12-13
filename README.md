@@ -23,12 +23,12 @@ For landlords with 1–10 properties who want the whole month on one timeline �
 > Zelo is a local-first demo for tracking rent receipts. It does not process payments, issue bank slips, auto-confirm Pix, or replace accounting/legal/tax advice. Do not use real personal data in the public demo.
 
 <p align="center">
-  <img src="docs/assets/preview.gif" alt="Zelo v2 Correnteza flow: live landing board, login, monthly river & timeline, receive sheet with Pix, reports, and receipts" width="760">
+  <img src="docs/assets/preview.gif" alt="Zelo flow: live landing board, login, monthly timeline, receive sheet with Pix, reports, and receipts" width="760">
 </p>
 
 ## What it is
 
-Zelo is a Laravel 13 web app (Blade + Alpine.js + Tailwind v4 + SQLite) for Brazilian individual landlords (1–10 properties). Built around the **Correnteza** visual language, it turns the month into a horizontal timeline and segmented cash-flow river:
+Zelo is a Laravel 13 web app (Blade + Alpine.js + Tailwind v4 + SQLite) for Brazilian individual landlords (1–10 properties). It turns the month into a horizontal timeline and segmented cash-flow bar:
 
 - **Monthly flow (`/painel`)**: 12-month rail, segmented river (received / late / upcoming), due-date timeline with `HOJE` marker, receive sheet supporting full, partial, and installment payments (2–12x for overdue rent) with static Pix copia e cola for the open balance, automatic numbered receipt per payment, per-payment refund, manual amount adjustment, and contract anniversary reminders.
 - **Properties & Contracts (`/imoveis`, `/contratos/{id}`)**: mini-river and real monthly profit per property, 12-node annual timeline, competency payment history & installment management, document checklist, and **rent adjustment simulator & scheduler** (IPCA / IGP-M / INPC reference rates or fixed value).

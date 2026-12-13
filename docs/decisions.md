@@ -24,3 +24,5 @@ A tabela abaixo registra o que foi espelhado do esqueleto oficial `laravel/larav
 - **Sem cobrança/Pix automático**: escopo deliberado para manter operação e compliance simples.
 - **Consulta CNPJ opcional**: usa BrasilAPI só quando o usuário pede; falha de rede não bloqueia o cadastro.
 - **Pagamentos em tabela própria (`payments`)**: cada recebimento (integral, parcial ou parcela de atrasado) é registrado em `payments` com recibo individual (`receipts.payment_id`). `Competency.received_at` e `payment_method` seguem sincronizados como marcadores de quitação, enquanto painel, relatórios (regime de caixa) e portal derivam os valores reais de `payments`.
+
+- **Interface enterprise (13/12/2026)**: fundo neutro, topbar branca, Inter 13px e acento verde escuro fino; regras de negócio, textos e valores intactos.

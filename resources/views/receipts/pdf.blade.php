@@ -4,30 +4,30 @@
     <meta charset="utf-8">
     <title>Recibo {{ $receipt->number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #0A1E33; margin: 24px; background: #FFFFFF; }
-        .card { border: 1px solid #D2DCE6; border-radius: 10px; overflow: hidden; }
-        .top { background: #0A1E33; color: #E7ECF1; padding: 20px 22px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1A1D21; margin: 24px; background: #FFFFFF; }
+        .card { border: 1px solid #E3E6EA; border-radius: 10px; overflow: hidden; }
+        .top { background: #1A1D21; color: #F7F8FA; padding: 20px 22px; }
         .top-table { width: 100%; border-collapse: collapse; }
         .top-table td { vertical-align: top; }
         .rt-num { font-size: 10px; font-weight: bold; letter-spacing: 1px; color: #C7D6E4; text-transform: uppercase; }
         .rt-valor { font-size: 28px; font-weight: bold; color: #FFFFFF; margin-top: 6px; }
-        .rt-extenso { font-size: 11px; font-style: italic; color: #D2DCE6; margin-top: 4px; }
+        .rt-extenso { font-size: 11px; font-style: italic; color: #E3E6EA; margin-top: 4px; }
         .pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 10px; font-weight: bold; letter-spacing: 0.6px; text-transform: uppercase; }
-        .pill-ok { background: #FFFFFF; color: #0A1E33; }
+        .pill-ok { background: #FFFFFF; color: #1A1D21; }
         .pill-canc { border: 1.5px dashed #FFFFFF; color: #FFFFFF; }
-        .lifecycle { background: #F4F7FA; border-bottom: 1px solid #D2DCE6; padding: 12px 22px; }
+        .lifecycle { background: #F7F8FA; border-bottom: 1px solid #E3E6EA; padding: 12px 22px; }
         .lc-table { width: 100%; border-collapse: collapse; }
-        .lc-table td { font-size: 10.5px; color: #506378; }
-        .lc-table b { color: #0A1E33; }
+        .lc-table td { font-size: 10.5px; color: #5F6B7A; }
+        .lc-table b { color: #1A1D21; }
         .details { width: 100%; border-collapse: collapse; }
-        .details td { width: 33.33%; vertical-align: top; padding: 16px 18px; border-right: 1px solid #D2DCE6; }
+        .details td { width: 33.33%; vertical-align: top; padding: 16px 18px; border-right: 1px solid #E3E6EA; }
         .details td:last-child { border-right: 0; }
-        .rot { font-size: 9px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #506378; margin-bottom: 4px; }
-        .val { font-size: 12px; font-weight: bold; color: #0A1E33; margin-bottom: 3px; }
-        .sub { font-size: 10.5px; color: #506378; line-height: 1.45; }
-        .decl { padding: 16px 22px; border-top: 1px solid #D2DCE6; font-size: 11.5px; line-height: 1.6; }
-        .aviso { font-size: 10px; color: #506378; margin-top: 8px; }
-        .cancel-box { padding: 12px 22px; border-top: 1px solid #D2DCE6; background: #FEECEB; color: #B42318; font-size: 11px; }
+        .rot { font-size: 9px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #5F6B7A; margin-bottom: 4px; }
+        .val { font-size: 12px; font-weight: bold; color: #1A1D21; margin-bottom: 3px; }
+        .sub { font-size: 10.5px; color: #5F6B7A; line-height: 1.45; }
+        .decl { padding: 16px 22px; border-top: 1px solid #E3E6EA; font-size: 11.5px; line-height: 1.6; }
+        .aviso { font-size: 10px; color: #5F6B7A; margin-top: 8px; }
+        .cancel-box { padding: 12px 22px; border-top: 1px solid #E3E6EA; background: #FDF2F1; color: #B42318; font-size: 11px; }
     </style>
 </head>
 <body>
@@ -50,7 +50,7 @@
                         <span class="pill {{ $isCancelled ? 'pill-canc' : 'pill-ok' }}">
                             {{ $isCancelled ? 'CANCELADO' : 'RECEBIDO' }}
                         </span>
-                        <div style="font-size:10.5px; color:#D2DCE6; margin-top:8px;">
+                        <div style="font-size:10.5px; color:#E3E6EA; margin-top:8px;">
                             {{ $receipt->paymentMethodLabel() }} · {{ \Carbon\CarbonImmutable::parse($receipt->received_on)->format('d/m/Y') }}
                         </div>
                     </td>

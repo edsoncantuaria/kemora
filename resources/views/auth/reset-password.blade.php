@@ -4,7 +4,7 @@
     <div class="auth">
         <div class="text-center mb-4">
             <div class="eyebrow" style="justify-content:center;">Redefinir senha</div>
-            <h1 style="font-size:30px;">Definir nova senha</h1>
+            <h1 style="font-size:18px;">Definir nova senha</h1>
             <p class="muted mt-2">Escolha uma senha nova com pelo menos 10 caracteres.</p>
         </div>
 
