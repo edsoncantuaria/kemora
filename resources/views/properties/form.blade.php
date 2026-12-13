@@ -22,12 +22,15 @@
                         <input id="nickname" name="nickname" type="text" class="input" required value="{{ old('nickname', $property->nickname) }}">
                     </div>
                     <div class="field">
-                        <label for="type">Tipo</label>
-                        <select id="type" name="type" class="input">
+                        <span class="label">Tipo</span>
+                        <div class="segmented" role="group" aria-label="Tipo">
                             @foreach (\App\Models\Property::TYPES as $typeOption)
-                                <option value="{{ $typeOption }}" @selected(old('type', $property->type) === $typeOption)>{{ $typeOption }}</option>
+                                <label class="segmented-opt">
+                                    <input type="radio" name="type" value="{{ $typeOption }}" @checked(old('type', $property->type) === $typeOption)>
+                                    <span>{{ $typeOption }}</span>
+                                </label>
                             @endforeach
-                        </select>
+                        </div>
                     </div>
                 </div>
 
@@ -49,11 +52,39 @@
 
                 <div class="field" style="max-width:160px;">
                     <label for="state">UF</label>
-                    <select id="state" name="state" class="input" required>
-                        @foreach ($states as $uf)
-                            <option value="{{ $uf }}" @selected(old('state', $property->state) === $uf)>{{ $uf }}</option>
-                        @endforeach
-                    </select>
+                    <div class="combo combo--full"
+                         x-data="selectCombobox(@js(collect($states)->map(fn ($uf) => ['value' => $uf, 'label' => $uf])->values()->all()), @js(old('state', $property->state)))"
+                         @click.outside="close()"
+                         @keydown.escape.window="if (open) close()">
+                        <input type="hidden" name="state" :value="value">
+                        <button type="button"
+                                id="state"
+                                class="combo-trigger"
+                                aria-haspopup="listbox"
+                                :aria-expanded="String(open)"
+                                :aria-label="'UF: ' + currentLabel"
+                                @click="toggle()">
+                            <span x-text="currentLabel"></span>
+                            <span class="combo-chev" aria-hidden="true">▾</span>
+                        </button>
+                        <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="UF">
+                            <input type="search" class="combo-search" x-ref="search" x-model="query" placeholder="Filtrar UF…" aria-label="Filtrar UF">
+                            <div class="combo-list">
+                                <template x-for="opt in filtered" :key="opt.value">
+                                    <button type="button"
+                                            role="option"
+                                            class="combo-option"
+                                            :class="{ 'is-active': String(opt.value) === String(value) }"
+                                            :aria-selected="String(String(opt.value) === String(value))"
+                                            @click="choose(opt.value)">
+                                        <span x-text="opt.label"></span>
+                                        <span class="combo-meta" x-show="String(opt.value) === String(value)">✓</span>
+                                    </button>
+                                </template>
+                                <div class="combo-empty" x-show="filtered.length === 0">Nenhuma UF encontrada.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="field">
@@ -102,12 +133,15 @@
                             <input id="nickname" name="nickname" type="text" class="input" x-model="nickname" required placeholder="Ex.: Apto. 501">
                         </div>
                         <div class="field">
-                            <label for="type">Tipo</label>
-                            <select id="type" name="type" class="input" x-model="type">
+                            <span class="label">Tipo</span>
+                            <div class="segmented" role="group" aria-label="Tipo">
                                 @foreach (\App\Models\Property::TYPES as $typeOption)
-                                    <option value="{{ $typeOption }}">{{ $typeOption }}</option>
+                                    <label class="segmented-opt">
+                                        <input type="radio" name="type" value="{{ $typeOption }}" x-model="type">
+                                        <span>{{ $typeOption }}</span>
+                                    </label>
                                 @endforeach
-                            </select>
+                            </div>
                         </div>
                     </div>
 
@@ -127,13 +161,41 @@
                         </div>
                     </div>
 
-                    <div class="field" style="max-width:160px;">
+                    <div class="field" style="max-width:160px;" @combo-change="state = $event.detail.value">
                         <label for="state">UF</label>
-                        <select id="state" name="state" class="input" x-model="state" required>
-                            @foreach ($states as $uf)
-                                <option value="{{ $uf }}">{{ $uf }}</option>
-                            @endforeach
-                        </select>
+                        <div class="combo combo--full"
+                             x-data="selectCombobox(@js(collect($states)->map(fn ($uf) => ['value' => $uf, 'label' => $uf])->values()->all()), state)"
+                             @click.outside="close()"
+                             @keydown.escape.window="if (open) close()">
+                            <input type="hidden" name="state" :value="value">
+                            <button type="button"
+                                    id="state"
+                                    class="combo-trigger"
+                                    aria-haspopup="listbox"
+                                    :aria-expanded="String(open)"
+                                    :aria-label="'UF: ' + currentLabel"
+                                    @click="toggle()">
+                                <span x-text="currentLabel"></span>
+                                <span class="combo-chev" aria-hidden="true">▾</span>
+                            </button>
+                            <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="UF">
+                                <input type="search" class="combo-search" x-ref="search" x-model="query" placeholder="Filtrar UF…" aria-label="Filtrar UF">
+                                <div class="combo-list">
+                                    <template x-for="opt in filtered" :key="opt.value">
+                                        <button type="button"
+                                                role="option"
+                                                class="combo-option"
+                                                :class="{ 'is-active': String(opt.value) === String(value) }"
+                                                :aria-selected="String(String(opt.value) === String(value))"
+                                                @click="choose(opt.value)">
+                                            <span x-text="opt.label"></span>
+                                            <span class="combo-meta" x-show="String(opt.value) === String(value)">✓</span>
+                                        </button>
+                                    </template>
+                                    <div class="combo-empty" x-show="filtered.length === 0">Nenhuma UF encontrada.</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="field">
