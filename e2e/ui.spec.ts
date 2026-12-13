@@ -48,7 +48,7 @@ test('auth pages responsivas e acessíveis', async ({ page }) => {
   const pages = [
     { url: '/entrar', heading: 'Entre no seu fluxo' },
     { url: '/registro', heading: 'Criar conta' },
-    { url: '/esqueci-senha', heading: 'Esqueci minha senha' },
+    { url: '/esqueci-senha', heading: 'Recuperar senha' },
   ];
 
   for (const p of pages) {

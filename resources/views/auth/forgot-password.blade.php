@@ -1,10 +1,10 @@
-@extends('layouts.app', ['title' => 'Esqueci minha senha', 'hideGlobalErrors' => true])
+@extends('layouts.app', ['title' => 'Recuperar senha', 'hideGlobalErrors' => true])
 
 @section('content')
     <div class="auth">
         <div class="text-center mb-4">
             <div class="eyebrow" style="justify-content:center;">Recuperar acesso</div>
-            <h1 style="font-size:18px;">Esqueci minha senha</h1>
+            <h1 style="font-size:18px;">Recuperar senha</h1>
             <p class="muted mt-2">Informe seu e-mail para receber o link de redefinição.</p>
         </div>
 
@@ -12,7 +12,7 @@
             <nav class="auth-tabs" aria-label="Acesso">
                 <a href="{{ route('login') }}">Entrar</a>
                 <a href="{{ route('register') }}">Criar conta</a>
-                <a href="{{ route('password.request') }}" class="ativo" aria-current="page">Esqueci a senha</a>
+                <a href="{{ route('password.request') }}" class="ativo" aria-current="page">Recuperar senha</a>
             </nav>
 
             <form method="POST" action="{{ route('password.email') }}" class="stack" style="gap:14px;">
