@@ -371,7 +371,7 @@ class Competency extends Model
             'pill_class' => 'p-aberto',
             'label' => 'A RECEBER',
             'sub' => 'vence dia '.$due->format('d'),
-            'day_class' => '',
+            'day_class' => $due->isSameDay($today) ? 'hoje' : '',
             'node_mark' => '·',
         ];
     }

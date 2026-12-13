@@ -187,14 +187,7 @@
         {{-- Quem paga quando --}}
         <section class="card" aria-label="Competências do mês">
             <div class="card-head" style="padding:16px 20px 0;">
-                <h2>
-                    Quem paga quando
-                    <span class="info">
-                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre recebimentos">i</button>
-                        <span class="popover" hidden>Aceita recebimento integral, parcial (com saldo restante) e parcelamento de atrasados em até 12x, com recibo numerado por pagamento.</span>
-                    </span>
-                </h2>
-                <span class="muted" style="font-size:11.5px;letter-spacing:0.05em;font-weight:600;">INTEGRAL · PARCIAL · PARCELADO</span>
+                <h2>Quem paga quando</h2>
             </div>
 
             @if (count($items) === 0)
@@ -256,11 +249,11 @@
                                 <div class="fluxo-acoes">
                                     @if ($isPaid)
                                         @if ($comp->receipt)
-                                            <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">Recibo {{ $comp->receipt->number }}</a>
+                                            <a class="btn btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">Recibo {{ $comp->receipt->number }}</a>
                                         @elseif ($isSingleIntegralPaid)
                                             <form method="POST" action="{{ route('receipts.store', $comp) }}">
                                                 @csrf
-                                                <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
+                                                <button type="submit" class="btn btn-sm">Emitir recibo</button>
                                             </form>
                                         @endif
                                     @else
@@ -416,12 +409,12 @@
                                                 <div class="parcela-acoes">
                                                     @if ($instPaid)
                                                         @if ($inst->receipt)
-                                                            <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $inst->receipt) }}">Recibo {{ $inst->receipt->number }}</a>
+                                                            <a class="btn btn-sm" href="{{ route('receipts.show', $inst->receipt) }}">Recibo {{ $inst->receipt->number }}</a>
                                                         @else
                                                             <form method="POST" action="{{ route('receipts.store', $comp) }}" style="display:inline;">
                                                                 @csrf
                                                                 <input type="hidden" name="payment_id" value="{{ $inst->id }}">
-                                                                <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
+                                                                <button type="submit" class="btn btn-sm">Emitir recibo</button>
                                                             </form>
                                                         @endif
                                                     @else
