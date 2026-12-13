@@ -38,10 +38,11 @@ test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a
   await expect(cedroRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText('falta R$ 900,00');
   await expect(cedroRow.getByText('recebido R$ 900,00 · falta R$ 900,00').first()).toBeVisible();
 
-  // Parcelar o atrasado (Kitnet Centro · R$ 1.100,00) em 3x
+  // Parcelar o atrasado (Kitnet Centro · R$ 1.100,00) em 3x via menu ...
   const kitnetRow = page.locator('.fluxo-row', { hasText: 'Kitnet Centro' });
   await expect(kitnetRow.locator('.pill', { hasText: 'ATRASADO' })).toBeVisible();
-  await kitnetRow.getByRole('button', { name: 'Parcelar' }).click();
+  await kitnetRow.getByRole('button', { name: 'Mais ações para Kitnet Centro' }).click();
+  await kitnetRow.getByRole('menuitem', { name: 'Parcelar' }).click();
   const installmentSheet = page.locator('dialog[open]');
   await expect(installmentSheet.getByLabel('Número de parcelas')).toHaveValue('3');
   await expect(installmentSheet.getByLabel('Primeiro vencimento')).toHaveValue('2027-01-03');
@@ -93,15 +94,16 @@ test('painel: mês anterior, popover Esc, tema escuro, marcar recebido e recibo 
   await themeBtn.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-  // Navegar para mês anterior (Novembro/2026)
+  // Navegar para mês anterior (Novembro/2026) e testar combobox de meses
   await page.getByRole('link', { name: 'Mês anterior' }).click();
   await expect(page).toHaveURL(/mes=2026-11/);
   await expect(page.locator('.mes-titulo')).toContainText('Novembro/2026');
   await expect(page.getByText('RECEBIDO COM ATRASO')).toBeVisible();
 
-  // Voltar para Dezembro/2026 e marcar recebido → recibo nasce
+  // Voltar para Dezembro/2026 pelo combobox de meses e marcar recebido → recibo nasce
   // (ZL-000028 já foi emitido pelo teste anterior: recibo da 1ª parcela do Kitnet)
-  await page.getByRole('link', { name: 'Próximo mês' }).click();
+  await page.getByRole('button', { name: /Selecionar mês/ }).click();
+  await page.getByRole('option', { name: /Dezembro\/2026/ }).click();
   await expect(page.locator('.mes-titulo')).toContainText('Dezembro/2026');
 
   const mark = page.getByRole('button', { name: 'Marcar recebido' }).first();
@@ -143,15 +145,17 @@ test('imóveis, simulador de reajuste, portal do inquilino e lançar despesa', a
   await expect(page.getByRole('heading', { name: 'Seu aluguel, sem ligar para ninguém' })).toBeVisible();
   await expect(page.locator('#portal-pix-code')).toContainText('marina.costa@zelo.example');
 
-  // Relatórios + lançar despesa (KPIs em regime de caixa; números exatos são
+  // Relatórios + lançar despesa em modal (KPIs em regime de caixa; números exatos são
   // cobertos pelo PHPUnit, pois aqui o estado acumula dos testes anteriores)
   await page.goto('/relatorios');
   await expect(page.getByRole('heading', { name: 'O ano em números' })).toBeVisible();
   await expect(page.getByText('A receber (restos)')).toBeVisible();
   await expect(page.getByText('R$ 1.195,00')).toBeVisible();
-  await page.getByLabel('Valor (R$)').fill('135.00');
-  await page.getByLabel('Descrição').fill('Reparo torneira teste e2e');
   await page.getByRole('button', { name: 'Lançar despesa' }).click();
+  const expenseDialog = page.locator('dialog[open]');
+  await expenseDialog.getByLabel('Valor (R$)').fill('135.00');
+  await expenseDialog.getByLabel('Descrição').fill('Reparo torneira teste e2e');
+  await expenseDialog.getByRole('button', { name: 'Salvar despesa' }).click();
   await expect(page.getByRole('status').first()).toContainText('Despesa lançada');
   await expect(page.getByText('Reparo torneira teste e2e')).toBeVisible();
 

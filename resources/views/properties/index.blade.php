@@ -13,7 +13,7 @@
             <p class="page-lead">Valor, inquilino, situação de {{ $monthFull }} e o lucro real do mês.</p>
         </div>
         <div class="head-actions">
-            <a href="{{ route('properties.create') }}" class="btn">+ Novo imóvel</a>
+            <a href="{{ route('properties.create') }}" class="btn">Cadastrar imóvel</a>
         </div>
     </div>
 
@@ -28,9 +28,9 @@
         </div>
 
         @if ($cards->isEmpty())
-            <div class="card card-pad">
-                <p class="muted">Você ainda não cadastrou nenhum imóvel.</p>
-                <a href="{{ route('properties.create') }}" class="btn mt-3">Cadastrar primeiro imóvel</a>
+            <div class="card empty-state">
+                <p>Nenhum imóvel cadastrado ainda. Cadastre o primeiro para iniciar o fluxo mensal.</p>
+                <a href="{{ route('properties.create') }}" class="btn">Cadastrar imóvel</a>
             </div>
         @else
             <div class="grid-2">
@@ -100,13 +100,40 @@
                         <div class="imovel-foot">
                             @if ($active)
                                 <a class="btn btn-sec btn-sm" href="{{ route('contracts.show', $active) }}">Contrato e reajuste</a>
-                                <a class="btn btn-sec btn-sm" href="{{ route('portal.show', $active) }}">Portal do inquilino</a>
-                                @if ($comp && $comp->receipt)
-                                    <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">Recibo</a>
-                                @endif
+                                <div class="row-menu"
+                                     x-data="rowMenu()"
+                                     @click.outside="close()"
+                                     @keydown.escape.window="if (open) close()">
+                                    <button type="button"
+                                            class="row-menu-btn"
+                                            aria-haspopup="menu"
+                                            :aria-expanded="String(open)"
+                                            aria-label="Mais ações para {{ $property->nickname }}"
+                                            @click="toggle()">···</button>
+                                    <div class="row-menu-pop" x-show="open" x-cloak role="menu">
+                                        <a class="row-menu-item" role="menuitem" href="{{ route('portal.show', $active) }}">Portal do inquilino</a>
+                                        @if ($comp && $comp->receipt)
+                                            <a class="row-menu-item" role="menuitem" href="{{ route('receipts.show', $comp->receipt) }}">Recibo {{ $comp->receipt->number }}</a>
+                                        @endif
+                                        <a class="row-menu-item" role="menuitem" href="{{ route('properties.edit', $property) }}">Editar imóvel</a>
+                                    </div>
+                                </div>
                             @else
-                                <a class="btn btn-sm" href="{{ route('contracts.create', $property) }}">Novo contrato</a>
-                                <a class="btn btn-sec btn-sm" href="{{ route('properties.edit', $property) }}">Editar imóvel</a>
+                                <a class="btn btn-sm" href="{{ route('contracts.create', $property) }}">Criar contrato</a>
+                                <div class="row-menu"
+                                     x-data="rowMenu()"
+                                     @click.outside="close()"
+                                     @keydown.escape.window="if (open) close()">
+                                    <button type="button"
+                                            class="row-menu-btn"
+                                            aria-haspopup="menu"
+                                            :aria-expanded="String(open)"
+                                            aria-label="Mais ações para {{ $property->nickname }}"
+                                            @click="toggle()">···</button>
+                                    <div class="row-menu-pop" x-show="open" x-cloak role="menu">
+                                        <a class="row-menu-item" role="menuitem" href="{{ route('properties.edit', $property) }}">Editar imóvel</a>
+                                    </div>
+                                </div>
                             @endif
                         </div>
                     </article>

@@ -5,19 +5,40 @@
         $carneMonthShort = mb_strtolower($carneMonth->locale('pt_BR')->translatedFormat('M/Y'));
         $carneMonthFull = mb_strtolower($carneMonth->locale('pt_BR')->translatedFormat('F'));
         $firstPropertyId = $properties->first()?->id;
+        $propertyOptions = $properties->map(fn ($p) => ['value' => (string) $p->id, 'label' => $p->nickname])->values()->all();
+        $categoryOptions = collect(\App\Models\Expense::CATEGORIES)->map(fn ($c) => ['value' => $c, 'label' => $c])->values()->all();
+        $openExpenseModalOnLoad = $errors->hasAny(['amount', 'description', 'spent_on', 'category']);
     @endphp
 
-    <div class="page-head">
-        <div>
-            <div class="eyebrow">Relatórios · {{ $year }}</div>
-            <h1>O ano em números</h1>
-            <p class="page-lead">Receita, despesas, lucro real por imóvel e a estimativa do carnê-leão.</p>
+    <div x-data="expenseModal({{ $openExpenseModalOnLoad ? 'true' : 'false' }})"
+         @keydown.escape.window="if (open) closeModal()">
+        <div class="page-head">
+            <div>
+                <div class="eyebrow">Relatórios · {{ $year }}</div>
+                <h1>O ano em números</h1>
+                <p class="page-lead">Receita, despesas, lucro real por imóvel e a estimativa do carnê-leão.</p>
+            </div>
+            <div class="head-actions">
+                @if ($properties->isNotEmpty())
+                    <button type="button" class="btn" @click="openModal($el)">Lançar despesa</button>
+                @endif
+                <div class="row-menu"
+                     x-data="rowMenu()"
+                     @click.outside="close()"
+                     @keydown.escape.window="if (open) close()">
+                    <button type="button"
+                            class="row-menu-btn"
+                            aria-haspopup="menu"
+                            :aria-expanded="String(open)"
+                            aria-label="Mais ações de relatórios"
+                            @click="toggle()">···</button>
+                    <div class="row-menu-pop" x-show="open" x-cloak role="menu">
+                        <a class="row-menu-item" role="menuitem" href="{{ route('export.csv', ['ano' => $year]) }}">Exportar CSV</a>
+                        <a class="row-menu-item" role="menuitem" href="{{ route('export.backup') }}">Backup JSON</a>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="head-actions">
-            <a href="{{ route('export.csv', ['ano' => $year]) }}" class="btn btn-sec">Exportar CSV</a>
-            <a href="{{ route('export.backup') }}" class="btn btn-sec">Backup JSON</a>
-        </div>
-    </div>
 
     <div class="stack">
         {{-- KPIs --}}
@@ -127,16 +148,21 @@
             </section>
         </div>
 
-        {{-- Despesas por imóvel + formulário Lançar despesa --}}
+        {{-- Despesas por imóvel --}}
         <section class="card card-pad">
             <div class="card-head">
                 <h2>Despesas por imóvel</h2>
             </div>
 
             @if ($expenses->isEmpty())
-                <p class="muted mb-4">Nenhuma despesa lançada em {{ $year }}.</p>
+                <div class="empty-state">
+                    <p>Nenhuma despesa lançada em {{ $year }}.</p>
+                    @if ($properties->isNotEmpty())
+                        <button type="button" class="btn" @click="openModal($el)">Lançar despesa</button>
+                    @endif
+                </div>
             @else
-                <div class="mb-4">
+                <div>
                     @foreach ($expenses as $expense)
                         <div class="resumo-linha resumo-linha--wrap">
                             <span>
@@ -149,59 +175,121 @@
                     @endforeach
                 </div>
             @endif
-
-            @if ($properties->isNotEmpty())
-                <form method="POST"
-                      x-data="{ propertyId: @js((string) old('property_id', $firstPropertyId)), baseUrl: @js(url('/imoveis')) }"
-                      :action="`${baseUrl}/${propertyId}/despesas`"
-                      class="stack"
-                      style="gap:12px;">
-                    @csrf
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="desp-imovel">Imóvel</label>
-                            <select id="desp-imovel" name="property_id" class="input" x-model="propertyId">
-                                @foreach ($properties as $prop)
-                                    <option value="{{ $prop->id }}">{{ $prop->nickname }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="desp-categoria">Categoria</label>
-                            <select id="desp-categoria" name="category" class="input">
-                                @foreach (\App\Models\Expense::CATEGORIES as $cat)
-                                    <option value="{{ $cat }}" @selected(old('category') === $cat)>{{ $cat }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="desp-data">Data</label>
-                            <input id="desp-data" name="spent_on" type="date" class="input" required value="{{ old('spent_on', $today->toDateString()) }}">
-                        </div>
-                        <div class="field">
-                            <label for="desp-valor">Valor (R$)</label>
-                            <input id="desp-valor" name="amount" type="number" step="0.01" min="0.01" class="input" required value="{{ old('amount') }}" placeholder="120.00">
-                        </div>
-                    </div>
-
-                    <div class="field">
-                        <label for="desp-desc">Descrição</label>
-                        <input id="desp-desc" name="description" type="text" class="input" required value="{{ old('description') }}" placeholder="Ex.: Troca de fechadura da porta de entrada">
-                    </div>
-
-                    <label class="check-item">
-                        <input type="checkbox" name="deductible" value="1" @checked(old('deductible'))>
-                        <span>Dedutível na estimativa do carnê-leão (ex.: condomínio ou IPTU pago pelo locador)</span>
-                    </label>
-
-                    <div>
-                        <button type="submit" class="btn btn-sec">Lançar despesa</button>
-                    </div>
-                </form>
-            @endif
         </section>
+    </div>
+
+    @if ($properties->isNotEmpty())
+        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)" aria-labelledby="expense-modal-title">
+            <div class="modal-backdrop is-sheet" @click.self="closeModal()">
+                <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
+                    <div class="modal-head">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:4px;">Despesa de imóvel</div>
+                            <h2 id="expense-modal-title">Lançar despesa</h2>
+                        </div>
+                        <button type="button" class="modal-close" @click="closeModal()" aria-label="Fechar">×</button>
+                    </div>
+                    <form method="POST"
+                          x-data="{ propertyId: @js((string) old('property_id', $firstPropertyId)), baseUrl: @js(url('/imoveis')) }"
+                          :action="`${baseUrl}/${propertyId}/despesas`"
+                          class="stack"
+                          style="gap:14px;">
+                        @csrf
+                        <div class="form-grid">
+                            <div class="field">
+                                <span class="label" id="desp-imovel-label">Imóvel</span>
+                                <div class="combo combo--full"
+                                     x-data="selectCombobox(@js($propertyOptions), @js((string) old('property_id', $firstPropertyId)))"
+                                     @combo-change="propertyId = $event.detail.value"
+                                     @click.outside="close()"
+                                     @keydown.escape.stop="if (open) close()">
+                                    <input type="hidden" name="property_id" :value="value">
+                                    <button type="button"
+                                            class="combo-trigger"
+                                            :aria-label="`Imóvel: ${currentLabel}`"
+                                            aria-haspopup="listbox"
+                                            :aria-expanded="String(open)"
+                                            @click="toggle()">
+                                        <span x-text="currentLabel"></span>
+                                        <span class="combo-chev" aria-hidden="true">▾</span>
+                                    </button>
+                                    <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-labelledby="desp-imovel-label">
+                                        <div class="combo-list">
+                                            <template x-for="opt in options" :key="opt.value">
+                                                <button type="button"
+                                                        role="option"
+                                                        class="combo-option"
+                                                        :class="{ 'is-active': opt.value === value }"
+                                                        :aria-selected="String(opt.value === value)"
+                                                        @click="choose(opt.value)"
+                                                        x-text="opt.label"></button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <span class="label" id="desp-categoria-label">Categoria</span>
+                                <div class="combo combo--full"
+                                     x-data="selectCombobox(@js($categoryOptions), @js(old('category', \App\Models\Expense::CATEGORIES[0])))"
+                                     @click.outside="close()"
+                                     @keydown.escape.stop="if (open) close()">
+                                    <input type="hidden" name="category" :value="value">
+                                    <button type="button"
+                                            class="combo-trigger"
+                                            :aria-label="`Categoria: ${currentLabel}`"
+                                            aria-haspopup="listbox"
+                                            :aria-expanded="String(open)"
+                                            @click="toggle()">
+                                        <span x-text="currentLabel"></span>
+                                        <span class="combo-chev" aria-hidden="true">▾</span>
+                                    </button>
+                                    <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-labelledby="desp-categoria-label">
+                                        <div class="combo-list">
+                                            <template x-for="opt in options" :key="opt.value">
+                                                <button type="button"
+                                                        role="option"
+                                                        class="combo-option"
+                                                        :class="{ 'is-active': opt.value === value }"
+                                                        :aria-selected="String(opt.value === value)"
+                                                        @click="choose(opt.value)"
+                                                        x-text="opt.label"></button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="desp-data">Data</label>
+                                <input id="desp-data" name="spent_on" type="date" class="input" required value="{{ old('spent_on', $today->toDateString()) }}">
+                            </div>
+                            <div class="field">
+                                <label for="desp-valor">Valor (R$)</label>
+                                <input id="desp-valor" name="amount" type="number" step="0.01" min="0.01" class="input" required x-ref="amountInput" value="{{ old('amount') }}" placeholder="120.00">
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="desp-desc">Descrição</label>
+                            <input id="desp-desc" name="description" type="text" class="input" required value="{{ old('description') }}" placeholder="Ex.: Troca de fechadura da porta de entrada">
+                        </div>
+
+                        <label class="check-item">
+                            <input type="checkbox" name="deductible" value="1" @checked(old('deductible'))>
+                            <span>Dedutível na estimativa do carnê-leão (ex.: condomínio ou IPTU pago pelo locador)</span>
+                        </label>
+
+                        <div class="modal-foot" style="margin-top:4px;">
+                            <button type="button" class="btn btn-sec" @click="closeModal()">Cancelar</button>
+                            <button type="submit" class="btn">Salvar despesa</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    @endif
     </div>
 @endsection

@@ -9,9 +9,6 @@
         $receivedCents = $summary['received_cents'];
         $lateCents = $summary['late_cents'];
         $openCents = $summary['open_cents'];
-        $pctReceived = $totalCents > 0 ? round(($receivedCents / $totalCents) * 100, 1) : 0;
-        $pctLate = $totalCents > 0 ? round(($lateCents / $totalCents) * 100, 1) : 0;
-        $pctOpen = $totalCents > 0 ? round(($openCents / $totalCents) * 100, 1) : 0;
         $pctFlow = $totalCents > 0 ? (int) round(($receivedCents / $totalCents) * 100) : 0;
         $daysInMonth = $month->daysInMonth;
         $isCurrentMonth = $month->format('Y-m') === $today->format('Y-m');
@@ -20,6 +17,22 @@
             ? round((($todayDay - 1) / ($daysInMonth - 1)) * 100, 2)
             : ($month->lt($today->startOfMonth()) ? 100 : 0);
         $shortMonthAbbr = mb_strtolower($month->locale('pt_BR')->translatedFormat('M'));
+
+        $monthFullNames = [
+            1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril',
+            5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto',
+            9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro',
+        ];
+        $monthOptions = collect($monthRail)->values()->map(function (array $mItem, int $idx) use ($monthFullNames, $month): array {
+            return [
+                'ym' => $mItem['ym'],
+                'short' => $mItem['short'],
+                'label' => ($monthFullNames[$idx + 1] ?? $mItem['short']).'/'.$month->year,
+                'meta' => $mItem['received_count'].'/'.$mItem['total_count'].' pagos',
+                'active' => (bool) $mItem['active'],
+                'url' => route('dashboard', ['mes' => $mItem['ym']]),
+            ];
+        })->all();
     @endphp
 
     <div class="page-head">
@@ -29,20 +42,59 @@
             <p class="page-lead">O dinheiro entrando ao longo do mês: cada nó da linha é um vencimento.</p>
         </div>
         <div class="head-actions">
-            <a href="{{ route('receipts.index') }}" class="btn btn-sec">Ver recibos</a>
-            <a href="{{ route('properties.create') }}" class="btn">+ Novo imóvel</a>
+            <a href="{{ route('properties.create') }}" class="btn">Cadastrar imóvel</a>
         </div>
     </div>
 
-    <div class="stack" x-data="{ filter: 'todos' }">
-        {{-- Navegador de mês + trilho de 12 meses --}}
-        <div class="card card-pad" style="padding:16px 18px;">
-            <div class="row-between">
-                <div class="mes-nav">
-                    <a href="{{ route('dashboard', ['mes' => $previousMonth->format('Y-m')]) }}" class="mes-arrow" aria-label="Mês anterior">←</a>
-                    <span class="mes-titulo" aria-live="polite">{{ $monthTitle }}</span>
-                    <a href="{{ route('dashboard', ['mes' => $nextMonth->format('Y-m')]) }}" class="mes-arrow" aria-label="Próximo mês">→</a>
+    <div class="stack" x-data="{ filter: 'todos', query: '' }">
+        {{-- Barra compacta: combobox de meses + busca + chips --}}
+        <div class="toolbar-bar">
+            <div class="mes-nav">
+                <a href="{{ route('dashboard', ['mes' => $previousMonth->format('Y-m')]) }}" class="mes-arrow" aria-label="Mês anterior">←</a>
+                <div class="combo"
+                     x-data="monthCombobox(@js($monthOptions))"
+                     @click.outside="close()"
+                     @keydown.escape.window="if (open) close()">
+                    <button type="button"
+                            class="combo-trigger"
+                            aria-haspopup="listbox"
+                            :aria-expanded="String(open)"
+                            aria-label="Selecionar mês: {{ $monthTitle }}"
+                            @click="toggle()">
+                        <span class="mes-titulo" aria-live="polite">{{ $monthTitle }}</span>
+                        <span class="combo-chev" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="Meses de {{ $month->year }}">
+                        <input type="search"
+                               class="combo-search"
+                               x-ref="search"
+                               x-model="query"
+                               placeholder="Filtrar mês…"
+                               aria-label="Filtrar mês">
+                        <div class="combo-list">
+                            <template x-for="m in filtered" :key="m.ym">
+                                <a :href="m.url"
+                                   role="option"
+                                   class="combo-option"
+                                   :class="{ 'is-active': m.active }"
+                                   :aria-selected="String(m.active)">
+                                    <span x-text="m.label"></span>
+                                    <span class="combo-meta tnum" x-text="m.meta"></span>
+                                </a>
+                            </template>
+                            <div class="combo-empty" x-show="filtered.length === 0">Nenhum mês encontrado.</div>
+                        </div>
+                    </div>
                 </div>
+                <a href="{{ route('dashboard', ['mes' => $nextMonth->format('Y-m')]) }}" class="mes-arrow" aria-label="Próximo mês">→</a>
+            </div>
+
+            <div class="toolbar-group">
+                <input type="search"
+                       class="input toolbar-search"
+                       x-model="query"
+                       placeholder="Buscar imóvel ou inquilino…"
+                       aria-label="Buscar competências">
                 <div class="chips" role="group" aria-label="Filtrar competências">
                     <button type="button" class="chip" :class="{ 'ativo': filter === 'todos' }" :aria-pressed="String(filter === 'todos')" @click="filter = 'todos'">Todos</button>
                     <button type="button" class="chip" :class="{ 'ativo': filter === 'aberto' }" :aria-pressed="String(filter === 'aberto')" @click="filter = 'aberto'">A receber</button>
@@ -50,21 +102,10 @@
                     <button type="button" class="chip" :class="{ 'ativo': filter === 'recebidos' }" :aria-pressed="String(filter === 'recebidos')" @click="filter = 'recebidos'">Recebidos</button>
                 </div>
             </div>
-
-            <nav class="mes-trilho mt-3" aria-label="Trilho dos 12 meses de {{ $month->year }}">
-                @foreach ($monthRail as $mItem)
-                    <a href="{{ route('dashboard', ['mes' => $mItem['ym']]) }}"
-                       class="{{ $mItem['active'] ? 'ativo' : '' }}"
-                       @if($mItem['active']) aria-current="page" @endif>
-                        <span class="mm">{{ $mItem['short'] }}</span>
-                        <span class="mv tnum">{{ $mItem['received_count'] }}/{{ $mItem['total_count'] }} pagos</span>
-                    </a>
-                @endforeach
-            </nav>
         </div>
 
-        {{-- Rio segmentado + linha do tempo horizontal --}}
-        <section class="card flow" aria-label="Fluxo do mês">
+        {{-- Linha do tempo única do mês (assinatura do domínio) --}}
+        <section class="card flow" aria-label="Linha do tempo do mês">
             <div class="flow-top">
                 <div>
                     <div class="flow-label">Já entrou em {{ $monthShortLower }}</div>
@@ -77,18 +118,6 @@
                     <div class="flow-big tnum" style="font-size:18px;margin-top:8px;">R$ {{ number_format($totalCents / 100, 2, ',', '.') }}</div>
                     <div class="muted" style="font-size:13px;margin-top:2px;">{{ $summary['received_count'] }} de {{ $summary['total_count'] }} imóveis · {{ $pctFlow }}% do fluxo</div>
                 </div>
-            </div>
-
-            <div class="rio" role="img" aria-label="Recebido R$ {{ number_format($receivedCents / 100, 2, ',', '.') }} de R$ {{ number_format($totalCents / 100, 2, ',', '.') }} previstos">
-                <div class="rio-seg recebido" style="width:{{ $pctReceived }}%;"></div>
-                <div class="rio-seg atrasado" style="width:{{ $pctLate }}%;"></div>
-                <div class="rio-seg aberto" style="width:{{ $pctOpen }}%;"></div>
-            </div>
-
-            <div class="rio-legenda">
-                <span><i class="leg-swatch recebido"></i>Recebido · <b class="tnum">R$ {{ number_format($receivedCents / 100, 2, ',', '.') }}</b></span>
-                <span><i class="leg-swatch atrasado"></i>Atrasado · <b class="tnum">R$ {{ number_format($lateCents / 100, 2, ',', '.') }}</b></span>
-                <span><i class="leg-swatch aberto"></i>A vencer · <b class="tnum">R$ {{ number_format($openCents / 100, 2, ',', '.') }}</b></span>
             </div>
 
             <div class="timeline">
@@ -114,6 +143,30 @@
                     <span>dia {{ $daysInMonth }}</span>
                 </div>
             </div>
+
+            <div class="timeline-stats" role="group" aria-label="Resumo clicável do mês">
+                <button type="button"
+                        class="tl-stat"
+                        :class="{ 'is-active': filter === 'recebidos' }"
+                        @click="filter = filter === 'recebidos' ? 'todos' : 'recebidos'">
+                    <i class="leg-swatch recebido" aria-hidden="true"></i>
+                    Recebido · <b class="tnum">R$ {{ number_format($receivedCents / 100, 2, ',', '.') }}</b>
+                </button>
+                <button type="button"
+                        class="tl-stat {{ $lateCents > 0 ? 'is-late' : '' }}"
+                        :class="{ 'is-active': filter === 'atrasados' }"
+                        @click="filter = filter === 'atrasados' ? 'todos' : 'atrasados'">
+                    <i class="leg-swatch atrasado" aria-hidden="true"></i>
+                    Atrasado · <b class="tnum">R$ {{ number_format($lateCents / 100, 2, ',', '.') }}</b>
+                </button>
+                <button type="button"
+                        class="tl-stat"
+                        :class="{ 'is-active': filter === 'aberto' }"
+                        @click="filter = filter === 'aberto' ? 'todos' : 'aberto'">
+                    <i class="leg-swatch aberto" aria-hidden="true"></i>
+                    A vencer · <b class="tnum">R$ {{ number_format($openCents / 100, 2, ',', '.') }}</b>
+                </button>
+            </div>
         </section>
 
         {{-- Lembrete de aniversário de contrato --}}
@@ -133,7 +186,7 @@
 
         {{-- Quem paga quando --}}
         <section class="card" aria-label="Competências do mês">
-            <div class="card-head" style="padding:18px 22px 0;">
+            <div class="card-head" style="padding:16px 20px 0;">
                 <h2>
                     Quem paga quando
                     <span class="info">
@@ -141,12 +194,13 @@
                         <span class="popover" hidden>Aceita recebimento integral, parcial (com saldo restante) e parcelamento de atrasados em até 12x, com recibo numerado por pagamento.</span>
                     </span>
                 </h2>
-                <span class="muted" style="font-size:12px;letter-spacing:0.06em;font-weight:700;">INTEGRAL · PARCIAL · PARCELADO</span>
+                <span class="muted" style="font-size:11.5px;letter-spacing:0.05em;font-weight:600;">INTEGRAL · PARCIAL · PARCELADO</span>
             </div>
 
             @if (count($items) === 0)
-                <div class="card-pad muted">
-                    Nenhuma competência neste mês. Cadastre um contrato em <a href="{{ route('properties.index') }}">Imóveis</a> para começar o fluxo.
+                <div class="empty-state">
+                    <p>Nenhuma competência neste mês. Cadastre um imóvel e contrato para iniciar a linha do tempo.</p>
+                    <a href="{{ route('properties.create') }}" class="btn">Cadastrar imóvel</a>
                 </div>
             @else
                 <div class="fluxo-lista">
@@ -166,9 +220,14 @@
                             $paidCount = $item['paid_payments']->count();
                             $isSingleIntegralPaid = $isPaid && $paidCount <= 1;
                             $installments = $item['installments'];
+                            $rowSearchBlob = mb_strtolower(implode(' ', array_filter([
+                                $property->nickname,
+                                $contract->tenant_name,
+                                $property->address,
+                            ])));
                         @endphp
                         <div id="comp-{{ $comp->id }}"
-                             x-show="filter === 'todos' || (filter === 'recebidos' && {{ $isPaid ? 'true' : 'false' }}) || (filter === 'aberto' && {{ ! $isPaid ? 'true' : 'false' }}) || (filter === 'atrasados' && {{ $isLate ? 'true' : 'false' }})">
+                             x-show="(filter === 'todos' || (filter === 'recebidos' && {{ $isPaid ? 'true' : 'false' }}) || (filter === 'aberto' && {{ ! $isPaid ? 'true' : 'false' }}) || (filter === 'atrasados' && {{ $isLate ? 'true' : 'false' }})) && (!query.trim() || @js($rowSearchBlob).includes(query.trim().toLowerCase()))">
                             <div class="fluxo-row">
                                 <div class="fluxo-dia {{ $visual['day_class'] }}" aria-hidden="true">
                                     <b>{{ $dayFormatted }}</b>
@@ -204,33 +263,6 @@
                                                 <button type="submit" class="btn btn-sec btn-sm">Emitir recibo</button>
                                             </form>
                                         @endif
-
-                                        @if ($isSingleIntegralPaid)
-                                            <button type="button" class="btn btn-ghost btn-sm"
-                                                    @click="$dispatch('zelo-confirm', {
-                                                        title: 'Desfazer recebimento?',
-                                                        message: @js('O recebimento de '.$property->nickname.' (R$ '.number_format($comp->amount_cents / 100, 2, ',', '.').') volta para "a receber"'.($comp->receipt ? ' e o recibo '.$comp->receipt->number.' é cancelado.' : '.')),
-                                                        confirmLabel: 'Sim, desfazer',
-                                                        cancelLabel: 'Manter recebido',
-                                                        danger: true,
-                                                        action: @js(route('competencies.undo-receive', $comp)),
-                                                        method: 'POST',
-                                                        fields: { cancel_receipt: '1' },
-                                                        trigger: $el
-                                                    })">
-                                                Desfazer
-                                            </button>
-                                        @else
-                                            <button type="button" class="btn btn-ghost btn-sm"
-                                                    @click="$dispatch('zelo-payments', {
-                                                        label: @js($property->nickname.' · '.$monthShortLower),
-                                                        subtitle: @js($paidCount.' pagamentos registrados · total R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
-                                                        payments: @js($item['payments_payload']),
-                                                        trigger: $el
-                                                    })">
-                                                Pagamentos ({{ $paidCount }})
-                                            </button>
-                                        @endif
                                     @else
                                         <button type="button" class="btn btn-sm"
                                                 @click="$dispatch('zelo-receive', {
@@ -248,44 +280,89 @@
                                                 })">
                                             {{ $isPartial ? 'Receber' : 'Marcar recebido' }}
                                         </button>
-
-                                        @if ($item['can_installment'])
-                                            <button type="button" class="btn btn-sec btn-sm"
-                                                    @click="$dispatch('zelo-installment', {
-                                                        action: @js(route('competencies.installments.store', $comp)),
-                                                        label: @js('Parcelar · '.$property->nickname),
-                                                        subtitle: @js('Saldo em aberto: R$ '.number_format($remainingCents / 100, 2, ',', '.')),
-                                                        remainingCents: {{ $remainingCents }},
-                                                        firstDueOn: @js($item['default_first_due_on']),
-                                                        trigger: $el
-                                                    })">
-                                                Parcelar
-                                            </button>
-                                        @endif
-
-                                        @if ($paidCount > 0)
-                                            <button type="button" class="btn btn-ghost btn-sm"
-                                                    @click="$dispatch('zelo-payments', {
-                                                        label: @js($property->nickname.' · '.$monthShortLower),
-                                                        subtitle: @js('Recebido R$ '.number_format($receivedItemCents / 100, 2, ',', '.').' · falta R$ '.number_format($remainingCents / 100, 2, ',', '.')),
-                                                        payments: @js($item['payments_payload']),
-                                                        trigger: $el
-                                                    })">
-                                                Pagamentos ({{ $paidCount }})
-                                            </button>
-                                        @elseif (! $item['has_installments'])
-                                            <button type="button" class="btn btn-sec btn-sm"
-                                                    @click="$dispatch('zelo-adjust', {
-                                                        action: @js(route('competencies.update-amount', $comp)),
-                                                        label: @js('Ajustar valor · '.$property->nickname),
-                                                        amountBrl: @js('R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
-                                                        adjustNote: @js($comp->adjust_note ?? ''),
-                                                        trigger: $el
-                                                    })">
-                                                Ajustar
-                                            </button>
-                                        @endif
                                     @endif
+
+                                    <div class="row-menu"
+                                         x-data="rowMenu()"
+                                         @click.outside="close()"
+                                         @keydown.escape.window="if (open) close()">
+                                        <button type="button"
+                                                class="row-menu-btn"
+                                                aria-haspopup="menu"
+                                                :aria-expanded="String(open)"
+                                                aria-label="Mais ações para {{ $property->nickname }}"
+                                                @click="toggle()">···</button>
+
+                                        <div class="row-menu-pop" x-show="open" x-cloak role="menu">
+                                            @if (! $isPaid && $item['can_installment'])
+                                                <button type="button"
+                                                        class="row-menu-item"
+                                                        role="menuitem"
+                                                        @click="close(); $dispatch('zelo-installment', {
+                                                            action: @js(route('competencies.installments.store', $comp)),
+                                                            label: @js('Parcelar · '.$property->nickname),
+                                                            subtitle: @js('Saldo em aberto: R$ '.number_format($remainingCents / 100, 2, ',', '.')),
+                                                            remainingCents: {{ $remainingCents }},
+                                                            firstDueOn: @js($item['default_first_due_on']),
+                                                            trigger: $el
+                                                        })">
+                                                    Parcelar
+                                                </button>
+                                            @endif
+
+                                            @if ($paidCount > 0 && (! $isPaid || ! $isSingleIntegralPaid))
+                                                <button type="button"
+                                                        class="row-menu-item"
+                                                        role="menuitem"
+                                                        @click="close(); $dispatch('zelo-payments', {
+                                                            label: @js($property->nickname.' · '.$monthShortLower),
+                                                            subtitle: @js($isPaid ? $paidCount.' pagamentos registrados · total R$ '.number_format($comp->amount_cents / 100, 2, ',', '.') : 'Recebido R$ '.number_format($receivedItemCents / 100, 2, ',', '.').' · falta R$ '.number_format($remainingCents / 100, 2, ',', '.')),
+                                                            payments: @js($item['payments_payload']),
+                                                            trigger: $el
+                                                        })">
+                                                    Pagamentos ({{ $paidCount }})
+                                                </button>
+                                            @endif
+
+                                            @if (! $isPaid && $paidCount === 0 && ! $item['has_installments'])
+                                                <button type="button"
+                                                        class="row-menu-item"
+                                                        role="menuitem"
+                                                        @click="close(); $dispatch('zelo-adjust', {
+                                                            action: @js(route('competencies.update-amount', $comp)),
+                                                            label: @js('Ajustar valor · '.$property->nickname),
+                                                            amountBrl: @js('R$ '.number_format($comp->amount_cents / 100, 2, ',', '.')),
+                                                            adjustNote: @js($comp->adjust_note ?? ''),
+                                                            trigger: $el
+                                                        })">
+                                                    Ajustar valor
+                                                </button>
+                                            @endif
+
+                                            <a class="row-menu-item" role="menuitem" href="{{ route('contracts.show', $contract) }}">Ver contrato</a>
+                                            <a class="row-menu-item" role="menuitem" href="{{ route('portal.show', $contract) }}">Portal do inquilino</a>
+
+                                            @if ($isPaid && $isSingleIntegralPaid)
+                                                <hr class="row-menu-sep">
+                                                <button type="button"
+                                                        class="row-menu-item is-danger"
+                                                        role="menuitem"
+                                                        @click="close(); $dispatch('zelo-confirm', {
+                                                            title: 'Desfazer recebimento?',
+                                                            message: @js('O recebimento de '.$property->nickname.' (R$ '.number_format($comp->amount_cents / 100, 2, ',', '.').') volta para "a receber"'.($comp->receipt ? ' e o recibo '.$comp->receipt->number.' é cancelado.' : '.')),
+                                                            confirmLabel: 'Sim, desfazer',
+                                                            cancelLabel: 'Manter recebido',
+                                                            danger: true,
+                                                            action: @js(route('competencies.undo-receive', $comp)),
+                                                            method: 'POST',
+                                                            fields: { cancel_receipt: '1' },
+                                                            trigger: $el
+                                                        })">
+                                                    Desfazer recebimento
+                                                </button>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 

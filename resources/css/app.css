@@ -172,7 +172,7 @@ img, svg { display: block; }
   color: var(--accent-ink); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
 }
 .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--accent); border-radius: 2px; flex: none; }
-.page-head h1 { font-size: 18px; font-weight: 600; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
 .page-lead { color: var(--muted); margin-top: 6px; max-width: 580px; }
 .head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -535,7 +535,7 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
 .modal-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
 @media (max-width: 640px) {
   .modal-backdrop.is-sheet { align-items: flex-end; padding: 0; }
-  .modal-backdrop.is-sheet .modal-box { max-width: none; border-radius: 6px 22px 0 0; max-height: 92vh; }
+  .modal-backdrop.is-sheet .modal-box { max-width: none; border-radius: 6px 6px 0 0; max-height: 92vh; }
 }
 
 /* ---------- Toast ---------- */
@@ -556,11 +556,11 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
   display: flex; gap: 16px; align-items: flex-start;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px;
 }
-.pix-qr { flex: none; width: 92px; height: 92px; background: #fff; border-radius: 8px; padding: 4px; border: 1px solid var(--line); }
+.pix-qr { flex: none; width: 92px; height: 92px; background: #fff; border-radius: 6px; padding: 4px; border: 1px solid var(--line); }
 .pix-qr svg { width: 100%; height: 100%; }
 .pix-code {
   font-size: 11px; line-height: 1.5; word-break: break-all; color: var(--muted);
-  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 6px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 6px;
   max-height: 64px; overflow: auto;
 }
 @media (max-width: 420px) {
@@ -805,7 +805,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; min-widt
 .kpi .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
 /* ---------- Imóveis ---------- */
-.imovel-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.imovel-card { padding: 0; overflow: visible; display: flex; flex-direction: column; }
 .imovel-top { padding: 20px 20px 0; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .imovel-top h3 { font-size: 19px; }
 .imovel-top .im-tipo { font-size: 13px; color: var(--muted); margin-top: 2px; }
@@ -872,7 +872,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; min-widt
 .parcelas-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
 .parcelas-head strong { color: var(--ink); font-family: var(--font-display); }
 .parcelas-lista { display: grid; gap: 8px; }
-.parcela-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+.parcela-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
 .parcela-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .parcela-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pagamentos-lista { display: grid; gap: 10px; max-height: 55vh; overflow-y: auto; }
@@ -1059,3 +1059,136 @@ td a:not(.btn), p a:not(.btn), li a:not(.btn) { text-decoration: underline; text
 [data-theme="dark"] .fluxo-dia.recebido span { color: var(--muted); }
 [data-theme="dark"] .chip.ativo { color: var(--ink); }
 [data-theme="dark"] .popover { color: var(--ink); }
+
+/* ---------- Clean UX: combobox, menu ..., timeline única, toast acionável ---------- */
+.page-head h1 { font-size: 17px; font-weight: 600; }
+
+/* Barra compacta de controle (mês + busca + chips) */
+.toolbar-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar-search { width: 240px; min-height: 32px; padding: 5px 10px; font-size: 13px; }
+@media (max-width: 640px) {
+  .toolbar-bar { flex-direction: column; align-items: stretch; }
+  .toolbar-group { width: 100%; }
+  .toolbar-search { width: 100%; }
+}
+
+/* Combobox próprio (sem select nativo) */
+.combo { position: relative; display: inline-flex; }
+.combo--full { width: 100%; }
+.combo-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 34px; padding: 0 11px; border-radius: 6px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.combo--full .combo-trigger { width: 100%; min-height: 36px; font-weight: 500; }
+.combo-trigger:hover, .combo-trigger[aria-expanded="true"] { border-color: var(--ink); }
+.combo-trigger .combo-chev { color: var(--muted); font-size: 11px; flex: none; }
+.combo-panel {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 85;
+  min-width: 240px; max-width: min(300px, calc(100vw - 32px));
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px;
+  padding: 6px; box-shadow: 0 4px 16px rgba(26, 29, 33, 0.10);
+}
+.combo--right .combo-panel { left: auto; right: 0; }
+.combo--full .combo-panel { width: 100%; max-width: none; }
+.combo-search {
+  width: 100%; min-height: 32px; padding: 5px 9px; margin-bottom: 4px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font-size: 13px;
+}
+.combo-search:focus { outline: none; border-color: var(--accent); }
+.combo-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.combo-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 7px 9px; border-radius: 4px; text-align: left;
+  color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none;
+}
+.combo-option:hover, .combo-option:focus-visible { background: var(--surface-2); text-decoration: none; }
+.combo-option.is-active {
+  background: var(--surface-3); font-weight: 600; color: var(--ink);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.combo-meta { font-size: 11.5px; color: var(--muted); font-weight: 400; white-space: nowrap; }
+.combo-empty { padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
+
+/* Navegador de mês compacto com combobox */
+.mes-nav { display: inline-flex; align-items: center; gap: 6px; }
+.mes-nav .combo-trigger { min-width: 164px; }
+@media (max-width: 640px) {
+  .mes-nav { width: 100%; justify-content: space-between; }
+  .mes-nav .combo { flex: 1; }
+  .mes-nav .combo-trigger { width: 100%; min-width: 0; }
+  .mes-nav .combo-panel { width: 100%; min-width: 220px; }
+}
+
+/* Linha do tempo única do mês (assinatura do domínio) */
+.timeline-stats {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.tl-stat {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 500;
+}
+.tl-stat b { color: var(--ink); font-weight: 600; }
+.tl-stat:hover { border-color: var(--line-strong); color: var(--ink); }
+.tl-stat.is-active { background: var(--surface-3); border-color: var(--line-strong); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+.tl-stat.is-late { border-color: var(--danger); }
+.tl-stat.is-late b { color: var(--danger); }
+
+/* Menu ... (ações secundárias da linha e da tela) */
+.row-menu { position: relative; display: inline-flex; }
+.row-menu-btn {
+  width: 32px; height: 32px; border-radius: 6px; flex: none;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 16px; line-height: 1; letter-spacing: 1px;
+}
+.row-menu-btn:hover, .row-menu-btn[aria-expanded="true"] { border-color: var(--ink); background: var(--surface-2); }
+@media (max-width: 860px) {
+  .row-menu-btn { width: 38px; height: 38px; }
+}
+.row-menu-pop {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 80;
+  min-width: 190px; background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: 6px; padding: 4px; box-shadow: 0 4px 16px rgba(26, 29, 33, 0.10);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.row-menu-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; padding: 7px 10px; border-radius: 4px; text-align: left;
+  font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; white-space: nowrap;
+}
+.row-menu-item:hover, .row-menu-item:focus-visible { background: var(--surface-2); text-decoration: none; }
+.row-menu-item.is-danger { color: var(--danger); }
+.row-menu-item.is-danger:hover { background: var(--danger-soft); }
+.row-menu-sep { height: 1px; background: var(--line); margin: 3px 4px; border: 0; }
+
+/* Toast acionável de status (substitui banner fixo) */
+.flash-toast {
+  position: fixed; right: 20px; bottom: 20px; z-index: 190;
+  display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100vw - 32px));
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line-strong); border-left: 3px solid var(--accent);
+  border-radius: 6px; padding: 11px 14px; font-size: 13px; font-weight: 500;
+  box-shadow: 0 4px 16px rgba(26, 29, 33, 0.12);
+}
+.flash-toast-close {
+  width: 26px; height: 26px; border-radius: 4px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 16px; line-height: 1;
+}
+.flash-toast-close:hover { background: var(--surface-2); color: var(--ink); }
+@media (max-width: 860px) {
+  .flash-toast { left: 16px; right: 16px; bottom: calc(var(--tabbar-h) + 12px); max-width: none; }
+}
+
+/* Estado vazio com CTA */
+.empty-state {
+  padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.empty-state p { color: var(--muted); font-size: 13px; max-width: 380px; }

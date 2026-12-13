@@ -14,32 +14,65 @@
             <p class="page-lead">Cada recebimento vira um recibo numerado. Se um for cancelado, ele continua listado — a sequência não pula.</p>
         </div>
         <div class="head-actions">
-            <a href="{{ route('export.csv') }}" class="btn btn-sec">Exportar CSV</a>
+            <a href="{{ route('export.csv') }}" class="btn">Exportar CSV</a>
         </div>
     </div>
 
-    <form method="GET" action="{{ route('receipts.index') }}" class="row mb-4">
-        <input type="search" name="q" value="{{ $search }}" class="input" style="max-width:340px;" placeholder="Buscar por número, imóvel ou inquilino…" aria-label="Buscar recibos">
-        <input type="hidden" name="status" value="{{ $statusFilter }}">
+    @php
+        $orderOptions = [
+            ['value' => 'recentes', 'label' => 'Mais recentes'],
+            ['value' => 'antigos', 'label' => 'Mais antigos'],
+        ];
+    @endphp
 
-        <div class="chips" role="group" aria-label="Filtrar recibos">
-            <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'todos', 'ordem' => $order]) }}"
-               class="chip {{ $statusFilter === 'todos' ? 'ativo' : '' }}"
-               @if($statusFilter === 'todos') aria-current="true" @endif>Todos</a>
-            <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'ativos', 'ordem' => $order]) }}"
-               class="chip {{ $statusFilter === 'ativos' ? 'ativo' : '' }}"
-               @if($statusFilter === 'ativos') aria-current="true" @endif>Ativos</a>
-            <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'cancelados', 'ordem' => $order]) }}"
-               class="chip {{ $statusFilter === 'cancelados' ? 'ativo' : '' }}"
-               @if($statusFilter === 'cancelados') aria-current="true" @endif>Cancelados</a>
+    <form method="GET" action="{{ route('receipts.index') }}" class="toolbar-bar mb-4">
+        <div class="toolbar-group">
+            <input type="search" name="q" value="{{ $search }}" class="input toolbar-search" placeholder="Buscar por número, imóvel ou inquilino…" aria-label="Buscar recibos">
+            <input type="hidden" name="status" value="{{ $statusFilter }}">
+
+            <div class="chips" role="group" aria-label="Filtrar recibos">
+                <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'todos', 'ordem' => $order]) }}"
+                   class="chip {{ $statusFilter === 'todos' ? 'ativo' : '' }}"
+                   @if($statusFilter === 'todos') aria-current="true" @endif>Todos</a>
+                <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'ativos', 'ordem' => $order]) }}"
+                   class="chip {{ $statusFilter === 'ativos' ? 'ativo' : '' }}"
+                   @if($statusFilter === 'ativos') aria-current="true" @endif>Ativos</a>
+                <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'cancelados', 'ordem' => $order]) }}"
+                   class="chip {{ $statusFilter === 'cancelados' ? 'ativo' : '' }}"
+                   @if($statusFilter === 'cancelados') aria-current="true" @endif>Cancelados</a>
+            </div>
         </div>
 
-        <select name="ordem" class="input" style="max-width:190px;" aria-label="Ordenar recibos">
-            <option value="recentes" @selected($order === 'recentes')>Mais recentes</option>
-            <option value="antigos" @selected($order === 'antigos')>Mais antigos</option>
-        </select>
-
-        <button type="submit" class="btn btn-sec btn-sm">Filtrar</button>
+        <div class="toolbar-group">
+            <div class="combo combo--right"
+                 x-data="selectCombobox(@js($orderOptions), @js($order), true)"
+                 @click.outside="close()"
+                 @keydown.escape.window="if (open) close()">
+                <input type="hidden" name="ordem" :value="value">
+                <button type="button"
+                        class="combo-trigger"
+                        aria-haspopup="listbox"
+                        :aria-expanded="String(open)"
+                        :aria-label="`Ordenar recibos: ${currentLabel}`"
+                        @click="toggle()">
+                    <span x-text="currentLabel"></span>
+                    <span class="combo-chev" aria-hidden="true">▾</span>
+                </button>
+                <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="Ordem dos recibos">
+                    <div class="combo-list">
+                        <template x-for="opt in options" :key="opt.value">
+                            <button type="button"
+                                    role="option"
+                                    class="combo-option"
+                                    :class="{ 'is-active': opt.value === value }"
+                                    :aria-selected="String(opt.value === value)"
+                                    @click="choose(opt.value)"
+                                    x-text="opt.label"></button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
     </form>
 
     <p class="muted mb-3" style="font-size:13.5px;">
@@ -48,7 +81,14 @@
 
     <section class="card" aria-label="Lista de recibos">
         @if ($receipts->isEmpty())
-            <div class="card-pad muted">Nenhum recibo encontrado para esse filtro.</div>
+            <div class="empty-state">
+                <p>Nenhum recibo encontrado para este filtro.</p>
+                @if ($search !== '' || $statusFilter !== 'todos')
+                    <a href="{{ route('receipts.index') }}" class="btn">Limpar filtros</a>
+                @else
+                    <a href="{{ route('dashboard') }}" class="btn">Ir ao painel</a>
+                @endif
+            </div>
         @else
             <div class="tabela-wrap">
                 <table class="tabela">
@@ -69,7 +109,7 @@
                                 $refShort = mb_strtolower(\Carbon\CarbonImmutable::parse($receipt->reference_month)->locale('pt_BR')->translatedFormat('M/Y'));
                             @endphp
                             <tr>
-                                <td style="font-family:var(--font-display);font-weight:700;white-space:nowrap;">
+                                <td style="font-family:var(--font-display);font-weight:600;white-space:nowrap;">
                                     {{ $receipt->number }}
                                     <div class="pill-sub">{{ $receipt->paymentKindLabel() }}</div>
                                 </td>

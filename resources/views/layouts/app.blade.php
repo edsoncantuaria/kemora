@@ -85,11 +85,14 @@
 
     <main id="conteudo" class="page wrap" tabindex="-1">
         @if (session('status'))
-            <div class="alert alert-status" role="status" aria-live="polite">{{ session('status') }}</div>
+            <div class="flash-toast" role="status" aria-live="polite" x-data="{ open: true }" x-show="open">
+                <span>{{ session('status') }}</span>
+                <button type="button" class="flash-toast-close" @click="open = false" aria-label="Fechar aviso">×</button>
+            </div>
         @endif
         @if ($errors->any() && !isset($hideGlobalErrors))
             <div class="alert alert-error" role="alert" aria-live="assertive">
-                <p style="font-weight:700;">Revise os campos abaixo.</p>
+                <p style="font-weight:600;">Revise os campos abaixo.</p>
                 <ul>
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -221,7 +224,7 @@
                         </label>
                         <template x-if="pixPayload">
                             <div>
-                                <div class="muted" style="font-size:11px;letter-spacing:0.06em;font-weight:700;margin-bottom:6px;">COBRANÇA MANUAL VIA PIX (SE O INQUILINO AINDA FOR PAGAR)</div>
+                                <div class="muted" style="font-size:11px;letter-spacing:0.06em;font-weight:600;margin-bottom:6px;">COBRANÇA MANUAL VIA PIX (SE O INQUILINO AINDA FOR PAGAR)</div>
                                 <div class="pix-box">
                                     <div class="pix-qr" x-html="pixQrSvg"></div>
                                     <div style="min-width:0;flex:1;">
@@ -274,7 +277,7 @@
                             </div>
                         </div>
                         <div>
-                            <div class="muted" style="font-size:11.5px;letter-spacing:0.06em;font-weight:700;margin-bottom:6px;">PREVISÃO DAS PARCELAS (RESTO NA ÚLTIMA)</div>
+                            <div class="muted" style="font-size:11.5px;letter-spacing:0.06em;font-weight:600;margin-bottom:6px;">PREVISÃO DAS PARCELAS (RESTO NA ÚLTIMA)</div>
                             <div class="parcelas-preview">
                                 <template x-for="row in previewRows" :key="row.no">
                                     <div class="parcelas-preview-row">
