@@ -223,7 +223,7 @@ test('fluxo completo de recuperação de senha lendo o link do log', async ({ pa
   await page.goto('/esqueci-senha');
   await page.getByLabel('E-mail').fill(email);
   await page.getByRole('button', { name: 'Enviar link' }).click();
-  await expect(page.getByRole('status').first()).toContainText('Enviamos o link de redefinição');
+  await expect(page.getByRole('status').first()).toContainText('Link de redefinição de senha enviado');
 
   const log = fs.readFileSync(logPath, 'utf-8');
   const match = log.match(/http:\/\/127\.0\.0\.1:18030\/redefinir-senha\/[^\s"'>]+/);
