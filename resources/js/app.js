@@ -190,12 +190,14 @@ function initPopovers() {
     });
 }
 
-// Landing: quadro ao vivo interativo
-Alpine.data('heroLiveBoard', (initialItems, initialNextInt, monthLabel, todayFormatted) => ({
-    items: initialItems.map((i) => ({ ...i })),
+// Landing: o carnê do mês na correnteza (nós-carimbo no rio + folha do recibo)
+Alpine.data('heroLiveBoard', (initialItems, initialNextInt, monthLabel, todayFormatted, daysInMonth, todayDay) => ({
+    items: initialItems.map((i) => ({ ...i, aceso: false })),
     nextNum: initialNextInt,
     monthLabel,
     todayFormatted,
+    daysInMonth: Number(daysInMonth) || 31,
+    hojePct: Math.round(((Number(todayDay) || 1) / (Number(daysInMonth) || 31)) * 1000) / 10,
     selectedId: (initialItems.find((i) => i.received_at) || initialItems[0] || {}).id || '',
     animating: false,
     get selected() {
@@ -212,6 +214,35 @@ Alpine.data('heroLiveBoard', (initialItems, initialNextInt, monthLabel, todayFor
     },
     get nextReceiptLabel() {
         return 'ZL-' + String(this.nextNum).padStart(6, '0');
+    },
+    noClass(item) {
+        return 'estado-' + this.estadoKey(item)
+            + (this.selectedId === item.id ? ' selecionado' : '')
+            + (item.aceso ? ' aceso' : '')
+            + (this.items.length > 5 ? ' densos' : '');
+    },
+    estadoKey(item) {
+        const map = {
+            recebido: 'recebido',
+            'atraso-pago': 'recebido',
+            parcial: 'parcial',
+            atrasado: 'atrasado',
+            aguardando: 'aberto',
+            aberto: 'aberto',
+        };
+        return map[item.status_key] || 'aberto';
+    },
+    // Nós distribuídos em ordem de dia ao longo do rio (dia 1 → dia 31 na escala)
+    rioLeftPct(index) {
+        const n = this.items.length;
+        if (n <= 1) return 50;
+        return 9 + index * (82 / (n - 1));
+    },
+    // Mesma curva do SVG da faixa-rio (base 85, amplitude 22, fase -0.6, viewBox 1200x170)
+    rioYpct(item) {
+        const x = (this.rioLeftPct(this.items.indexOf(item)) / 100) * 1200;
+        const y = 85 + 22 * Math.sin((2 * Math.PI * x) / 1200 - 0.6);
+        return (y / 170) * 100;
     },
     formatBRL(cents) {
         return formatBRL(cents);
@@ -233,6 +264,10 @@ Alpine.data('heroLiveBoard', (initialItems, initialNextInt, monthLabel, todayFor
         item.receipt_words = amountInWordsBR(item.amount_cents);
         this.nextNum += 1;
         this.animating = false;
+        this.items.forEach((i) => {
+            i.aceso = false;
+        });
+        item.aceso = true;
         this.$nextTick(() => {
             this.animating = true;
         });

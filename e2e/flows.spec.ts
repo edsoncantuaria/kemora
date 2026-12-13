@@ -13,7 +13,7 @@ test('landing ao vivo: clicar imóvel e marcar recebido emite recibo ali', async
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: /Seu aluguel na conta/ })).toBeVisible();
-  await page.locator('.hero-key', { hasText: 'Kitnet Centro' }).click();
+  await page.locator('.rio-no', { hasText: 'Kitnet Centro' }).click();
   await expect(page.getByRole('button', { name: 'Marcar recebido agora (Pix)' })).toBeVisible();
   await page.getByRole('button', { name: 'Marcar recebido agora (Pix)' }).click();
   await expect(page.locator('.hero-receipt')).toContainText('ZL-000028');

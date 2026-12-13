@@ -91,7 +91,7 @@ async function captureFlowFrames(page) {
   await sleep(400);
   await shot('landing');
 
-  await page.locator('.hero-key', { hasText: 'Kitnet Centro' }).click();
+  await page.locator('.rio-no', { hasText: 'Kitnet Centro' }).click();
   await sleep(250);
   await page.getByRole('button', { name: 'Marcar recebido agora (Pix)' }).click();
   await sleep(450);
