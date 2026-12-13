@@ -12,7 +12,7 @@
             <nav class="auth-tabs" aria-label="Acesso">
                 <a href="{{ route('login') }}">Entrar</a>
                 <a href="{{ route('register') }}" class="ativo" aria-current="page">Criar conta</a>
-                <a href="{{ route('password.request') }}">Esqueci a senha</a>
+                <a href="{{ route('password.request') }}">Recuperar senha</a>
             </nav>
 
             <form method="POST" action="{{ route('register') }}" class="stack" style="gap:14px;">

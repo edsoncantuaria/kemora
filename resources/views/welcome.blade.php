@@ -12,7 +12,7 @@
                 <p class="hero-sub">O Zelo mostra o mês como um fluxo: o que já entrou, o que está a caminho e o recibo pronto no fim. Um toque para marcar recebido.</p>
                 <div class="hero-cta">
                     <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn btn-lg">Ver o quadro do mês →</a>
-                    <a href="{{ auth()->check() ? route('properties.create') : route('register') }}" class="btn btn-sec btn-lg">Cadastrar meu 1º imóvel</a>
+                    <a href="{{ auth()->check() ? route('properties.create') : route('register') }}" class="btn btn-sec btn-lg">Cadastrar 1º imóvel</a>
                 </div>
                 <div class="hero-proof">
                     <div class="hp">

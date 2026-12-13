@@ -136,7 +136,7 @@
             <div class="row-between mt-4">
                 <button type="button" class="btn btn-sec" x-show="step > 1" @click="step = Math.max(1, step - 1)">← Voltar</button>
                 <button type="button" class="btn" style="margin-left:auto;" x-show="step < 3" @click="step = Math.min(3, step + 1)">Continuar →</button>
-                <button type="submit" class="btn" style="margin-left:auto;" x-show="step === 3" x-cloak>Abrir meu quadro</button>
+                <button type="submit" class="btn" style="margin-left:auto;" x-show="step === 3" x-cloak>Abrir quadro</button>
             </div>
         </form>
     </div>
