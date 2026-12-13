@@ -1,5 +1,8 @@
 function formatBRL(cents) {
-    return (Number(cents || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return (Number(cents || 0) / 100).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+    });
 }
 
 function parseBrlToCents(value) {
@@ -11,7 +14,7 @@ function parseBrlToCents(value) {
 function addMonthsIso(isoDate, monthsToAdd) {
     if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return '';
     const [y, m, d] = isoDate.split('-').map((n) => parseInt(n, 10));
-    const targetMonthIndex = (m - 1) + monthsToAdd;
+    const targetMonthIndex = m - 1 + monthsToAdd;
     const targetYear = y + Math.floor(targetMonthIndex / 12);
     const targetMonth = ((targetMonthIndex % 12) + 12) % 12;
     const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
@@ -106,7 +109,10 @@ export function registerPaymentDialogs(Alpine) {
                 this.returnFocusTo.focus();
             }
         },
-        onCancel(event) { event.preventDefault(); this.closeDialog(); },
+        onCancel(event) {
+            event.preventDefault();
+            this.closeDialog();
+        },
     }));
 
     // Sheet de Parcelar Atrasado (2 a 12 parcelas)
@@ -131,13 +137,12 @@ export function registerPaymentDialogs(Alpine) {
             this.$nextTick(() => {
                 const dialog = this.$refs.dialog;
                 if (dialog && !dialog.open) dialog.showModal();
-                this.$refs.installmentsSelect?.focus();
             });
         },
         get previewRows() {
             const count = Math.max(2, Math.min(12, parseInt(String(this.installments || 2), 10)));
             const base = Math.floor(this.remainingCents / count);
-            const rem = this.remainingCents - (base * count);
+            const rem = this.remainingCents - base * count;
             const rows = [];
             for (let i = 1; i <= count; i++) {
                 rows.push({
@@ -160,7 +165,10 @@ export function registerPaymentDialogs(Alpine) {
                 this.returnFocusTo.focus();
             }
         },
-        onCancel(event) { event.preventDefault(); this.closeDialog(); },
+        onCancel(event) {
+            event.preventDefault();
+            this.closeDialog();
+        },
     }));
 
     // Sheet de Histórico de Pagamentos (com recibo por pagamento e estorno)
@@ -189,6 +197,9 @@ export function registerPaymentDialogs(Alpine) {
                 this.returnFocusTo.focus();
             }
         },
-        onCancel(event) { event.preventDefault(); this.closeDialog(); },
+        onCancel(event) {
+            event.preventDefault();
+            this.closeDialog();
+        },
     }));
 }

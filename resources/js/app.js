@@ -4,7 +4,11 @@ import { registerPaymentDialogs } from './payments';
 window.Alpine = Alpine;
 
 function setStoredTheme(value) {
-    try { localStorage.setItem('zelo-theme', value); } catch { /* ignore */ }
+    try {
+        localStorage.setItem('zelo-theme', value);
+    } catch {
+        /* ignore */
+    }
 }
 function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
@@ -63,9 +67,42 @@ window.zeloCopy = function copyText(text, successMsg) {
 function numberToWordsBR(n) {
     if (n === 0) return 'zero';
     const unidades = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
-    const especiais = ['dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
-    const dezenas = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
-    const centenas = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+    const especiais = [
+        'dez',
+        'onze',
+        'doze',
+        'treze',
+        'quatorze',
+        'quinze',
+        'dezesseis',
+        'dezessete',
+        'dezoito',
+        'dezenove',
+    ];
+    const dezenas = [
+        '',
+        '',
+        'vinte',
+        'trinta',
+        'quarenta',
+        'cinquenta',
+        'sessenta',
+        'setenta',
+        'oitenta',
+        'noventa',
+    ];
+    const centenas = [
+        '',
+        'cento',
+        'duzentos',
+        'trezentos',
+        'quatrocentos',
+        'quinhentos',
+        'seiscentos',
+        'setecentos',
+        'oitocentos',
+        'novecentos',
+    ];
 
     const centenaStr = (num) => {
         if (num === 0) return '';
@@ -105,12 +142,16 @@ function amountInWordsBR(cents) {
     const centavos = total % 100;
     const parts = [];
     if (reais > 0) parts.push(`${numberToWordsBR(reais)} ${reais === 1 ? 'real' : 'reais'}`);
-    if (centavos > 0) parts.push(`${numberToWordsBR(centavos)} ${centavos === 1 ? 'centavo' : 'centavos'}`);
+    if (centavos > 0)
+        parts.push(`${numberToWordsBR(centavos)} ${centavos === 1 ? 'centavo' : 'centavos'}`);
     return parts.length ? parts.join(' e ') : 'zero real';
 }
 
 function formatBRL(cents) {
-    return (Number(cents || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return (Number(cents || 0) / 100).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+    });
 }
 
 // Popovers ⓘ acessíveis (clique abre/fecha; clique fora ou Esc fecha)
@@ -225,7 +266,9 @@ Alpine.data('confirmDialog', () => ({
         this.$nextTick(() => {
             const dialog = this.$refs.dialog;
             if (dialog && !dialog.open) dialog.showModal();
-            const first = dialog?.querySelector('[data-autofocus]') || dialog?.querySelector('button, [href], input, select, textarea');
+            const first =
+                dialog?.querySelector('[data-autofocus]') ||
+                dialog?.querySelector('button, [href], input, select, textarea');
             first?.focus();
         });
     },
@@ -251,10 +294,15 @@ Alpine.data('monthCombobox', (months) => ({
     get filtered() {
         const q = this.query.trim().toLowerCase();
         if (!q) return this.months;
-        return this.months.filter((m) =>
-            String(m.label || '').toLowerCase().includes(q)
-            || String(m.short || '').toLowerCase().includes(q)
-            || String(m.ym || '').includes(q)
+        return this.months.filter(
+            (m) =>
+                String(m.label || '')
+                    .toLowerCase()
+                    .includes(q) ||
+                String(m.short || '')
+                    .toLowerCase()
+                    .includes(q) ||
+                String(m.ym || '').includes(q)
         );
     },
     toggle() {
@@ -272,21 +320,37 @@ Alpine.data('monthCombobox', (months) => ({
 // Combobox genérico (substitui select nativo com opção de auto-submit)
 Alpine.data('selectCombobox', (options, initialValue, autoSubmit = false) => ({
     open: false,
+    query: '',
     options: Array.isArray(options) ? options : [],
     value: String(initialValue ?? ''),
+    get filtered() {
+        const q = this.query.trim().toLowerCase();
+        if (!q) return this.options;
+        return this.options.filter((o) =>
+            String(o.label || '')
+                .toLowerCase()
+                .includes(q)
+        );
+    },
     get currentLabel() {
         const found = this.options.find((o) => String(o.value) === String(this.value));
-        return found ? found.label : (this.options[0]?.label || '');
+        return found ? found.label : this.options[0]?.label || '';
     },
     toggle() {
         this.open = !this.open;
+        if (this.open) {
+            this.query = '';
+            this.$nextTick(() => this.$refs.search?.focus());
+        }
     },
     close() {
         this.open = false;
+        this.query = '';
     },
     choose(val) {
         this.value = String(val);
         this.open = false;
+        this.query = '';
         this.$dispatch('combo-change', { value: this.value });
         if (autoSubmit) {
             this.$nextTick(() => {
@@ -372,7 +436,10 @@ Alpine.data('adjustDialog', () => ({
             this.returnFocusTo.focus();
         }
     },
-    onCancel(event) { event.preventDefault(); this.closeDialog(); },
+    onCancel(event) {
+        event.preventDefault();
+        this.closeDialog();
+    },
     formatBrl(value) {
         const digits = String(value || '').replace(/\D/g, '');
         if (!digits) return '';
@@ -410,7 +477,7 @@ Alpine.data('adjustmentSimulator', (currentCents, indices, initialIndex) => ({
     },
     get diffPctLabel() {
         if (this.mode === 'FIXO') {
-            const pct = this.currentCents > 0 ? ((this.diffCents / this.currentCents) * 100) : 0;
+            const pct = this.currentCents > 0 ? (this.diffCents / this.currentCents) * 100 : 0;
             const sign = pct >= 0 ? '+' : '';
             return `${sign}${pct.toFixed(2).replace('.', ',')}%`;
         }
@@ -427,7 +494,9 @@ Alpine.data('adjustmentSimulator', (currentCents, indices, initialIndex) => ({
 
 window.zeloMasks = {
     cpf(value) {
-        const d = String(value || '').replace(/\D/g, '').slice(0, 11);
+        const d = String(value || '')
+            .replace(/\D/g, '')
+            .slice(0, 11);
         const p1 = d.slice(0, 3);
         const p2 = d.slice(3, 6);
         const p3 = d.slice(6, 9);
@@ -450,15 +519,26 @@ Alpine.data('documentField', (urlTemplate, initialValue = '') => ({
     value: initialValue,
     status: '',
     loading: false,
-    digits() { return this.value.replace(/\D/g, ''); },
-    isCnpj() { return this.digits().length === 14; },
+    digits() {
+        return this.value.replace(/\D/g, '');
+    },
+    isCnpj() {
+        return this.digits().length === 14;
+    },
     mask() {
         const d = this.digits().slice(0, 14);
         if (d.length <= 11) {
             this.value = window.zeloMasks.cpf(d);
         } else {
-            this.value = d.replace(/^(\d{2})(\d{0,3})(\d{0,3})(\d{0,4})(\d{0,2}).*/, (_, a, b, c, e, f) =>
-                a + (b ? '.' + b : '') + (c ? '.' + c : '') + (e ? '/' + e : '') + (f ? '-' + f : ''));
+            this.value = d.replace(
+                /^(\d{2})(\d{0,3})(\d{0,3})(\d{0,4})(\d{0,2}).*/,
+                (_, a, b, c, e, f) =>
+                    a +
+                    (b ? '.' + b : '') +
+                    (c ? '.' + c : '') +
+                    (e ? '/' + e : '') +
+                    (f ? '-' + f : '')
+            );
         }
         this.status = '';
     },
@@ -467,9 +547,14 @@ Alpine.data('documentField', (urlTemplate, initialValue = '') => ({
         this.loading = true;
         this.status = '';
         try {
-            const res = await fetch(urlTemplate.replace('__CNPJ__', this.digits()), { headers: { Accept: 'application/json' } });
+            const res = await fetch(urlTemplate.replace('__CNPJ__', this.digits()), {
+                headers: { Accept: 'application/json' },
+            });
             const data = await res.json();
-            if (!res.ok) { this.status = data.message || 'Não foi possível consultar o CNPJ.'; return; }
+            if (!res.ok) {
+                this.status = data.message || 'Não foi possível consultar o CNPJ.';
+                return;
+            }
             const name = document.getElementById('tenant_name');
             if (name && !name.value.trim()) {
                 name.value = data.nome_fantasia || data.razao_social;
@@ -487,21 +572,25 @@ Alpine.data('documentField', (urlTemplate, initialValue = '') => ({
 
 // Motion: scroll reveal + count-up 700ms (respeita prefers-reduced-motion)
 function initMotion() {
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce =
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const reveals = document.querySelectorAll('.reveal');
     if (reveals.length > 0) {
         if (reduce || !('IntersectionObserver' in window)) {
             reveals.forEach((el) => el.classList.add('is-visible'));
         } else {
-            const obs = new IntersectionObserver((entries) => {
+            const obs = new IntersectionObserver(
+                (entries) => {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
                         entry.target.classList.add('is-visible');
                         obs.unobserve(entry.target);
                     }
                 });
-            }, { threshold: 0.1 });
+                },
+                { threshold: 0.1 }
+            );
             reveals.forEach((el) => obs.observe(el));
         }
     }
@@ -513,7 +602,11 @@ function initMotion() {
             if (!target) return;
             const dur = 700;
             const t0 = performance.now();
-            const fmt = (v) => (v / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const fmt = (v) =>
+                (v / 100).toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                });
             const tick = (now) => {
                 const p = Math.min(1, (now - t0) / dur);
                 const eased = 1 - Math.pow(1 - p, 3);

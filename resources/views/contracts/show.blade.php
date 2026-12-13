@@ -133,14 +133,39 @@
 
                 <form method="POST" action="{{ route('contracts.schedule-adjustment', $contract) }}" class="stack" style="gap:14px;">
                     @csrf
-                    <div class="field">
-                        <label for="sim-indice">Índice (referência acum. 12m até nov/2026)</label>
-                        <select id="sim-indice" name="index" class="input" x-model="mode" @change="onModeChange()">
-                            <option value="IPCA">IPCA (IBGE) · +4,68%</option>
-                            <option value="IGPM">IGP-M (FGV) · +6,12%</option>
-                            <option value="INPC">INPC (IBGE) · +4,85%</option>
-                            <option value="FIXO">Valor fixo negociado</option>
-                        </select>
+                    <div class="field" @combo-change="mode = $event.detail.value; onModeChange()">
+                        <label for="sim-indice">Índice (referência {{ $indices['IPCA']['ref'] }})</label>
+                        <div class="combo combo--full"
+                             x-data="selectCombobox(@js(collect($indices)->map(fn ($idx, $code) => ['value' => $code, 'label' => $idx['name'].' · +'.number_format($idx['rate'], 2, ',', '.').'%'])->values()->push(['value' => 'FIXO', 'label' => 'Valor fixo negociado'])->all()), @js(old('index', $contract->scheduled_adjustment_index ?? $contract->adjustment_index ?? 'IPCA')))"
+                             @click.outside="close()"
+                             @keydown.escape.window="if (open) close()">
+                            <input type="hidden" name="index" :value="value">
+                            <button type="button"
+                                    id="sim-indice"
+                                    class="combo-trigger"
+                                    aria-haspopup="listbox"
+                                    :aria-expanded="String(open)"
+                                    :aria-label="'Índice: ' + currentLabel"
+                                    @click="toggle()">
+                                <span x-text="currentLabel"></span>
+                                <span class="combo-chev" aria-hidden="true">▾</span>
+                            </button>
+                            <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="Índice">
+                                <div class="combo-list">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button"
+                                                role="option"
+                                                class="combo-option"
+                                                :class="{ 'is-active': String(opt.value) === String(value) }"
+                                                :aria-selected="String(String(opt.value) === String(value))"
+                                                @click="choose(opt.value)">
+                                            <span x-text="opt.label"></span>
+                                            <span class="combo-meta" x-show="String(opt.value) === String(value)">✓</span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="field" x-show="mode !== 'FIXO'">
@@ -174,16 +199,40 @@
 
                     <div class="field">
                         <label for="sim-mes">Aplicar a partir de</label>
-                        <select id="sim-mes" name="from_month" class="input">
-                            @foreach ($futureMonths as $fm)
-                                <option value="{{ $fm['value'] }}" @selected(old('from_month', $contract->scheduled_from_month ? \Carbon\CarbonImmutable::parse($contract->scheduled_from_month)->format('Y-m') : '') === $fm['value'])>
-                                    {{ $fm['label'] }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <div class="combo combo--full"
+                             x-data="selectCombobox(@js(collect($futureMonths)->map(fn ($fm) => ['value' => $fm['value'], 'label' => $fm['label']])->values()->all()), @js(old('from_month', $contract->scheduled_from_month ? \Carbon\CarbonImmutable::parse($contract->scheduled_from_month)->format('Y-m') : ($futureMonths[0]['value'] ?? ''))))"
+                             @click.outside="close()"
+                             @keydown.escape.window="if (open) close()">
+                            <input type="hidden" name="from_month" :value="value">
+                            <button type="button"
+                                    id="sim-mes"
+                                    class="combo-trigger"
+                                    aria-haspopup="listbox"
+                                    :aria-expanded="String(open)"
+                                    :aria-label="'Aplicar a partir de: ' + currentLabel"
+                                    @click="toggle()">
+                                <span x-text="currentLabel"></span>
+                                <span class="combo-chev" aria-hidden="true">▾</span>
+                            </button>
+                            <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="Aplicar a partir de">
+                                <div class="combo-list">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button"
+                                                role="option"
+                                                class="combo-option"
+                                                :class="{ 'is-active': String(opt.value) === String(value) }"
+                                                :aria-selected="String(String(opt.value) === String(value))"
+                                                @click="choose(opt.value)">
+                                            <span x-text="opt.label"></span>
+                                            <span class="combo-meta" x-show="String(opt.value) === String(value)">✓</span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    @if ($contract->scheduled_from_month && $contract->scheduled_adjustment_cents)
+                    @if ($contract->scheduled_from_month && $contract->scheduled_adjustment_cents && \Carbon\CarbonImmutable::parse($contract->scheduled_from_month)->startOfMonth()->gt($today->startOfMonth()))
                         <div class="alert" style="margin:0;background:var(--accent-soft);border-color:var(--accent);">
                             <strong>Reajuste agendado:</strong>
                             <span class="tnum">R$ {{ number_format($contract->scheduled_adjustment_cents / 100, 2, ',', '.') }}</span>

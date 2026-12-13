@@ -172,6 +172,7 @@
                             <div class="eyebrow" style="margin-bottom:4px;">Registrar recebimento</div>
                             <h2 id="receive-title" x-text="label"></h2>
                             <p class="muted" style="font-size:13.5px;margin-top:2px;" x-text="subtitle" x-show="subtitle"></p>
+                            <p class="muted" style="font-size:12.5px;margin-top:2px;">Integral, parcial ou parcelamento de atrasados em até 12x, com recibo numerado por pagamento.</p>
                         </div>
                         <button type="button" class="modal-close" @click="closeDialog()" aria-label="Fechar">×</button>
                     </div>
@@ -209,14 +210,41 @@
                             <label for="receive-date">Data do recebimento</label>
                             <input class="input" id="receive-date" name="received_at" type="date" required x-ref="receivedAt" x-model="receivedAt">
                         </div>
-                        <div class="field">
+                        <div class="field" @combo-change="paymentMethod = $event.detail.value">
                             <label for="receive-method">Forma de pagamento</label>
-                            <select class="input" id="receive-method" name="payment_method" x-model="paymentMethod">
-                                <option value="pix">Pix</option>
-                                <option value="transferencia">Transferência bancária</option>
-                                <option value="dinheiro">Dinheiro</option>
-                                <option value="outro">Outro</option>
-                            </select>
+                            <template x-if="open">
+                                <div class="combo combo--full"
+                                     x-data="selectCombobox(@js([['value' => 'pix', 'label' => 'Pix'], ['value' => 'transferencia', 'label' => 'Transferência bancária'], ['value' => 'dinheiro', 'label' => 'Dinheiro'], ['value' => 'outro', 'label' => 'Outro']]), paymentMethod)"
+                                     @click.outside="close()"
+                                     @keydown.escape.window="if (open) close()">
+                                    <input type="hidden" name="payment_method" :value="value">
+                                    <button type="button"
+                                            id="receive-method"
+                                            class="combo-trigger"
+                                            aria-haspopup="listbox"
+                                            :aria-expanded="String(open)"
+                                            :aria-label="'Forma de pagamento: ' + currentLabel"
+                                            @click="toggle()">
+                                        <span x-text="currentLabel"></span>
+                                        <span class="combo-chev" aria-hidden="true">▾</span>
+                                    </button>
+                                    <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="Forma de pagamento">
+                                        <div class="combo-list">
+                                            <template x-for="opt in options" :key="opt.value">
+                                                <button type="button"
+                                                        role="option"
+                                                        class="combo-option"
+                                                        :class="{ 'is-active': String(opt.value) === String(value) }"
+                                                        :aria-selected="String(String(opt.value) === String(value))"
+                                                        @click="choose(opt.value)">
+                                                    <span x-text="opt.label"></span>
+                                                    <span class="combo-meta" x-show="String(opt.value) === String(value)">✓</span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
                         <label class="check-item">
                             <input type="checkbox" name="emit_receipt" value="1" x-model="emitReceipt">
@@ -263,13 +291,41 @@
                     <form :action="action" method="POST" class="stack" style="gap:14px;">
                         @csrf
                         <div class="form-grid">
-                            <div class="field">
+                            <div class="field" @combo-change="installments = $event.detail.value">
                                 <label for="installment-count">Número de parcelas</label>
-                                <select class="input" id="installment-count" name="installments" x-ref="installmentsSelect" x-model.number="installments">
-                                    <template x-for="n in [2,3,4,5,6,7,8,9,10,11,12]" :key="n">
-                                        <option :value="n" x-text="`${n}x`"></option>
-                                    </template>
-                                </select>
+                                <template x-if="open">
+                                    <div class="combo combo--full"
+                                         x-data="selectCombobox(@js(collect(range(2, 12))->map(fn ($n) => ['value' => $n, 'label' => $n.'x'])->values()->all()), installments)"
+                                         @click.outside="close()"
+                                         @keydown.escape.window="if (open) close()">
+                                        <input type="hidden" name="installments" :value="value">
+                                        <button type="button"
+                                                id="installment-count"
+                                                class="combo-trigger"
+                                                aria-haspopup="listbox"
+                                                :aria-expanded="String(open)"
+                                                :aria-label="'Número de parcelas: ' + currentLabel"
+                                                @click="toggle()">
+                                            <span x-text="currentLabel"></span>
+                                            <span class="combo-chev" aria-hidden="true">▾</span>
+                                        </button>
+                                        <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="Número de parcelas">
+                                            <div class="combo-list">
+                                                <template x-for="opt in options" :key="opt.value">
+                                                    <button type="button"
+                                                            role="option"
+                                                            class="combo-option"
+                                                            :class="{ 'is-active': String(opt.value) === String(value) }"
+                                                            :aria-selected="String(String(opt.value) === String(value))"
+                                                            @click="choose(opt.value)">
+                                                        <span x-text="opt.label"></span>
+                                                        <span class="combo-meta" x-show="String(opt.value) === String(value)">✓</span>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
                             <div class="field">
                                 <label for="installment-first-due">Primeiro vencimento</label>
