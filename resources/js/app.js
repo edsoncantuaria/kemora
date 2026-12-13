@@ -243,6 +243,102 @@ Alpine.data('confirmDialog', () => ({
     },
 }));
 
+// Combobox de meses (sem select nativo)
+Alpine.data('monthCombobox', (months) => ({
+    open: false,
+    query: '',
+    months: Array.isArray(months) ? months : [],
+    get filtered() {
+        const q = this.query.trim().toLowerCase();
+        if (!q) return this.months;
+        return this.months.filter((m) =>
+            String(m.label || '').toLowerCase().includes(q)
+            || String(m.short || '').toLowerCase().includes(q)
+            || String(m.ym || '').includes(q)
+        );
+    },
+    toggle() {
+        this.open = !this.open;
+        if (this.open) {
+            this.query = '';
+            this.$nextTick(() => this.$refs.search?.focus());
+        }
+    },
+    close() {
+        this.open = false;
+    },
+}));
+
+// Combobox genérico (substitui select nativo com opção de auto-submit)
+Alpine.data('selectCombobox', (options, initialValue, autoSubmit = false) => ({
+    open: false,
+    options: Array.isArray(options) ? options : [],
+    value: String(initialValue ?? ''),
+    get currentLabel() {
+        const found = this.options.find((o) => String(o.value) === String(this.value));
+        return found ? found.label : (this.options[0]?.label || '');
+    },
+    toggle() {
+        this.open = !this.open;
+    },
+    close() {
+        this.open = false;
+    },
+    choose(val) {
+        this.value = String(val);
+        this.open = false;
+        this.$dispatch('combo-change', { value: this.value });
+        if (autoSubmit) {
+            this.$nextTick(() => {
+                this.$el.closest('form')?.submit();
+            });
+        }
+    },
+}));
+
+// Menu overflow "..." por linha ou cabeçalho
+Alpine.data('rowMenu', () => ({
+    open: false,
+    toggle() {
+        this.open = !this.open;
+    },
+    close() {
+        this.open = false;
+    },
+}));
+
+// Modal de lançar despesa (Relatórios)
+Alpine.data('expenseModal', (initiallyOpen = false) => ({
+    open: false,
+    returnFocusTo: null,
+    init() {
+        if (initiallyOpen) {
+            this.$nextTick(() => this.openModal());
+        }
+    },
+    openModal(trigger = null) {
+        this.returnFocusTo = trigger || document.activeElement;
+        this.open = true;
+        this.$nextTick(() => {
+            const dialog = this.$refs.dialog;
+            if (dialog && !dialog.open) dialog.showModal();
+            this.$refs.amountInput?.focus();
+        });
+    },
+    closeModal() {
+        const dialog = this.$refs.dialog;
+        if (dialog && dialog.open) dialog.close();
+        this.open = false;
+        if (this.returnFocusTo && typeof this.returnFocusTo.focus === 'function') {
+            this.returnFocusTo.focus();
+        }
+    },
+    onCancel(event) {
+        event.preventDefault();
+        this.closeModal();
+    },
+}));
+
 registerPaymentDialogs(Alpine);
 
 // Modal de Ajustar Valor da Competência

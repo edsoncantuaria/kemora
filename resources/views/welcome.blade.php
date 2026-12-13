@@ -11,8 +11,8 @@
                 <h1>Seu aluguel na conta. <span class="flow-word">Sem planilha.</span></h1>
                 <p class="hero-sub">O Zelo mostra o mês como um fluxo: o que já entrou, o que está a caminho e o recibo pronto no fim. Um toque para marcar recebido.</p>
                 <div class="hero-cta">
-                    <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn btn-lg">Ver o quadro do mês →</a>
-                    <a href="{{ auth()->check() ? route('properties.create') : route('register') }}" class="btn btn-sec btn-lg">Cadastrar 1º imóvel</a>
+                    <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="btn btn-lg">{{ auth()->check() ? 'Abrir painel do mês' : 'Criar conta grátis' }}</a>
+                    <a href="{{ auth()->check() ? route('properties.create') : route('login') }}" class="btn btn-ghost btn-lg">{{ auth()->check() ? 'Cadastrar imóvel' : 'Entrar na demonstração' }}</a>
                 </div>
                 <div class="hero-proof">
                     <div class="hp">
@@ -137,7 +137,7 @@
         <h2>Feito para quem recebe aluguel todo mês</h2>
         <p class="secao-sub">Marina Costa, Belo Horizonte, 4 imóveis — é a conta de demonstração. Entre e acompanhe o fluxo de dezembro.</p>
         <div class="hero-cta">
-            <a href="{{ route('login') }}" class="btn btn-lg">Entrar na demonstração →</a>
+            <a href="{{ route('login') }}" class="btn btn-sec btn-lg">Entrar na demonstração →</a>
             <span class="muted" style="font-size:13.5px;">demo@zelo.example · senha-demo-1234</span>
         </div>
     </section>

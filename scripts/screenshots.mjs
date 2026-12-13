@@ -252,7 +252,7 @@ async function main() {
     await page.goto(`${baseURL}/imoveis`);
     await page.waitForLoadState('networkidle');
     const contratoHref = await page.locator('.imovel-card', { hasText: 'Casa do Cedro' }).getByRole('link', { name: 'Contrato e reajuste' }).getAttribute('href');
-    const portalHref = await page.locator('.imovel-card', { hasText: 'Apto. 302' }).getByRole('link', { name: 'Portal do inquilino' }).getAttribute('href');
+    const portalHref = await page.locator('.imovel-card', { hasText: 'Apto. 302' }).locator('a[href*="/portal"]').getAttribute('href');
 
     await page.goto(`${baseURL}/recibos`);
     await page.waitForLoadState('networkidle');
