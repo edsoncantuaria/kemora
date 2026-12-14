@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Movimento: nível do rio na margem (2026-12-14)
+
+- **Sem batida de carimbo:** vencimentos da landing viram marcas de nível na
+  margem (régua com escala que sobe ao entrar e ao marcar recebido; cheio =
+  recebido/atrasado, metade = parcial, baixo = a receber, sempre com ícone +
+  rótulo), selos de estado retos sem inclinação e selo de recebido do recibo
+  enchendo de baixo para cima. O recibo mantém o picote. Em
+  `prefers-reduced-motion`, o nível aparece direto no estado final.
+
 ### Contrato de prestação de serviços (2026-12-14)
 
 - **Novo módulo Serviços** (`/servicos/contratos`, navegação superior e tab bar): gerador de contrato de prestação de serviços PJ/autônomo embutido no Zelo (decisão registrada; produto separado só com nova orientação), distinto do contrato de locação e da proposta comercial.

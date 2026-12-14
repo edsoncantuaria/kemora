@@ -190,9 +190,9 @@ function initPopovers() {
     });
 }
 
-// Landing: o carnê do mês na correnteza (nós-carimbo no rio + folha do recibo)
+// Landing: o carnê do mês na correnteza (marcas de nível no rio + folha do recibo)
 Alpine.data('heroLiveBoard', (initialItems, initialNextInt, monthLabel, todayFormatted, daysInMonth, todayDay) => ({
-    items: initialItems.map((i) => ({ ...i, aceso: false })),
+    items: initialItems.map((i) => ({ ...i, subiu: false })),
     nextNum: initialNextInt,
     monthLabel,
     todayFormatted,
@@ -218,7 +218,7 @@ Alpine.data('heroLiveBoard', (initialItems, initialNextInt, monthLabel, todayFor
     noClass(item) {
         return 'estado-' + this.estadoKey(item)
             + (this.selectedId === item.id ? ' selecionado' : '')
-            + (item.aceso ? ' aceso' : '')
+            + (item.subiu ? ' subiu' : '')
             + (this.items.length > 5 ? ' densos' : '');
     },
     estadoKey(item) {
@@ -265,9 +265,9 @@ Alpine.data('heroLiveBoard', (initialItems, initialNextInt, monthLabel, todayFor
         this.nextNum += 1;
         this.animating = false;
         this.items.forEach((i) => {
-            i.aceso = false;
+            i.subiu = false;
         });
-        item.aceso = true;
+        item.subiu = true;
         this.$nextTick(() => {
             this.animating = true;
         });

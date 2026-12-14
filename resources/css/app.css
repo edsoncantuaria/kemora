@@ -20,7 +20,7 @@
 }
 
 /* Zelo — "o carnê do mês na correnteza": papel pautado quente, faixa-rio verde
-   estrutural, carimbos de estado e recibo com picote. Sem neutro enterprise. */
+   estrutural, marcas de nível na margem e recibo com picote. Sem neutro enterprise. */
 :root {
   --bg: #F6EEDD;
   --bg-soft: #F1E7CF;
@@ -261,13 +261,12 @@ img, svg { display: block; }
 }
 .alert-error ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; }
 
-/* ---------- Carimbos de estado: selo de borda, rotacionado leve, palavra + forma, nunca só cor ---------- */
+/* ---------- Selos de estado: borda reta, palavra + forma, nunca só cor (sem inclinação de carimbo) ---------- */
 .pill {
   display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--font-mono); font-size: 11px; font-weight: 600;
   letter-spacing: 0.05em; text-transform: uppercase;
   padding: 3px 9px; border-radius: 4px; border: 1.5px solid transparent; white-space: nowrap;
-  transform: rotate(-1deg);
 }
 .p-recebido { background: var(--accent-btn); color: var(--accent-btn-fg); border-color: var(--accent-deep); }
 .p-atraso { background: var(--surface); color: var(--danger); border-color: var(--danger); }
@@ -317,7 +316,7 @@ img, svg { display: block; }
 .leg-swatch.atrasado { background: var(--danger); }
 .leg-swatch.aberto { background: var(--flow-open); border: 1px solid var(--line-strong); }
 
-/* Linha do tempo do mês: a faixa-rio (dias 1–31) com nós-carimbo de vencimento */
+/* Linha do tempo do mês: a faixa-rio (dias 1–31) com nós de vencimento */
 .timeline { margin-top: 24px; }
 .timeline-track { position: relative; height: 58px; margin-inline: 14px; }
 .timeline-line {
@@ -656,7 +655,7 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
 .hero-proof .hp b { font-family: var(--font-mono); font-size: 15px; letter-spacing: -0.01em; }
 .hero-proof .hp span { font-size: 12px; color: var(--muted); }
 
-/* O rio do mês: faixa verde-correnteza em curva, dias 1–31, vencimentos como carimbos */
+/* O rio do mês: faixa verde-correnteza em curva, dias 1–31, vencimentos como marcas de nível na margem */
 .rio-mes {
   position: relative; margin: 16px clamp(16px, 3vw, 36px) 0 clamp(32px, 5vw, 52px);
   border: 1.5px solid var(--line-strong); border-radius: 8px;
@@ -684,15 +683,35 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
   color: var(--accent-btn-fg); background: var(--accent-btn); border-radius: 3px; padding: 1px 6px;
 }
 
-/* Carimbo de vencimento sobre o rio */
+/* Vencimento sobre o rio: marca de nível na margem esquerda do cartão.
+   O nível sobe ao entrar e ao marcar recebido; nada bate como carimbo. */
 .rio-no {
-  position: absolute; top: 50%; transform: translate(-50%, -50%) rotate(-1.2deg);
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
   width: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
   background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 6px;
-  padding: 9px 11px; text-align: left; color: var(--ink);
+  padding: 9px 11px 9px 21px; text-align: left; color: var(--ink);
   box-shadow: var(--shadow); transition: border-color 150ms ease, box-shadow 150ms ease;
+  --nivel: 22%; --nivel-cor: var(--line-strong);
 }
-.rio-no:nth-of-type(even) { transform: translate(-50%, -50%) rotate(1deg); }
+/* Régua da margem: trilho com traços de escala e enchimento que sobe */
+.rn-margem {
+  position: absolute; left: 7px; top: 8px; bottom: 8px; width: 6px;
+  border-radius: 3px; background: var(--surface-3); overflow: hidden;
+}
+.rn-margem i {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--nivel);
+  background: var(--nivel-cor); border-top: 2px solid var(--nivel-cor);
+  transform-origin: bottom;
+  animation: nivel-sobe 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--ordem, 0) * 90ms);
+  transition: height 600ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease;
+}
+.rn-margem::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(to top, transparent 0, transparent 7px, var(--line-strong) 7px, var(--line-strong) 8px);
+  opacity: 0.55;
+}
+@keyframes nivel-sobe { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .rio-no:hover, .rio-no:focus-visible { border-color: var(--accent); box-shadow: 0 4px 14px var(--accent-glow); text-decoration: none; }
 .rio-no.selecionado { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow), 0 4px 14px var(--accent-glow); }
 .rio-no .rn-dia { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -702,21 +721,24 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
 .rio-no .rn-estado {
   font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 3px;
-  border: 1px solid currentColor; transform: rotate(-1deg);
+  border: 1px solid currentColor;
 }
-.rio-no.estado-recebido { border-color: var(--accent); }
+.rio-no.estado-recebido { border-color: var(--accent); --nivel: 100%; --nivel-cor: var(--accent-btn); }
+.rio-no.estado-parcial { --nivel: 55%; --nivel-cor: var(--accent-btn); }
 .rio-no.estado-recebido .rn-estado { color: var(--accent-ink); background: var(--accent-soft); }
-.rio-no.estado-atrasado { border-color: var(--danger); }
+.rio-no.estado-atrasado { border-color: var(--danger); --nivel: 100%; --nivel-cor: var(--danger); }
 .rio-no.estado-atrasado .rn-estado { color: var(--danger); background: var(--danger-soft); animation: pulsar 1.8s ease-in-out infinite; }
+.rio-no.estado-aberto { --nivel: 22%; --nivel-cor: var(--line-strong); }
 .rio-no.estado-aberto .rn-estado { color: var(--muted); }
-.rio-no.aceso { animation: acender 900ms cubic-bezier(0.22, 1, 0.36, 1) 1; }
-@keyframes acender {
+/* Ao marcar recebido o nível sobe (height) e a marca se estende pela margem */
+.rio-no.subiu { animation: marca-margem 900ms cubic-bezier(0.22, 1, 0.36, 1) 1; }
+@keyframes marca-margem {
   0% { box-shadow: 0 0 0 0 var(--accent-glow); }
-  40% { box-shadow: 0 0 0 10px var(--accent-glow); }
-  100% { box-shadow: 0 0 0 0 transparent; }
+  40% { box-shadow: -7px 0 0 0 var(--accent-glow), 0 4px 14px var(--accent-glow); }
+  100% { box-shadow: var(--shadow); }
 }
 
-/* Fim do rio: a folha do recibo com picote assenta à direita */
+/* Fim do rio: a folha do recibo com picote nasce à direita */
 .carne-folha {
   position: relative; display: flex; justify-content: flex-end;
   padding: 20px clamp(16px, 3vw, 36px) 22px clamp(32px, 5vw, 52px);
@@ -740,17 +762,17 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
 .hero-receipt .hr-num { font-family: var(--font-mono); font-weight: 600; font-size: 12px; letter-spacing: 0.05em; }
 .hero-receipt .hr-valor { font-family: var(--font-mono); font-weight: 600; font-size: 21px; letter-spacing: -0.01em; margin-top: 3px; }
 .hero-receipt .hr-extenso { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 2px; }
-/* carimbo de recebido: rotacionado leve, com anel duplo; assenta ao marcar (reversível ao refazer) */
-.carimbo-recebido {
-  transform: rotate(-3deg);
-  outline: 1.5px solid var(--accent); outline-offset: 2px;
+/* Selo de recebido: o nível enche de baixo para cima ao marcar, sem bater carimbo */
+.nivel-recebido {
+  position: relative; overflow: hidden;
+  background: var(--surface); color: var(--accent-ink); border-color: var(--accent);
 }
-.assentou.carimbo-recebido { animation: assentar 420ms cubic-bezier(0.2, 0.85, 0.3, 1.15) both; }
-@keyframes assentar {
-  0% { opacity: 0; transform: rotate(-14deg) scale(1.7); }
-  55% { opacity: 1; transform: rotate(-4deg) scale(0.95); }
-  100% { opacity: 1; transform: rotate(-3deg) scale(1); }
+.nivel-recebido::before {
+  content: ""; position: absolute; inset: 0; background: var(--accent-soft);
+  transform-origin: bottom;
 }
+.nivel-recebido .nr-txt { position: relative; z-index: 1; }
+.nivel-recebido.subiu::before { animation: nivel-sobe 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 .secao { padding: 56px 0 8px; }
 .secao h2 { font-size: 22px; font-weight: 700; }
@@ -770,7 +792,6 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
   font-family: var(--font-mono); font-weight: 700; font-size: 11.5px; letter-spacing: 0.08em;
   color: var(--accent-btn-fg); background: var(--accent-deep);
   border: 2px solid var(--accent-btn); border-radius: 6px; padding: 6px 11px;
-  transform: rotate(-1.5deg);
   box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--line-strong);
 }
 .passo h3 { font-size: 17px; margin: 18px 0 6px; }
@@ -784,7 +805,7 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
     animation: correnteza-y 1.6s linear infinite;
   }
   .passo { padding-left: 48px; }
-  .passo .n { position: absolute; left: 0; top: 0; transform: rotate(-1deg); }
+  .passo .n { position: absolute; left: 0; top: 0; }
   .passo h3 { margin-top: 12px; }
 }
 @keyframes correnteza-y { from { background-position-y: 0; } to { background-position-y: 18px; } }
@@ -800,7 +821,7 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
   border-top: 1px solid var(--line); margin-top: 64px; padding: 26px 0 40px;
   color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
 }
-/* Rio vertical no mobile: a correnteza desce, os carimbos acompanham */
+/* Rio vertical no mobile: a correnteza desce, as marcas de nível acompanham */
 @media (max-width: 860px) {
   .hero::after { left: 10px; }
   .hero-copy { padding: 22px 16px 6px 26px; }
@@ -817,15 +838,14 @@ dialog.modal-native .modal-backdrop { background: transparent; backdrop-filter: 
     background-size: 100% 18px;
     animation: correnteza-y 1.6s linear infinite;
   }
-  .rio-no { position: static; transform: rotate(-0.8deg); width: 100%; }
-  .rio-no:nth-of-type(even) { transform: rotate(0.8deg); }
+  .rio-no { position: relative; left: auto !important; top: auto !important; transform: none; width: 100%; }
   .rio-escala { display: none; }
   .carne-folha { flex-direction: column; gap: 10px; padding: 16px 14px 20px 30px; }
   .carne-rot { margin: 0; max-width: none; }
   .hero-receipt { width: 100%; }
 }
 
-/* ---------- Recibo como folha destacada do carnê: picote + carimbo ---------- */
+/* ---------- Recibo como folha destacada do carnê: picote + marca de nível ---------- */
 .recibo-card { overflow: hidden; --rio-bg: var(--bg); }
 .recibo-topo {
   position: relative;
@@ -1071,7 +1091,9 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; min-widt
   .rio-seg, .timeline-fill, .barra { transition: none; }
   .rio-seg.recebido::after, .tl-node.atrasado .no, .rio-curva .rio-fluxo,
   .passos::before, .rio-pista::before, .timeline-fill::after { animation: none !important; }
-  .assentou.carimbo-recebido { animation: none !important; opacity: 1; transform: rotate(-3deg); }
+  /* Nível do rio: estado final direto, sem subida */
+  .rn-margem i, .nivel-recebido.subiu::before { animation: none !important; transform: none; transition: none; }
+  .rio-no.subiu { animation: none !important; }
 }
 
 /* ---------- Correnteza: acabamento compacto da casca ---------- */

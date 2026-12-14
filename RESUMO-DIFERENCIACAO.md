@@ -28,3 +28,8 @@ node_modules deste checkout (sh: 1: eslint: not found), pré-existente.
 Régua de beleza (autoavaliação): 8,8/10. Refinos: escala do rio corrigida,
 rodapé do carnê com picote, contraste do carimbo recebido e nome acessível
 dos nós. Portão Gemini: pendente (acesso bloqueado).
+
+Atualização 14/12/2026 (fingerprint): o movimento de carimbo saiu — vencimento
+vira marca de nível na margem (régua que sobe ao entrar e ao marcar recebido,
+selos retos sem inclinação, selo do recibo enchendo de baixo para cima);
+recibo mantém o picote. Reduced-motion: nível no estado final direto.

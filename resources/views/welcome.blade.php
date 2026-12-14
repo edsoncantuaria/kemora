@@ -19,7 +19,7 @@
         <div class="hero-copy">
             <div class="eyebrow">O carnê do mês na correnteza · para locador pessoa física</div>
             <h1>Seu aluguel na conta. <span class="flow-word">Sem planilha.</span></h1>
-            <p class="hero-sub">O mês corre como um rio: cada vencimento é um carimbo no carnê, o recebido acende e o recibo assenta numerado no fim.</p>
+            <p class="hero-sub">O mês corre como um rio: cada vencimento marca o nível na margem, o recebido enche a marca e o recibo sai numerado no fim.</p>
             <div class="hero-cta">
                 <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="btn btn-lg">{{ auth()->check() ? 'Abrir painel do mês' : 'Criar conta grátis' }}</a>
                 <a href="{{ auth()->check() ? route('properties.create') : route('login') }}" class="btn btn-ghost btn-lg">{{ auth()->check() ? 'Cadastrar imóvel' : 'Entrar na demonstração' }}</a>
@@ -44,7 +44,7 @@
             </div>
         </div>
 
-        {{-- O rio do mês: faixa verde em curva, vencimentos como carimbos, recibo no fim --}}
+        {{-- O rio do mês: faixa verde em curva, vencimentos como marcas de nível na margem, recibo no fim --}}
         <div class="rio-mes"
              role="group"
              aria-label="Carnê do mês ao vivo: vencimentos de dia 1 a dia {{ $rioDays }}"
@@ -64,9 +64,10 @@
                     <button type="button"
                             class="rio-no"
                             :class="noClass(item)"
-                            :style="`left:${rioLeftPct(idx)}%; top:${rioYpct(item)}%;`"
+                            :style="`left:${rioLeftPct(idx)}%; top:${rioYpct(item)}%; --ordem:${idx};`"
                             :aria-pressed="String(selectedId === item.id)"
                             @click="select(item.id)">
+                        <span class="rn-margem" aria-hidden="true"><i></i></span>
                         <span class="rn-dia">dia <b x-text="item.due_day"></b></span>
                         <span class="rn-nome" x-text="item.nickname"></span>
                         <span class="rn-valor tnum" x-text="formatBRL(item.amount_cents)"></span>
@@ -81,15 +82,15 @@
                 <span>dia {{ $rioDays }}</span>
             </div>
 
-            {{-- Fim do rio: a folha do recibo assenta com carimbo --}}
+            {{-- Fim do rio: a folha do recibo com picote e marca de nível --}}
             <div class="carne-folha">
-                <span class="carne-rot">Fim do rio · o recibo assenta aqui</span>
+                <span class="carne-rot">Fim do rio · o recibo nasce aqui</span>
                 <div class="hero-receipt" :class="{ 'nascer': animating }">
                     <template x-if="selected && selected.receipt_number">
                         <div>
                             <div class="row-between">
                                 <span class="hr-num" x-text="`RECIBO ${selected.receipt_number} · EMITIDO ${selected.receipt_issued_on}`"></span>
-                                <span class="pill p-recebido carimbo-recebido" :class="{ 'assentou': animating }">✓ RECEBIDO</span>
+                                <span class="pill p-recebido nivel-recebido" :class="{ 'subiu': animating }"><span class="nr-txt">✓ RECEBIDO</span></span>
                             </div>
                             <div class="hr-valor tnum" x-text="formatBRL(selected.amount_cents)"></div>
                             <div class="hr-extenso" x-text="selected.receipt_words"></div>
@@ -134,7 +135,7 @@
             <article class="passo">
                 <div class="n">02 · ACOMPANHE O FLUXO</div>
                 <h3>O dinheiro entrando</h3>
-                <p>A faixa do mês mostra cada vencimento como um carimbo: o que entrou, o que atrasou e o que ainda vem.</p>
+                <p>A faixa do mês mostra o nível de cada vencimento na margem: o que entrou, o que atrasou e o que ainda vem.</p>
             </article>
             <article class="passo">
                 <div class="n">03 · RECIBO PRONTO</div>
