@@ -9,7 +9,7 @@ export const viewports = [
 
 export async function setTheme(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript((t) => {
-    try { localStorage.setItem('zelo-theme', t); } catch {}
+    try { localStorage.setItem('zelo-theme', t); } catch { /* ignore */ }
   }, theme);
 }
 
