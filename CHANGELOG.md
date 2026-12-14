@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Contrato de prestação de serviços (2026-12-14)
+
+- **Novo módulo Serviços** (`/servicos/contratos`, navegação superior e tab bar): gerador de contrato de prestação de serviços PJ/autônomo embutido no Zelo (decisão registrada; produto separado só com nova orientação), distinto do contrato de locação e da proposta comercial.
+- **Formulário completo:** contratante e contratado com CPF/CNPJ validado, endereços opcionais, objeto, valor total com **à vista, metade na entrada + parcelas ou parcelado** (2–24x, resto de centavos nas primeiras parcelas, soma fechando o total), vigência, foro cidade/UF e cláusula adicional.
+- **Cláusulas versionadas** em `clauses/*.md` (partes, objeto, valor/pagamento com valor por extenso, vigência, obrigações, rescisão, foro), interpolação testada e campo opcional vazio como "não informado".
+- **Preview em folha** na identidade Correnteza com plano de pagamento, **PDF A4** baixável e aviso fixo de modelo educacional (não substitui advogado) na tela, no preview e no PDF.
+- Lista com busca, edição, remoção com modal de confirmação e isolamento por dono; `LEGAL.md` atualizado.
+
+
 ## 0.5.0 - 2026-12-08
 
 - **Pagamentos parciais, parcelamento de atrasados e recibo por pagamento**:

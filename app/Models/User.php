@@ -78,6 +78,14 @@ class User extends Authenticatable
         return $this->hasMany(Expense::class);
     }
 
+    /**
+     * @return HasMany<ServiceContract, $this>
+     */
+    public function serviceContracts(): HasMany
+    {
+        return $this->hasMany(ServiceContract::class);
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

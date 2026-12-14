@@ -46,7 +46,7 @@ O foco é o dia a dia sem planilha: saber quem pagou, cobrar manualmente via Pix
 - **Não emite boleto** nem cobrança bancária — a cobrança é manual, via Pix copia e cola.
 - **Não confirma Pix sozinho** — quem marca recebido é o locador, com um toque.
 - **Não calcula multa nem juros** — o valor do mês é o do contrato, com ajuste manual quando combinado.
-- **Não faz contrato nem garantia locatícia** — e não declara IR por você (apenas estima o carnê-leão para organização com o contador).
+- **Não faz contrato de locação nem garantia locatícia** — e não declara IR por você (apenas estima o carnê-leão para organização com o contador). O módulo Serviços gera apenas um modelo educacional de contrato de prestação de serviços, sem aconselhamento jurídico (ver [`LEGAL.md`](LEGAL.md)).
 - **Não é sistema de imobiliária** nem integração bancária.
 
 ## Quickstart
@@ -84,6 +84,7 @@ Demonstração local (criada pelo `DemoSeeder`):
 | Recibos sequenciais (`ZL-000001…`) com comprovante de fluxo, linha de vida, PDF A4, link público assinado (30 dias), WhatsApp (`wa.me`) e cancelamento com motivo | `/recibos` e `/recibos/{receipt}` |
 | Relatórios: KPIs do ano, barras mensais, lucro real por imóvel, **despesas por imóvel** e **carnê-leão estimado** | `/relatorios` |
 | **Portal do inquilino**: próximo aluguel, Pix copia e cola (BR Code EMV), histórico mês a mês e 2ª via PDF | `/portal/{contract}` |
+| **Contratos de serviço** (PJ/autônomo): partes com CPF/CNPJ validado, objeto, valor à vista/metade na entrada/parcelado, vigência, foro, cláusulas versionadas em `clauses/*.md`, preview em folha e PDF com aviso de modelo educacional | `/servicos/contratos` |
 | Conta (perfil, chave Pix, senha, exportar CSV, backup JSON com despesas e exclusão) | `/conta` |
 
 ## O que valida
@@ -100,6 +101,7 @@ Demonstração local (criada pelo `DemoSeeder`):
 | Valor por extenso | Converte centavos para reais/centavos por extenso (pt-BR) | [`tests/Unit/Domain/Money/AmountInWordsTest.php`](tests/Unit/Domain/Money/AmountInWordsTest.php) |
 | URL assinada do recibo | Link público válido abre; assinatura inválida é rejeitada | [`tests/Feature/CompetencyAndReceiptTest.php`](tests/Feature/CompetencyAndReceiptTest.php) |
 | Despesas, carnê-leão e Pix BR Code | Validação de despesa, estimativa `base × 27,5% − 896`, payload EMV Pix no portal | [`tests/Feature/CorrentezaFeaturesTest.php`](tests/Feature/CorrentezaFeaturesTest.php) |
+| Contrato de serviço | Plano à vista/metade/parcelado fecha o total, interpolação de todos os campos nas cláusulas, campo opcional vazio vira "não informado", PDF com aviso legal, isolamento por dono | [`tests/Unit/Domain/ServiceContract/ServicePaymentPlanTest.php`](tests/Unit/Domain/ServiceContract/ServicePaymentPlanTest.php), [`tests/Feature/ServiceContractTest.php`](tests/Feature/ServiceContractTest.php) |
 | Autorização por dono | Usuário não acessa/atua em imóveis, contratos, despesas, portal ou recibos de outro usuário | [`tests/Feature/AuthorizationTest.php`](tests/Feature/AuthorizationTest.php) |
 | Autenticação e segurança | Login, registro, recuperação de senha, CSP com nonce e cabeçalhos de segurança | [`tests/Feature/AuthTest.php`](tests/Feature/AuthTest.php), [`tests/Feature/SecurityHeadersTest.php`](tests/Feature/SecurityHeadersTest.php) |
 
@@ -158,7 +160,8 @@ npm run screenshots
 | `app/Http/Controllers/` | Controladores HTTP finos |
 | `app/Http/Requests/` | Validação de entrada |
 | `app/Models/` | Modelos Eloquent (`User`, `Property`, `Contract`, `Competency`, `Receipt`, `Expense`) |
-| `app/Policies/` | Autorização por dono |
+| `app/Policies/` | Contrato de serviço | Plano à vista/metade/parcelado fecha o total, interpolação de todos os campos nas cláusulas, campo opcional vazio vira "não informado", PDF com aviso legal, isolamento por dono | [`tests/Unit/Domain/ServiceContract/ServicePaymentPlanTest.php`](tests/Unit/Domain/ServiceContract/ServicePaymentPlanTest.php), [`tests/Feature/ServiceContractTest.php`](tests/Feature/ServiceContractTest.php) |
+| Autorização por dono |
 | `app/Services/` | Sincronização de competências com reajuste agendado e consulta CNPJ |
 | `resources/views/` | Views Blade + PDF A4 |
 | `tests/Unit`, `tests/Feature` | Testes PHPUnit |
