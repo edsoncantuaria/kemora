@@ -17,6 +17,7 @@ use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ServiceContractController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -88,6 +89,15 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/recibos/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
     Route::get('/recibos/{receipt}/pdf', [ReceiptController::class, 'pdf'])->name('receipts.pdf');
     Route::post('/recibos/{receipt}/cancelar', [ReceiptController::class, 'cancel'])->name('receipts.cancel');
+
+    Route::get('/servicos/contratos', [ServiceContractController::class, 'index'])->name('service-contracts.index');
+    Route::get('/servicos/contratos/novo', [ServiceContractController::class, 'create'])->name('service-contracts.create');
+    Route::post('/servicos/contratos', [ServiceContractController::class, 'store'])->name('service-contracts.store');
+    Route::get('/servicos/contratos/{contract}', [ServiceContractController::class, 'show'])->name('service-contracts.show');
+    Route::get('/servicos/contratos/{contract}/editar', [ServiceContractController::class, 'edit'])->name('service-contracts.edit');
+    Route::put('/servicos/contratos/{contract}', [ServiceContractController::class, 'update'])->name('service-contracts.update');
+    Route::delete('/servicos/contratos/{contract}', [ServiceContractController::class, 'destroy'])->name('service-contracts.destroy');
+    Route::get('/servicos/contratos/{contract}/pdf', [ServiceContractController::class, 'pdf'])->name('service-contracts.pdf');
 
     Route::get('/exportar/competencias.csv', [ExportController::class, 'csv'])->name('export.csv');
     Route::get('/exportar/backup.json', [ExportController::class, 'backup'])->name('export.backup');
