@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Domain\Pix\BrCode;
 use App\Domain\Rent\AdjustmentSimulator;
+use App\Exceptions\MailNotConfiguredException;
 use App\Http\Requests\ContractRequest;
+use App\Mail\RentReminderMail;
 use App\Models\Competency;
 use App\Models\Contract;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Services\CompetencySynchronizer;
+use App\Services\MailDelivery;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,7 +89,7 @@ class ContractController extends Controller
             $pixPayload = '';
             $pixQrSvg = '';
             if ($user->pix_key && $rem > 0) {
-                $txid = 'ZELO'.CarbonImmutable::parse($comp->reference_month)->format('Ym').str_pad((string) $contract->property_id, 2, '0', STR_PAD_LEFT);
+                $txid = 'KEM'.CarbonImmutable::parse($comp->reference_month)->format('Ym').str_pad((string) $contract->property_id, 2, '0', STR_PAD_LEFT);
                 $pixPayload = BrCode::payload(
                     pixKey: $user->pix_key,
                     merchantName: $user->name,
@@ -138,7 +141,7 @@ class ContractController extends Controller
         for ($i = 0; $i < 12; $i++) {
             $futureMonths[] = [
                 'value' => $cursor->format('Y-m'),
-                'label' => ucfirst($cursor->locale('pt_BR')->translatedFormat('F/Y')),
+                'label' => ucfirst($cursor->locale(app()->getLocale())->translatedFormat('F/Y')),
             ];
             $cursor = $cursor->addMonthNoOverflow();
         }
@@ -217,7 +220,7 @@ class ContractController extends Controller
 
         $synchronizer->sync($contract->fresh(), $today->startOfMonth());
 
-        return back()->with('status', 'Reajuste agendado para '.ucfirst($fromMonth->locale('pt_BR')->translatedFormat('M/Y')).'.');
+        return back()->with('status', 'Reajuste agendado para '.ucfirst($fromMonth->locale(app()->getLocale())->translatedFormat('M/Y')).'.');
     }
 
     public function updateChecklist(Request $request, Contract $contract): RedirectResponse
@@ -234,6 +237,30 @@ class ContractController extends Controller
         $contract->update(['checklist' => $items]);
 
         return back()->with('status', 'Checklist de documentos atualizado.');
+    }
+
+    public function sendReminder(Request $request, Contract $contract, MailDelivery $mail): RedirectResponse
+    {
+        $this->authorize('view', $contract);
+
+        $email = trim((string) ($contract->tenant_email ?? ''));
+        if ($email === '') {
+            return back()->withErrors(['email' => __('Cadastre o e-mail do inquilino no contrato para enviar o lembrete.')]);
+        }
+
+        $contract->load('property');
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+        $competency = $contract->competencies()
+            ->whereDate('reference_month', $today->startOfMonth()->toDateString())
+            ->first();
+
+        try {
+            $mail->send($email, new RentReminderMail($contract, $competency));
+        } catch (MailNotConfiguredException $e) {
+            return back()->withErrors(['email' => $e->getMessage()]);
+        }
+
+        return back()->with('status', __('Lembrete enviado para :email.', ['email' => $email]));
     }
 
     public function end(Request $request, Contract $contract): RedirectResponse

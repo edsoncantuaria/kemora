@@ -1,18 +1,36 @@
 {
-  "nome": "Zelo",
-  "slug": "zelo",
-  "descricao": "Controle de aluguéis para locador pessoa física: o mês como rio de vencimentos, marcar recebido em um toque, recibo numerado com valor por extenso e link público, reajuste por índice e estimativa de carnê-leão.",
+  "nome": "Kemora",
+  "slug": "kemora",
+  "descricao": "Controle de aluguéis para locador pessoa física: carteira de imóveis e contratos, painel do mês em linhas de competência, recebimento integral/parcial/parcelado, recibo numerado KM- com valor por extenso e link público, reajuste por índice, despesas, relatórios, portal do inquilino, API versionada e webhook assinado.",
+  "fingerprint": {
+    "layout": "landing em coluna editorial única com prova de interface real (painel do mês + recibo emitido) como protagonista; app em rail compacto à esquerda + painel de contexto da carteira + mesa do mês densa em linhas de competência",
+    "tipografia": "Literata Variable 500/600 (títulos, valores e recibo; tabular-nums) + DM Sans Variable 400/500/600 (interface), @fontsource-variable embutido sem CDN",
+    "cor": "pedra mineral fria #ECEDEA no trabalho e na landing, superfície #FBFBF9, rail grafite-azulado #1F2428 só navegação, tinta #1B1E20, acento framboesa #B3185C contido em ação/foco; verde recebido, âmbar a vencer, azul-aço parcial, vermelho atrasado/cancelado",
+    "forma": "fichas de carteira retangulares raio 4-6 com filete lateral de estado 3px, sem sombra decorativa/pílula/picote/carimbo; selo quadrado de cantoneira cortada em framboesa com KeyRound (lucide-static)",
+    "navegacao": "rail compacto de 76px à esquerda com ícone + rótulo curto (sem numeração/contador, tooltip próprio, aria-label, estado persistido), painel de contexto da carteira ao lado com busca e filtros de status, comando rápido Ctrl/Cmd+K, CTA Registrar recebimento no cabeçalho, conta no pé do rail; barra inferior de 4 destinos + Mais no celular",
+    "movimento": "linha de competência assenta e o recibo KM- desliza para a mesa ao registrar recebimento; modal/drawer com escala/opacidade adaptada de transitions.dev (modal open/close, tokens próprios); só transform/opacity, prefers-reduced-motion estático"
+  },
   "paleta": [
-    "#F6EEDD papel pautado quente (campo da landing e do app)",
-    "#1F5C3D verde-correnteza (faixa-rio, ação primária e carimbo recebido)",
-    "#FFFDF6 folha do carnê e superfícies",
-    "#2A2418 tinta quente",
-    "#B3261E carimbo atrasado (sempre com ícone e rótulo)"
+    "#ECEDEA pedra mineral fria (campo da landing e do app)",
+    "#FBFBF9 superfície das fichas",
+    "#1F2428 rail grafite-azulado (só navegação)",
+    "#1B1E20 tinta",
+    "#B3185C framboesa (ação primária e foco)",
+    "#1E6B4F recebido",
+    "#8A5A12 a vencer",
+    "#2F5876 parcial",
+    "#A62B1F atrasado/cancelado/erro"
   ],
-  "fontes": ["IBM Plex Sans", "IBM Plex Mono"],
-  "forma": "folha de carnê pautada com margem verde, faixa-rio em curva com vencimentos como carimbos e folha do recibo com picote no fim do rio; raio 6-8",
-  "navegacao": "na landing, seguir o rio do dia 1 ao fim do mês até o recibo; no app, navegação superior Painel/Imóveis/Recibos/Relatórios/Conta que vira barra inferior no celular, com o painel do mês como rio",
-  "anti_padrao": ["fundo neutro enterprise com filete fino", "Inter como fonte principal", "planta baixa em petróleo (Alvra)", "hero em 2 colunas com screenshot", "grade de cards iguais", "kanban genérico"],
-  "campo": "papel pautado quente #F6EEDD dominante com faixa-rio verde-correnteza #1F5C3D estrutural e carimbos de estado",
-  "layout": "Forma: folha de carnê pautada, rio em curva com carimbos de vencimento e recibo com picote; Navegação: seguir o rio do dia 1 ao recibo na landing, navegação superior/barra inferior no app; Anti-padrão: neutro enterprise, Inter, planta do Alvra, hero 2 colunas, cards iguais, kanban; Campo: papel quente #F6EEDD com verde-correnteza #1F5C3D estrutural; aluguéis de locador pessoa física em Laravel; animação-assinatura: fluxo corre na faixa, carimbo recebido acende e recibo assenta, reduced-motion troca direto"
+  "fontes": ["Literata Variable", "DM Sans Variable"],
+  "forma": "fichas de carteira retangulares raio 4-6 com filete lateral de estado 3px, sem sombra decorativa/pílula/picote/carimbo; selo quadrado de cantoneira cortada em framboesa com KeyRound (lucide-static)",
+  "navegacao": "rail compacto de 76px à esquerda com ícone + rótulo curto, painel de contexto da carteira, Ctrl/Cmd+K, CTA Registrar recebimento, conta no pé do rail; barra inferior de 4 destinos + Mais no celular",
+  "icone": "KeyRound (lucide-static) em selo quadrado framboesa com cantoneira cortada",
+  "anti_padrao": ["creme/papel pautado", "faixa-rio e carnê com picote", "IBM Plex/Inter", "hero em 2 colunas com screenshot", "grade de cards iguais", "contador/numeração em menu", "controles nativos visíveis"],
+  "referencias": {
+    "nova": "Stessa — carteira de imóveis à esquerda + fluxo de caixa mensal em linhas por imóvel (padrão extraído: contexto persistente da carteira ao lado da mesa do mês)",
+    "transicao": "transitions.dev free — Modal open / close (06-modal): escala 0.96→1 e opacidade, tokens próprios 220ms/150ms, prefers-reduced-motion estático"
+  },
+  "links": {
+    "github": "https://github.com/edsoncantuaria/kemora"
+  }
 }

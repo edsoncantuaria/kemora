@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Property;
+use App\Rules\ImageMagicBytes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +29,8 @@ class PropertyRequest extends FormRequest
             'city' => ['required', 'string', 'max:120'],
             'state' => ['required', 'string', 'size:2', Rule::in($states)],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'photo' => ['nullable', 'file', 'max:4096', new ImageMagicBytes],
+            'remove_photo' => ['nullable', 'boolean'],
         ];
     }
 }

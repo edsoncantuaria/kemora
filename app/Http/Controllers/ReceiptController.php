@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Money\AmountInWords;
+use App\Exceptions\MailNotConfiguredException;
+use App\Mail\ReceiptMail;
 use App\Models\Competency;
 use App\Models\Payment;
 use App\Models\Receipt;
+use App\Services\MailDelivery;
 use App\Services\PaymentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
@@ -138,7 +141,7 @@ class ReceiptController extends Controller
             'property_address' => $property->address,
             'property_city_state' => $property->city.'/'.$property->state,
             'reference_month' => $reference->startOfMonth()->toDateString(),
-            'period_label' => ucfirst($reference->locale('pt_BR')->translatedFormat('F/Y')),
+            'period_label' => ucfirst($reference->locale(app()->getLocale())->translatedFormat('F/Y')),
             'amount_cents' => $competency->amount_cents,
             'amount_words' => AmountInWords::fromCents((int) $competency->amount_cents),
             'received_on' => $competency->received_at ? CarbonImmutable::parse($competency->received_at)->toDateString() : null,
@@ -236,6 +239,26 @@ class ReceiptController extends Controller
         }
 
         return back()->with('status', 'Recibo cancelado. A sequência não pula número.');
+    }
+
+    public function sendEmail(Request $request, Receipt $receipt, MailDelivery $mail): RedirectResponse
+    {
+        $this->authorize('view', $receipt);
+
+        $receipt->loadMissing('competency.contract');
+        $email = trim((string) ($receipt->competency->contract->tenant_email ?? ''));
+
+        if ($email === '') {
+            return back()->withErrors(['email' => __('Cadastre o e-mail do inquilino no contrato para enviar o recibo.')]);
+        }
+
+        try {
+            $mail->send($email, new ReceiptMail($receipt));
+        } catch (MailNotConfiguredException $e) {
+            return back()->withErrors(['email' => $e->getMessage()]);
+        }
+
+        return back()->with('status', __('Recibo :number enviado para :email.', ['number' => $receipt->number, 'email' => $email]));
     }
 
     public function publicShow(Request $request, Receipt $receipt): View

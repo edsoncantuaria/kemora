@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $tenant_name
  * @property string|null $tenant_document
  * @property string|null $tenant_phone
+ * @property string|null $tenant_email
  * @property int $monthly_rent_cents
  * @property int $due_day
  * @property CarbonImmutable $starts_on
@@ -41,6 +42,7 @@ class Contract extends Model
         'tenant_name',
         'tenant_document',
         'tenant_phone',
+        'tenant_email',
         'monthly_rent_cents',
         'due_day',
         'starts_on',

@@ -9,10 +9,13 @@ use App\Models\Expense;
 use App\Models\Property;
 use App\Rules\CpfOrCnpj;
 use App\Services\CompetencySynchronizer;
+use App\Services\PropertyPhotoService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class PropertyController extends Controller
 {
@@ -79,9 +82,10 @@ class PropertyController extends Controller
         return view('properties.form', ['property' => null]);
     }
 
-    public function store(PropertyRequest $request, CompetencySynchronizer $synchronizer): RedirectResponse
+    public function store(PropertyRequest $request, CompetencySynchronizer $synchronizer, PropertyPhotoService $photos): RedirectResponse
     {
         $data = $request->validated();
+        unset($data['photo'], $data['remove_photo']);
         $data['user_id'] = $request->user()->id;
         $data['state'] = strtoupper($data['state']);
         $data['type'] = $data['type'] ?? 'Casa residencial';
@@ -95,6 +99,7 @@ class PropertyController extends Controller
                 'tenant_name' => ['required', 'string', 'max:120'],
                 'tenant_document' => ['nullable', 'string', 'max:18', new CpfOrCnpj],
                 'tenant_phone' => ['nullable', 'string', 'max:30'],
+                'tenant_email' => ['nullable', 'email', 'max:255'],
                 'monthly_rent_brl' => ['required', 'string'],
                 'due_day' => ['required', 'integer', 'min:1', 'max:28'],
                 'starts_on' => ['required', 'date'],
@@ -112,12 +117,20 @@ class PropertyController extends Controller
 
         $property = Property::query()->create($data);
 
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            if ($file !== null) {
+                $photos->store($property, $file);
+            }
+        }
+
         if ($contractData !== null) {
             $contract = Contract::query()->create([
                 'property_id' => $property->id,
                 'tenant_name' => $contractData['tenant_name'],
                 'tenant_document' => $contractData['tenant_document'] ?? null,
                 'tenant_phone' => $contractData['tenant_phone'] ?? null,
+                'tenant_email' => $contractData['tenant_email'] ?? null,
                 'monthly_rent_cents' => $contractData['monthly_rent_cents'],
                 'due_day' => (int) $contractData['due_day'],
                 'starts_on' => $contractData['starts_on'],
@@ -137,16 +150,41 @@ class PropertyController extends Controller
         return view('properties.form', ['property' => $property]);
     }
 
-    public function update(PropertyRequest $request, Property $property): RedirectResponse
+    public function update(PropertyRequest $request, Property $property, PropertyPhotoService $photos): RedirectResponse
     {
         $this->authorize('update', $property);
 
         $data = $request->validated();
+        $removePhoto = (bool) ($data['remove_photo'] ?? false);
+        unset($data['photo'], $data['remove_photo']);
         $data['state'] = strtoupper($data['state']);
         $data['type'] = $data['type'] ?? $property->type ?? 'Casa residencial';
         $property->update($data);
 
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            if ($file !== null) {
+                $photos->store($property, $file);
+            }
+        } elseif ($removePhoto) {
+            $photos->remove($property);
+        }
+
         return redirect()->route('properties.index')->with('status', 'Imóvel atualizado.');
+    }
+
+    public function photo(Request $request, Property $property, PropertyPhotoService $photos): Response
+    {
+        $this->authorize('view', $property);
+
+        if (! $property->hasPhoto() || ! Storage::disk('local')->exists((string) $property->photo_path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response((string) $property->photo_path, null, [
+            'Content-Type' => $photos->mimeFor($property->photo_path),
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     private function parseBrlToCents(string $value): ?int

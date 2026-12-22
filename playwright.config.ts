@@ -27,7 +27,7 @@ export default defineConfig({
       APP_FALLBACK_LOCALE: 'pt_BR',
       DB_CONNECTION: 'sqlite',
       DB_DATABASE: 'database/e2e.sqlite',
-      ZELO_RATE_LIMIT: '1000',
+      KEMORA_RATE_LIMIT: '1000',
       APP_URL: 'http://127.0.0.1:18030',
       SESSION_DRIVER: 'file',
       CACHE_STORE: 'file',

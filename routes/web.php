@@ -12,15 +12,18 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\QuickSearchController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceContractController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/idioma/{locale}', LanguageController::class)->name('locale.switch');
 
 Route::get('/recibo/{receipt}', [ReceiptController::class, 'publicShow'])
     ->middleware('signed')
@@ -56,12 +59,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/consulta/cnpj/{cnpj}', [CnpjController::class, 'show'])->middleware('throttle:cnpj')->name('cnpj.show');
 
     Route::get('/painel', DashboardController::class)->name('dashboard');
+    Route::get('/busca-rapida', QuickSearchController::class)->name('quick-search');
     Route::get('/relatorios', ReportController::class)->name('reports.index');
     Route::get('/portal/{contract}', [PortalController::class, 'show'])->name('portal.show');
 
     Route::get('/imoveis', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('/imoveis/novo', [PropertyController::class, 'create'])->name('properties.create');
     Route::post('/imoveis', [PropertyController::class, 'store'])->name('properties.store');
+    Route::get('/imoveis/{property}/foto', [PropertyController::class, 'photo'])->name('properties.photo');
     Route::get('/imoveis/{property}/editar', [PropertyController::class, 'edit'])->name('properties.edit');
     Route::put('/imoveis/{property}', [PropertyController::class, 'update'])->name('properties.update');
     Route::post('/imoveis/{property}/despesas', [ExpenseController::class, 'store'])->name('expenses.store');
@@ -75,6 +80,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/contratos/{contract}/reajuste', [ContractController::class, 'scheduleAdjustment'])->name('contracts.schedule-adjustment');
     Route::post('/contratos/{contract}/checklist', [ContractController::class, 'updateChecklist'])->name('contracts.checklist');
     Route::post('/contratos/{contract}/encerrar', [ContractController::class, 'end'])->name('contracts.end');
+    Route::post('/contratos/{contract}/lembrete', [ContractController::class, 'sendReminder'])->name('contracts.reminder');
 
     Route::post('/competencias/{competency}/receber', [CompetencyController::class, 'receive'])->name('competencies.receive');
     Route::post('/competencias/{competency}/desfazer-recebimento', [CompetencyController::class, 'undoReceive'])->name('competencies.undo-receive');
@@ -89,6 +95,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/recibos/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
     Route::get('/recibos/{receipt}/pdf', [ReceiptController::class, 'pdf'])->name('receipts.pdf');
     Route::post('/recibos/{receipt}/cancelar', [ReceiptController::class, 'cancel'])->name('receipts.cancel');
+    Route::post('/recibos/{receipt}/enviar', [ReceiptController::class, 'sendEmail'])->name('receipts.email');
 
     Route::get('/servicos/contratos', [ServiceContractController::class, 'index'])->name('service-contracts.index');
     Route::get('/servicos/contratos/novo', [ServiceContractController::class, 'create'])->name('service-contracts.create');
@@ -106,4 +113,5 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/conta/perfil', [AccountController::class, 'updateProfile'])->name('account.profile');
     Route::put('/conta/senha', [AccountController::class, 'updatePassword'])->name('account.password');
     Route::delete('/conta', [AccountController::class, 'destroy'])->name('account.destroy');
+    Route::post('/conta/api-token', [AccountController::class, 'regenerateApiToken'])->name('account.api-token');
 });

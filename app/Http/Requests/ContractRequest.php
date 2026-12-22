@@ -22,6 +22,7 @@ class ContractRequest extends FormRequest
             'tenant_name' => ['required', 'string', 'max:120'],
             'tenant_document' => ['nullable', 'string', 'max:18', new CpfOrCnpj],
             'tenant_phone' => ['nullable', 'string', 'max:30'],
+            'tenant_email' => ['nullable', 'string', 'email', 'max:255'],
             'monthly_rent_brl' => ['required', 'string'],
             'monthly_rent_cents' => ['required', 'integer', 'min:1'],
             'due_day' => ['required', 'integer', 'min:1', 'max:28'],

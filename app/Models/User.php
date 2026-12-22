@@ -17,6 +17,7 @@ class User extends Authenticatable
      * @property string|null $cpf
      * @property string|null $city
      * @property string|null $pix_key
+     * @property string|null $api_token
      * @property string $password
      */
 
@@ -33,6 +34,7 @@ class User extends Authenticatable
         'city',
         'pix_key',
         'password',
+        'api_token',
     ];
 
     /**
@@ -41,6 +43,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'api_token',
     ];
 
     /**
@@ -94,6 +97,6 @@ class User extends Authenticatable
             $letters .= mb_strtoupper(mb_substr($part, 0, 1));
         }
 
-        return $letters !== '' ? $letters : 'ZL';
+        return $letters !== '' ? $letters : 'KM';
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Property;
 use App\Rules\Cpf;
+use App\Rules\ImageMagicBytes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -33,10 +34,12 @@ class OnboardingRequest extends FormRequest
             'property_city' => ['required', 'string', 'max:120'],
             'state' => ['required', 'string', 'size:2', Rule::in($states)],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'tenant_email' => ['nullable', 'email', 'max:255'],
             'tenant_name' => ['nullable', 'string', 'max:120'],
             'monthly_rent_brl' => ['nullable', 'string'],
             'monthly_rent_cents' => ['nullable', 'integer', 'min:1'],
             'due_day' => ['nullable', 'integer', 'min:1', 'max:28'],
+            'photo' => ['nullable', 'file', 'max:4096', new ImageMagicBytes],
         ];
     }
 

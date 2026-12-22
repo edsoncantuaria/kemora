@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -45,6 +46,15 @@ class AccountController extends Controller
         $request->user()->update($data);
 
         return back()->with('status', 'Dados atualizados.');
+    }
+
+    public function regenerateApiToken(Request $request): RedirectResponse
+    {
+        $plain = Str::random(48);
+        $request->user()->forceFill(['api_token' => hash('sha256', $plain)])->save();
+
+        return back()->with('status', __('Novo token de API gerado. Copie agora: ele não será exibido de novo.'))
+            ->with('api_token_plain', $plain);
     }
 
     public function destroy(Request $request): RedirectResponse

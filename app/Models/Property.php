@@ -20,6 +20,7 @@ class Property extends Model
      * @property string $city
      * @property string $state
      * @property string|null $notes
+     * @property string|null $photo_path
      * @property-read User $user
      */
 
@@ -43,6 +44,7 @@ class Property extends Model
         'city',
         'state',
         'notes',
+        'photo_path',
     ];
 
     /**
@@ -51,6 +53,11 @@ class Property extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function hasPhoto(): bool
+    {
+        return $this->photo_path !== null && $this->photo_path !== '';
     }
 
     /**

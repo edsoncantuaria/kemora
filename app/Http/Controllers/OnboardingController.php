@@ -6,6 +6,7 @@ use App\Http\Requests\OnboardingRequest;
 use App\Models\Contract;
 use App\Models\Property;
 use App\Services\CompetencySynchronizer;
+use App\Services\PropertyPhotoService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class OnboardingController extends Controller
         return view('onboarding');
     }
 
-    public function store(OnboardingRequest $request, CompetencySynchronizer $synchronizer): RedirectResponse
+    public function store(OnboardingRequest $request, CompetencySynchronizer $synchronizer, PropertyPhotoService $photos): RedirectResponse
     {
         $user = $request->user();
         $data = $request->validated();
@@ -45,10 +46,18 @@ class OnboardingController extends Controller
             'notes' => $data['notes'] ?? null,
         ]);
 
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            if ($file !== null) {
+                $photos->store($property, $file);
+            }
+        }
+
         if (! empty($data['tenant_name']) && ! empty($data['monthly_rent_cents'])) {
             $contract = Contract::query()->create([
                 'property_id' => $property->id,
                 'tenant_name' => $data['tenant_name'],
+                'tenant_email' => $data['tenant_email'] ?? null,
                 'monthly_rent_cents' => (int) $data['monthly_rent_cents'],
                 'due_day' => (int) ($data['due_day'] ?? 10),
                 'starts_on' => CarbonImmutable::today('America/Sao_Paulo')->startOfMonth()->toDateString(),
