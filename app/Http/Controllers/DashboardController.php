@@ -71,7 +71,7 @@ class DashboardController extends Controller
             $pixPayload = '';
             $pixQrSvg = '';
             if ($user->pix_key) {
-                $txid = 'ZELO'.$month->format('Ym').str_pad((string) $property->id, 2, '0', STR_PAD_LEFT);
+                $txid = 'KEM'.$month->format('Ym').str_pad((string) $property->id, 2, '0', STR_PAD_LEFT);
                 $pixPayload = BrCode::payload(
                     pixKey: $user->pix_key,
                     merchantName: $user->name,
@@ -91,7 +91,7 @@ class DashboardController extends Controller
             if ($user->pix_key) {
                 foreach ($installments as $inst) {
                     if ($inst->isScheduled()) {
-                        $instTxid = 'ZELOP'.$month->format('Ym').str_pad((string) $inst->id, 4, '0', STR_PAD_LEFT);
+                        $instTxid = 'KEMP'.$month->format('Ym').str_pad((string) $inst->id, 4, '0', STR_PAD_LEFT);
                         $pPayload = BrCode::payload(
                             pixKey: $user->pix_key,
                             merchantName: $user->name,

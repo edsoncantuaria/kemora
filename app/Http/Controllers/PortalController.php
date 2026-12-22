@@ -58,7 +58,7 @@ class PortalController extends Controller
         $pixPayload = '';
         $pixQrSvg = '';
         if ($user->pix_key && $pixTarget) {
-            $txid = 'ZELO'.CarbonImmutable::parse($pixTarget->reference_month)->format('Ym').str_pad((string) $contract->property->id, 2, '0', STR_PAD_LEFT);
+            $txid = 'KEM'.CarbonImmutable::parse($pixTarget->reference_month)->format('Ym').str_pad((string) $contract->property->id, 2, '0', STR_PAD_LEFT);
             $pixPayload = BrCode::payload(
                 pixKey: $user->pix_key,
                 merchantName: $user->name,

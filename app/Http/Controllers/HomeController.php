@@ -18,7 +18,7 @@ class HomeController extends Controller
         $month = $today->startOfMonth();
 
         $demoUser = Schema::hasTable('users')
-            ? User::query()->where('email', 'demo@zelo.example')->first()
+            ? User::query()->where('email', 'demo@kemora.example')->first()
             : null;
 
         $heroItems = [];
@@ -29,8 +29,8 @@ class HomeController extends Controller
             'properties_count' => 4,
             'next_receipt_int' => 28,
             'year' => $month->year,
-            'month_label' => ucfirst($month->locale('pt_BR')->translatedFormat('F/Y')),
-            'month_short' => ucfirst($month->locale('pt_BR')->translatedFormat('M/Y')),
+            'month_label' => ucfirst($month->locale(app()->getLocale())->translatedFormat('F/Y')),
+            'month_short' => ucfirst($month->locale(app()->getLocale())->translatedFormat('M/Y')),
         ];
 
         if ($demoUser) {
@@ -112,7 +112,7 @@ class HomeController extends Controller
                     'status_key' => 'recebido',
                     'pill_class' => 'p-recebido',
                     'label' => '✓ RECEBIDO',
-                    'receipt_number' => 'ZL-000027',
+                    'receipt_number' => 'KM-000027',
                     'receipt_issued_on' => $month->day(5)->format('d/m/Y'),
                     'receipt_words' => 'dois mil e quatrocentos reais',
                 ],

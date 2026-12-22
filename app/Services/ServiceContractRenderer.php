@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
  */
 class ServiceContractRenderer
 {
-    public const WARNING = 'Modelo educacional gerado pelo Zelo. Não é aconselhamento jurídico e não substitui a revisão de um advogado antes da assinatura.';
+    public const WARNING = 'Modelo educacional gerado pelo Kemora. Não é aconselhamento jurídico e não substitui a revisão de um advogado antes da assinatura.';
 
     /**
      * @return list<array{title: string, paragraphs: list<string>}>

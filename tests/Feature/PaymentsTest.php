@@ -192,7 +192,7 @@ class PaymentsTest extends TestCase
                 'emit_receipt' => '1',
             ])
             ->assertRedirect()
-            ->assertSessionHas('status', 'Parcela 1/3 recebida · recibo ZL-000001 emitido.');
+            ->assertSessionHas('status', 'Parcela 1/3 recebida · recibo KM-000001 emitido.');
 
         $parcela1->refresh();
         $this->assertTrue($parcela1->isPaid());
@@ -208,7 +208,7 @@ class PaymentsTest extends TestCase
         $this->assertSame(50000, $receipt->amount_cents);
         $this->assertSame($parcela1->id, $receipt->payment_id);
         $this->assertSame('Novembro/2026 · parcela 1/3', $receipt->period_label);
-        $this->assertSame('ZL-000001', $receipt->number);
+        $this->assertSame('KM-000001', $receipt->number);
 
         $show = $this->actingAs($user)->get(route('receipts.show', $receipt));
         $show->assertOk();

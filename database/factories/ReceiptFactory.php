@@ -22,7 +22,7 @@ class ReceiptFactory extends Factory
         return [
             'user_id' => User::factory(),
             'competency_id' => Competency::factory(),
-            'number' => 'ZL-'.str_pad((string) $numberInt, 6, '0', STR_PAD_LEFT),
+            'number' => 'KM-'.str_pad((string) $numberInt, 6, '0', STR_PAD_LEFT),
             'number_int' => $numberInt,
             'landlord_name' => fake()->name(),
             'landlord_cpf' => null,

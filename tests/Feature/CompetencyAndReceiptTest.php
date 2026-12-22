@@ -103,7 +103,7 @@ class CompetencyAndReceiptTest extends TestCase
         $this->actingAs($user)->post(route('receipts.store', $c2))->assertRedirect();
 
         $numbers = Receipt::query()->where('user_id', $user->id)->orderBy('number_int')->pluck('number')->all();
-        $this->assertSame(['ZL-000001', 'ZL-000002'], $numbers);
+        $this->assertSame(['KM-000001', 'KM-000002'], $numbers);
 
         $otherUser = User::factory()->create();
         $otherProperty = Property::factory()->for($otherUser)->create();
@@ -118,7 +118,7 @@ class CompetencyAndReceiptTest extends TestCase
 
         $this->actingAs($otherUser)->post(route('receipts.store', $otherComp))->assertRedirect();
         $otherReceipt = Receipt::query()->where('user_id', $otherUser->id)->firstOrFail();
-        $this->assertSame('ZL-000001', $otherReceipt->number);
+        $this->assertSame('KM-000001', $otherReceipt->number);
 
         CarbonImmutable::setTestNow();
     }
@@ -153,7 +153,7 @@ class CompetencyAndReceiptTest extends TestCase
 
         $show = $this->actingAs($user)->get(route('receipts.show', $receipt));
         $show->assertOk();
-        $show->assertSee('ZL-000001');
+        $show->assertSee('KM-000001');
         $show->assertSee('Ana Locadora');
         $show->assertSee('Carlos Inquilino');
         $show->assertSee('Casa Azul');
@@ -164,7 +164,7 @@ class CompetencyAndReceiptTest extends TestCase
         $pdf = $this->actingAs($user)->get(route('receipts.pdf', $receipt));
         $pdf->assertOk();
         $pdf->assertHeader('content-type', 'application/pdf');
-        $this->assertStringContainsString('recibo-ZL-000001.pdf', (string) $pdf->headers->get('content-disposition'));
+        $this->assertStringContainsString('recibo-KM-000001.pdf', (string) $pdf->headers->get('content-disposition'));
 
         $receipt->refresh();
         $this->assertSame(1, $receipt->reprint_count);

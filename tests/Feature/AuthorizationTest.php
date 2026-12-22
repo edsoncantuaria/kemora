@@ -32,7 +32,7 @@ class AuthorizationTest extends TestCase
             'payment_method' => 'pix',
         ]);
         $receipt = Receipt::factory()->for($owner)->for($competency)->create([
-            'number' => 'ZL-000001',
+            'number' => 'KM-000001',
             'number_int' => 1,
         ]);
 

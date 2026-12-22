@@ -137,6 +137,8 @@ class Receipt extends Model
         return $this->cancelled_at !== null;
     }
 
+    public const PREFIX = 'KM-';
+
     public static function nextNumberForUser(int $userId): array
     {
         return DB::transaction(function () use ($userId): array {
@@ -149,7 +151,7 @@ class Receipt extends Model
 
             return [
                 'number_int' => $next,
-                'number' => 'ZL-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT),
+                'number' => self::PREFIX.str_pad((string) $next, 6, '0', STR_PAD_LEFT),
             ];
         });
     }

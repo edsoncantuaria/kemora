@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Gerador de contrato de prestação de serviços (PJ/autônomo), módulo do Zelo.
+ * Gerador de contrato de prestação de serviços (PJ/autônomo), módulo do Kemora.
  * Modelo educacional com preview e PDF; não é contrato de locação.
  */
 class ServiceContractController extends Controller

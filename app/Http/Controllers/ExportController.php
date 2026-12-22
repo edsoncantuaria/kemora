@@ -21,7 +21,7 @@ class ExportController extends Controller
             ->orderBy('reference_month')
             ->get();
 
-        $filename = "zelo-competencias-{$year}.csv";
+        $filename = "kemora-competencias-{$year}.csv";
 
         return response()->streamDownload(function () use ($rows): void {
             $out = fopen('php://output', 'w');
@@ -185,7 +185,7 @@ class ExportController extends Controller
             'despesas' => $allExpenses,
         ];
 
-        $filename = 'zelo-backup-'.now('America/Sao_Paulo')->format('Y-m-d').'.json';
+        $filename = 'kemora-backup-'.now('America/Sao_Paulo')->format('Y-m-d').'.json';
 
         return response()->json($payload, 200, [
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',

@@ -20,12 +20,12 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         $user = User::query()->updateOrCreate(
-            ['email' => 'demo@zelo.example'],
+            ['email' => 'demo@kemora.example'],
             [
                 'name' => 'Marina Costa',
                 'cpf' => '529.982.247-25',
                 'city' => 'Belo Horizonte',
-                'pix_key' => 'marina.costa@zelo.example',
+                'pix_key' => 'marina.costa@kemora.example',
                 'password' => Hash::make('senha-demo-1234'),
                 'email_verified_at' => now(),
             ]
@@ -43,6 +43,7 @@ class DemoSeeder extends Seeder
                 'tenant_name' => 'João Ribeiro',
                 'tenant_document' => '390.533.447-05',
                 'tenant_phone' => '31988124401',
+                'tenant_email' => 'joao.ribeiro@kemora.example',
                 'rent' => 180000,
                 'due_day' => 10,
                 'starts_on' => '2025-06-01',
@@ -67,6 +68,7 @@ class DemoSeeder extends Seeder
                 'tenant_name' => 'Clara Mendes',
                 'tenant_document' => '854.129.360-72',
                 'tenant_phone' => '31991045520',
+                'tenant_email' => 'clara.mendes@kemora.example',
                 'rent' => 240000,
                 'due_day' => 5,
                 'starts_on' => '2025-08-01',
@@ -90,6 +92,7 @@ class DemoSeeder extends Seeder
                 'tenant_name' => 'Paulo Araújo',
                 'tenant_document' => '612.840.915-10',
                 'tenant_phone' => '31984221190',
+                'tenant_email' => 'paulo.araujo@kemora.example',
                 'rent' => 150000,
                 'due_day' => 15,
                 'starts_on' => '2025-10-01',
@@ -112,6 +115,7 @@ class DemoSeeder extends Seeder
                 'tenant_name' => 'Ana Souza',
                 'tenant_document' => '247.619.830-44',
                 'tenant_phone' => '31997338810',
+                'tenant_email' => 'ana.souza@kemora.example',
                 'rent' => 110000,
                 'due_day' => 3,
                 'starts_on' => '2026-01-01',
@@ -155,6 +159,7 @@ class DemoSeeder extends Seeder
                 [
                     'tenant_document' => $data['tenant_document'],
                     'tenant_phone' => $data['tenant_phone'],
+                    'tenant_email' => $data['tenant_email'],
                     'monthly_rent_cents' => $data['rent'],
                     'due_day' => $data['due_day'],
                     'starts_on' => $data['starts_on'],
@@ -171,7 +176,7 @@ class DemoSeeder extends Seeder
             $contracts[$key] = $contract;
         }
 
-        // Limpa recibos, pagamentos e despesas existentes do usuário demo para manter sequência exata ZL-000001..27 ao re-rodar seed.
+        // Limpa recibos, pagamentos e despesas existentes do usuário demo para manter sequência exata KM-000001..27 ao re-rodar seed.
         Receipt::query()->where('user_id', $user->id)->delete();
         Payment::query()->whereHas('competency.contract.property', fn ($q) => $q->where('user_id', $user->id))->delete();
         Expense::query()->where('user_id', $user->id)->delete();
@@ -319,7 +324,7 @@ class DemoSeeder extends Seeder
             ]);
         }
 
-        // Sequência exata ZL-000001..ZL-000027 sem pular número (ZL-000016 cancelado, ZL-000017 ativo ajustado)
+        // Sequência exata KM-000001..KM-000027 sem pular número (KM-000016 cancelado, KM-000017 ativo ajustado)
         $receiptsSeed = [
             [1, 'loja', '2026-05', 150000, '2026-05-15', 'pix', 0, null],
             [2, 'kitnet', '2026-06', 110000, '2026-06-03', 'pix', 0, null],
@@ -336,7 +341,7 @@ class DemoSeeder extends Seeder
             [13, 'loja', '2026-08', 150000, '2026-08-15', 'pix', 0, null],
             [14, 'kitnet', '2026-09', 110000, '2026-09-03', 'pix', 0, null],
             [15, 'apto302', '2026-09', 240000, '2026-09-05', 'pix', 0, null],
-            [16, 'cedro', '2026-09', 180000, '2026-09-10', 'pix', 0, 'Valor emitido antes do abatimento de R$ 150,00 referente a reparo hidráulico; substituído pelo ZL-000017.'],
+            [16, 'cedro', '2026-09', 180000, '2026-09-10', 'pix', 0, 'Valor emitido antes do abatimento de R$ 150,00 referente a reparo hidráulico; substituído pelo KM-000017.'],
             [17, 'cedro', '2026-09', 165000, '2026-09-10', 'pix', 1, null],
             [18, 'loja', '2026-09', 150000, '2026-09-15', 'transferencia', 0, null],
             [19, 'kitnet', '2026-10', 110000, '2026-10-03', 'pix', 0, null],
@@ -362,7 +367,7 @@ class DemoSeeder extends Seeder
                 'user_id' => $user->id,
                 'competency_id' => $comp->id,
                 'payment_id' => $cancelReason === null ? $linkedPayment?->id : null,
-                'number' => 'ZL-'.str_pad((string) $numInt, 6, '0', STR_PAD_LEFT),
+                'number' => 'KM-'.str_pad((string) $numInt, 6, '0', STR_PAD_LEFT),
                 'number_int' => $numInt,
                 'landlord_name' => $user->name,
                 'landlord_cpf' => $user->cpf,

@@ -28,7 +28,7 @@ class CnpjLookup
         }
 
         try {
-            $response = Http::timeout(6)->acceptJson()->get(config('zelo.cnpj_api_url')."/{$digits}");
+            $response = Http::timeout(6)->acceptJson()->get(config('kemora.cnpj_api_url')."/{$digits}");
         } catch (ConnectionException) {
             throw new CnpjLookupUnavailable;
         }

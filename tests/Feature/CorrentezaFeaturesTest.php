@@ -26,10 +26,10 @@ class CorrentezaFeaturesTest extends TestCase
 
         $this->seed(DemoSeeder::class);
 
-        $user = User::query()->where('email', 'demo@zelo.example')->firstOrFail();
+        $user = User::query()->where('email', 'demo@kemora.example')->firstOrFail();
         $this->assertSame('Marina Costa', $user->name);
         $this->assertSame('529.982.247-25', $user->cpf);
-        $this->assertSame('marina.costa@zelo.example', $user->pix_key);
+        $this->assertSame('marina.costa@kemora.example', $user->pix_key);
 
         $this->assertSame(4, $user->properties()->count());
         $this->assertSame(8, $user->expenses()->count());
@@ -38,11 +38,11 @@ class CorrentezaFeaturesTest extends TestCase
         $receipts = Receipt::query()->where('user_id', $user->id)->orderBy('number_int')->get();
         $this->assertCount(27, $receipts);
         $this->assertSame(range(1, 27), $receipts->pluck('number_int')->all());
-        $this->assertSame('ZL-000001', $receipts->first()->number);
-        $this->assertSame('ZL-000027', $receipts->last()->number);
+        $this->assertSame('KM-000001', $receipts->first()->number);
+        $this->assertSame('KM-000027', $receipts->last()->number);
 
-        $r16 = $receipts->firstWhere('number', 'ZL-000016');
-        $r17 = $receipts->firstWhere('number', 'ZL-000017');
+        $r16 = $receipts->firstWhere('number', 'KM-000016');
+        $r17 = $receipts->firstWhere('number', 'KM-000017');
         $this->assertNotNull($r16);
         $this->assertNotNull($r17);
         $this->assertTrue($r16->isCancelled());
@@ -74,7 +74,7 @@ class CorrentezaFeaturesTest extends TestCase
         CarbonImmutable::setTestNow('2026-12-08');
 
         $this->seed(DemoSeeder::class);
-        $user = User::query()->where('email', 'demo@zelo.example')->firstOrFail();
+        $user = User::query()->where('email', 'demo@kemora.example')->firstOrFail();
 
         $calc = CarneLeao::estimate(680000, 9500);
         $this->assertSame(670500, $calc['base_cents']);
@@ -204,23 +204,23 @@ class CorrentezaFeaturesTest extends TestCase
         CarbonImmutable::setTestNow('2026-12-08');
 
         $this->seed(DemoSeeder::class);
-        $user = User::query()->where('email', 'demo@zelo.example')->firstOrFail();
+        $user = User::query()->where('email', 'demo@kemora.example')->firstOrFail();
         $apto = Property::query()->where('user_id', $user->id)->where('nickname', 'Apto. 302')->firstOrFail();
         $contract = $apto->contracts()->firstOrFail();
 
-        $payload = BrCode::payload('marina.costa@zelo.example', 'Marina Costa', 'Belo Horizonte', 240000, 'ZELO20261202');
+        $payload = BrCode::payload('marina.costa@kemora.example', 'Marina Costa', 'Belo Horizonte', 240000, 'KEM20261202');
         $this->assertStringStartsWith('000201', $payload);
         $this->assertStringContainsString('br.gov.bcb.pix', $payload);
-        $this->assertStringContainsString('marina.costa@zelo.example', $payload);
+        $this->assertStringContainsString('marina.costa@kemora.example', $payload);
         $this->assertStringContainsString('2400.00', $payload);
 
         $response = $this->actingAs($user)->get(route('portal.show', $contract));
         $response->assertOk();
         $response->assertSee('Clara Mendes');
         $response->assertSee('Apto. 302');
-        $response->assertSee('marina.costa@zelo.example');
+        $response->assertSee('marina.costa@kemora.example');
         $response->assertSee('br.gov.bcb.pix');
-        $response->assertSee('ZL-000027');
+        $response->assertSee('KM-000027');
         $response->assertSee('Baixar 2ª via em PDF');
 
         CarbonImmutable::setTestNow();
@@ -231,7 +231,7 @@ class CorrentezaFeaturesTest extends TestCase
         CarbonImmutable::setTestNow('2026-12-08');
 
         $this->seed(DemoSeeder::class);
-        $user = User::query()->where('email', 'demo@zelo.example')->firstOrFail();
+        $user = User::query()->where('email', 'demo@kemora.example')->firstOrFail();
         $kitnet = Property::query()->where('user_id', $user->id)->where('nickname', 'Kitnet Centro')->firstOrFail();
         $comp = Competency::query()
             ->where('contract_id', $kitnet->contracts()->firstOrFail()->id)
@@ -247,7 +247,7 @@ class CorrentezaFeaturesTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('born_receipt_id');
 
-        $receipt = Receipt::query()->where('user_id', $user->id)->where('number', 'ZL-000028')->first();
+        $receipt = Receipt::query()->where('user_id', $user->id)->where('number', 'KM-000028')->first();
         $this->assertNotNull($receipt);
         $this->assertSame(110000, $receipt->amount_cents);
 
