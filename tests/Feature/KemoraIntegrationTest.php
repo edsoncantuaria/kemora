@@ -9,11 +9,13 @@ use App\Models\Contract;
 use App\Models\Property;
 use App\Models\Receipt;
 use App\Models\User;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class KemoraIntegrationTest extends TestCase
@@ -194,5 +196,25 @@ class KemoraIntegrationTest extends TestCase
         $this->get('/idioma/en?redirect=//evil.example')->assertRedirect(route('home'));
         $this->get('/idioma/xx')->assertRedirect();
         $this->assertSame('en', session('locale'));
+    }
+
+    public function test_inquilino_abre_o_portal_por_link_assinado_sem_conta(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $property = Property::query()->where('nickname', 'Apto. 302')->firstOrFail();
+        $contract = $property->contracts()->firstOrFail();
+
+        $this->get('/inquilino/'.$contract->id)->assertForbidden();
+
+        $url = URL::temporarySignedRoute('portal.public', now()->addDay(), ['contract' => $contract->id]);
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('br.gov.bcb.pix')
+            ->assertSee('/recibo/', false)
+            ->assertDontSee(route('contracts.show', $contract), false)
+            ->assertDontSee('/recibos/', false);
+
+        $this->travel(2)->days();
+        $this->get($url)->assertForbidden();
     }
 }

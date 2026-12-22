@@ -21,7 +21,7 @@ Kemora es una aplicación web para quien alquila por su cuenta de 1 a 10 inmuebl
 - **Mes:** alquileres cobrados, atrasados y por vencer en filas densas; pago total, parcial o en cuotas (2–12x); código Pix estático y QR del saldo pendiente.
 - **Cartera:** inmuebles con foto, contratos, el año en una línea, control de documentos, beneficio real y simulador de reajuste (IPCA, IGP-M, INPC o valor fijo).
 - **Recibos:** uno por pago, secuencia `KM-000001…`, PDF A4, enlace firmado de 30 días, WhatsApp, correo y anulación con motivo.
-- **Página del inquilino:** próximo alquiler, saldo, Pix y copia del recibo.
+- **Página del inquilino:** próximo alquiler, saldo, Pix y copia del recibo, mediante enlace firmado de 30 días (sin cuenta).
 - **Informes:** totales del año, gastos, Carnê-Leão estimado, CSV y copia JSON.
 - **Contratos de servicios:** generador de modelo con CPF/CNPJ validado y PDF.
 

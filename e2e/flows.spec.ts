@@ -131,6 +131,16 @@ test('jornada completa: cadastro, imóvel com foto, recebimentos, recibos e volt
     await page.locator('dialog[open]').getByRole('button', { name: 'Remover' }).click();
     await expect(page.getByRole('cell', { name: /Reparo da torneira/ })).toHaveCount(0);
 
+    // Inquilino abre o link assinado sem conta
+    await page.goto(contractUrl.replace('/contratos/', '/portal/'));
+    const share = await page.locator('#portal-share-url').innerText();
+    const tenant = await browser.newContext({ locale: 'pt-BR' });
+    const tenantPage = await tenant.newPage();
+    await tenantPage.goto(share.trim());
+    await expect(tenantPage.getByRole('heading', { name: 'Portal do inquilino' })).toBeVisible();
+    await expect(tenantPage.getByRole('link', { name: 'Baixar 2ª via em PDF' })).toBeVisible();
+    await tenant.close();
+
     // Comando rápido
     await page.keyboard.press('Control+k');
     await page.getByRole('combobox', { name: 'Buscar ou ir para…' }).fill('Figueira');

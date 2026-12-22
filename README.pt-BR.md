@@ -21,7 +21,7 @@ Kemora é uma aplicação web para quem aluga por conta própria de 1 a 10 imóv
 - **Mês:** aluguéis recebidos, atrasados e a vencer em linhas densas; recebimento integral, parcial ou parcelado (2–12x); Pix copia e cola estático e QR Code do saldo em aberto.
 - **Carteira:** imóveis com foto, contratos, o ano em uma linha, conferência de documentos, lucro real e simulador de reajuste (IPCA, IGP-M, INPC ou valor fixo).
 - **Recibos:** um por pagamento, sequência `KM-000001…`, PDF A4, link assinado de 30 dias, WhatsApp, e-mail e cancelamento com motivo.
-- **Página do inquilino:** próximo aluguel, saldo, Pix e 2ª via do recibo.
+- **Página do inquilino:** próximo aluguel, saldo, Pix e 2ª via do recibo, por link assinado de 30 dias (sem conta).
 - **Relatórios:** totais do ano, despesas, carnê-leão estimado, CSV e backup JSON.
 - **Contratos de serviço:** gerador de modelo com CPF/CNPJ validado e PDF.
 

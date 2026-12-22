@@ -170,6 +170,12 @@ async function captureReview(open, shot) {
             await visit(page, url, name);
             await shot(page, `${name}-${size}`, reviewDir, true);
         }
+        await visit(page, targets.portal, 'portal');
+        const share = (await page.locator('#portal-share-url').innerText()).trim();
+        const tenant = await open(viewport, theme);
+        await visit(tenant, share, 'portal do inquilino');
+        await shot(tenant, `inquilino-${size}`, reviewDir, true);
+        await tenant.context().close();
         await visit(page, '/painel', 'painel');
         await page.getByRole('button', { name: 'Registrar recebimento' }).first().click();
         await page.waitForTimeout(400);

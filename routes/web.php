@@ -32,6 +32,10 @@ Route::get('/recibo/{receipt}/pdf', [ReceiptController::class, 'publicPdf'])
     ->middleware('signed')
     ->name('receipts.public-pdf');
 
+Route::get('/inquilino/{contract}', [PortalController::class, 'publicShow'])
+    ->middleware('signed')
+    ->name('portal.public');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/registro', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/registro', [RegisteredUserController::class, 'store'])->middleware('throttle:register');

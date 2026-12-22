@@ -10,6 +10,7 @@ use App\Models\Receipt;
 use App\Services\CompetencySynchronizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class PortalController extends Controller
@@ -18,6 +19,24 @@ class PortalController extends Controller
     {
         $this->authorize('view', $contract);
 
+        $expiresAt = now()->addDays(30);
+
+        return $this->render($contract, $synchronizer, [
+            'public' => false,
+            'shareUrl' => URL::temporarySignedRoute('portal.public', $expiresAt, ['contract' => $contract->id]),
+            'shareUntil' => $expiresAt,
+        ]);
+    }
+
+    /** Acesso do inquilino por link assinado, sem conta. */
+    public function publicShow(Contract $contract, CompetencySynchronizer $synchronizer): View
+    {
+        return $this->render($contract, $synchronizer, ['public' => true, 'shareUrl' => null, 'shareUntil' => null]);
+    }
+
+    /** @param array<string, mixed> $access */
+    private function render(Contract $contract, CompetencySynchronizer $synchronizer, array $access): View
+    {
         $today = CarbonImmutable::today('America/Sao_Paulo');
         $currentMonth = $today->startOfMonth();
 
@@ -78,7 +97,7 @@ class PortalController extends Controller
 
         $history = $contract->competencies->take(12);
 
-        return view('portal.show', [
+        return view('portal.show', $access + [
             'contract' => $contract,
             'property' => $contract->property,
             'landlord' => $user,

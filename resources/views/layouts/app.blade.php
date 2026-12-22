@@ -1,7 +1,7 @@
 @php
     $user = auth()->user();
     $locale = str_replace('_', '-', app()->getLocale());
-    $public = request()->routeIs('home', 'login', 'register', 'password.*', 'receipts.public');
+    $public = request()->routeIs('home', 'login', 'register', 'password.*', 'receipts.public', 'portal.public');
     $showAppNav = $user && ! $public && ! request()->routeIs('onboarding');
     $pageTitle = isset($title) ? $title.' — Kemora' : __('Kemora — aluguéis do mês em um só lugar');
     $pageDescription = $description ?? __('Acompanhe o que foi recebido, o que está atrasado e o que vence. Emita recibos numerados em PDF.');
@@ -95,7 +95,7 @@
                         @csrf
                         <button type="submit" class="btn btn-sm">{{ __('Sair') }}</button>
                     </form>
-                @elseif (! request()->routeIs('login', 'receipts.public'))
+                @elseif (! request()->routeIs('login', 'receipts.public', 'portal.public'))
                     <a class="btn btn-quiet btn-sm" href="{{ route('login') }}">{{ __('Entrar') }}</a>
                 @endif
             </div>
