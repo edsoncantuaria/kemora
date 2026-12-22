@@ -134,3 +134,30 @@ test('diálogo de recebimento é acessível e fecha com Esc', async ({ page }) =
     await page.keyboard.press('Escape');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
+
+test('inglês e espanhol cabem em 390px sem cortar o conteúdo', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setTheme(page, 'light');
+    await loginAsDemo(page);
+
+    for (const locale of ['en', 'es'] as const) {
+        await page.goto(`/idioma/${locale}?redirect=%2Fpainel`);
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        for (const url of [
+            '/',
+            '/painel',
+            '/imoveis',
+            '/imoveis/novo',
+            '/recibos',
+            '/relatorios',
+            '/servicos/contratos',
+            '/servicos/contratos/novo',
+            '/conta',
+        ]) {
+            await page.goto(url);
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            await assertNoHorizontalOverflow(page);
+        }
+    }
+});
