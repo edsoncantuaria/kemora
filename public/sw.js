@@ -1,7 +1,6 @@
-const CACHE = 'zelo-v2';
+const CACHE = 'kemora-v1';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [
-  '/',
   OFFLINE_URL,
   '/favicon.svg',
   '/icon.svg',
