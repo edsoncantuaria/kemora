@@ -6,6 +6,7 @@ use App\Mail\ReceiptMail;
 use App\Mail\RentReminderMail;
 use App\Models\Competency;
 use App\Models\Contract;
+use App\Models\Expense;
 use App\Models\Property;
 use App\Models\Receipt;
 use App\Models\User;
@@ -216,5 +217,19 @@ class KemoraIntegrationTest extends TestCase
 
         $this->travel(2)->days();
         $this->get($url)->assertForbidden();
+    }
+
+    public function test_remover_despesa_pode_ser_desfeito_apenas_pelo_dono(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $owner = User::query()->where('email', 'demo@kemora.example')->firstOrFail();
+        $expense = Expense::query()->where('user_id', $owner->id)->firstOrFail();
+
+        $this->actingAs($owner)->delete(route('expenses.destroy', $expense))->assertSessionHas('undo');
+        $this->assertSoftDeleted($expense);
+
+        $this->actingAs(User::factory()->create())->post(route('expenses.restore', $expense->id))->assertForbidden();
+        $this->actingAs($owner)->post(route('expenses.restore', $expense->id))->assertRedirect();
+        $this->assertNotSoftDeleted($expense);
     }
 }

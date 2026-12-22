@@ -75,6 +75,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/imoveis/{property}', [PropertyController::class, 'update'])->name('properties.update');
     Route::post('/imoveis/{property}/despesas', [ExpenseController::class, 'store'])->name('expenses.store');
     Route::delete('/despesas/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    Route::post('/despesas/{expense}/restaurar', [ExpenseController::class, 'restore'])->withTrashed()->name('expenses.restore');
 
     Route::get('/imoveis/{property}/contratos/novo', [ContractController::class, 'create'])->name('contracts.create');
     Route::post('/imoveis/{property}/contratos', [ContractController::class, 'store'])->name('contracts.store');
@@ -108,6 +109,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/servicos/contratos/{contract}/editar', [ServiceContractController::class, 'edit'])->name('service-contracts.edit');
     Route::put('/servicos/contratos/{contract}', [ServiceContractController::class, 'update'])->name('service-contracts.update');
     Route::delete('/servicos/contratos/{contract}', [ServiceContractController::class, 'destroy'])->name('service-contracts.destroy');
+    Route::post('/servicos/contratos/{contract}/restaurar', [ServiceContractController::class, 'restore'])->withTrashed()->name('service-contracts.restore');
     Route::get('/servicos/contratos/{contract}/pdf', [ServiceContractController::class, 'pdf'])->name('service-contracts.pdf');
 
     Route::get('/exportar/competencias.csv', [ExportController::class, 'csv'])->name('export.csv');

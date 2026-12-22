@@ -8,6 +8,7 @@
 - **Nova identidade e navegação:** rail lateral com rótulos, carteira ao lado do conteúdo, comando rápido (Ctrl/Cmd+K), barra inferior no celular, Literata + DM Sans, controles próprios e tema claro/escuro.
 - **Idiomas:** inglês (padrão), português e espanhol.
 - **Portal do inquilino acessível ao inquilino** por link assinado de 30 dias (antes exigia o login do proprietário).
+- **Desfazer** a remoção de despesa e de contrato de serviço.
 - **Imóvel com foto**, envio de recibo e lembrete por SMTP, API `/api/v1` com token e webhook de pagamentos assinado.
 - **QR Code Pix legível:** o desenho anterior era apenas decorativo e não podia ser lido por aplicativos de banco.
 - **Correções:** confirmação de senha no cadastro, diálogos centralizados, tabelas no celular.

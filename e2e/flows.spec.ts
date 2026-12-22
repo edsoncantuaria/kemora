@@ -130,6 +130,8 @@ test('jornada completa: cadastro, imóvel com foto, recebimentos, recibos e volt
     await page.getByRole('button', { name: 'Remover despesa Reparo da torneira' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Remover' }).click();
     await expect(page.getByRole('cell', { name: /Reparo da torneira/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Desfazer' }).click();
+    await expect(page.getByRole('cell', { name: /Reparo da torneira/ }).first()).toBeVisible();
 
     // Inquilino abre o link assinado sem conta
     await page.goto(contractUrl.replace('/contratos/', '/portal/'));

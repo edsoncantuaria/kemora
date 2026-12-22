@@ -71,6 +71,13 @@
                     </button>
                 </header>
                 <main id="content" class="page" tabindex="-1">
+                    @if (session('undo'))
+                    <form method="POST" action="{{ session('undo') }}" class="notice notice-ok row row-between" style="margin-bottom:14px;">
+                        @csrf
+                        <span>{{ session('status') }}</span>
+                        <button type="submit" class="btn btn-sm">{{ __('Desfazer') }}</button>
+                    </form>
+                    @endif
                     @include('partials.errors')
                     @yield('content')
                 </main>

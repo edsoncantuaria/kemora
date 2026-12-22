@@ -105,7 +105,19 @@ class ServiceContractController extends Controller
 
         return redirect()
             ->route('service-contracts.index')
-            ->with('status', __('Contrato de serviço removido.'));
+            ->with('status', __('Contrato de serviço removido.'))
+            ->with('undo', route('service-contracts.restore', $contract));
+    }
+
+    public function restore(ServiceContract $contract): RedirectResponse
+    {
+        $this->authorize('delete', $contract);
+
+        $contract->restore();
+
+        return redirect()
+            ->route('service-contracts.show', $contract)
+            ->with('status', __('Remoção desfeita.'));
     }
 
     public function pdf(ServiceContract $contract, ServiceContractRenderer $renderer)

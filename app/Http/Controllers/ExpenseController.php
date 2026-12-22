@@ -57,7 +57,17 @@ class ExpenseController extends Controller
 
         $expense->delete();
 
-        return back()->with('status', __('Despesa removida.'));
+        return back()->with('status', __('Despesa removida.'))
+            ->with('undo', route('expenses.restore', $expense));
+    }
+
+    public function restore(Expense $expense): RedirectResponse
+    {
+        $this->authorize('delete', $expense);
+
+        $expense->restore();
+
+        return back()->with('status', __('Remoção desfeita.'));
     }
 
     private function parseAmountToCents(string $value): ?int
