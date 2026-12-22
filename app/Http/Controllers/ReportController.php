@@ -61,7 +61,6 @@ class ReportController extends Controller
 
         // Recebido por mês (1..12) derivado de payments.paid_on
         $monthlyBars = [];
-        $monthNamesShort = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
         $maxMonthCents = 1;
 
         for ($m = 1; $m <= 12; $m++) {
@@ -80,8 +79,8 @@ class ReportController extends Controller
             $monthlyBars[] = [
                 'month' => $m,
                 'ym' => $ym,
-                'short' => $monthNamesShort[$m - 1],
-                'label' => ucfirst(CarbonImmutable::create($year, $m, 1)->locale('pt_BR')->translatedFormat('F/Y')),
+                'short' => CarbonImmutable::create($year, $m, 1)->locale(app()->getLocale())->translatedFormat('M'),
+                'label' => ucfirst(CarbonImmutable::create($year, $m, 1)->locale(app()->getLocale())->translatedFormat('F/Y')),
                 'received_cents' => $receivedCents,
                 'due_cents' => $dueCents,
                 'is_current' => $ym === $today->format('Y-m'),

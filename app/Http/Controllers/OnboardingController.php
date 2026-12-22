@@ -67,6 +67,6 @@ class OnboardingController extends Controller
             $synchronizer->sync($contract, CarbonImmutable::today('America/Sao_Paulo')->startOfMonth());
         }
 
-        return redirect()->route('dashboard')->with('status', 'Tudo pronto. Seu primeiro imóvel foi cadastrado.');
+        return redirect()->route('dashboard')->with('status', __('Tudo pronto. Primeiro imóvel cadastrado.'));
     }
 }

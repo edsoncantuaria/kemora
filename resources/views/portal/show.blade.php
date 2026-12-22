@@ -1,167 +1,109 @@
-@extends('layouts.app', ['title' => 'Portal do inquilino — '.$contract->tenant_name])
+@extends('layouts.app', ['title' => __('Portal do inquilino').' — '.$contract->tenant_name])
 
 @section('content')
     @php
+        $locale = app()->getLocale();
+        $brl = fn (int $cents): string => 'R$ '.number_format($cents / 100, 2, ',', '.');
+        $date = fn ($value): string => \Carbon\CarbonImmutable::parse($value)->format('d/m/Y');
         $heroComp = $openComp ?? $currentComp;
         $heroVisual = $heroComp?->visualStatus($today);
         $heroPaid = $currentComp && $currentComp->isPaid() && $openComp === null;
-        $heroRemaining = $openComp ? $openComp->remainingCents() : 0;
     @endphp
 
     <div class="page-head">
-        <div>
-            <div class="eyebrow">Portal do inquilino · {{ $contract->tenant_name }}</div>
-            <h1>Seu aluguel, sem ligar para ninguém</h1>
-            <p class="page-lead">Próximo vencimento, Pix copia e cola, recibo atual e o histórico mês a mês.</p>
-        </div>
-        <div class="head-actions">
-            <a href="{{ route('contracts.show', $contract) }}" class="btn btn-sec btn-sm">← Voltar ao contrato</a>
+        <div class="row">
+            <x-thumb :property="$property" large />
+            <div>
+                <a class="crumb" href="{{ route('contracts.show', $contract) }}"><x-icon name="chevron-left" :size="14" />{{ __('Voltar ao contrato') }}</a>
+                <h1>{{ __('Portal do inquilino') }}</h1>
+                <p>{{ $contract->tenant_name }} · {{ $property->nickname }} · {{ $property->address }}</p>
+            </div>
         </div>
     </div>
 
     <div class="stack">
-        {{-- Hero do portal --}}
-        <section class="card portal-hero">
-            <div>
-                <div class="flow-label">
+        <div class="grid-2">
+            <section class="sheet sheet-pad">
+                <div class="sheet-head">
+                    <h2>
+                        @if ($nextInstallment) {{ __('Próxima parcela') }} ({{ $nextInstallment->kindLabel() }})
+                        @elseif ($openComp && $openComp->isPartial()) {{ __('Resto a pagar') }}
+                        @else {{ __('Próximo aluguel') }}
+                        @endif
+                    </h2>
+                    @if ($heroPaid)
+                        <x-status key="recebido" :label="__('Quitado')" />
+                    @elseif ($heroVisual)
+                        <x-status :key="$heroVisual['key']" />
+                    @endif
+                </div>
+                <b class="slip-value money">{{ $brl($pixAmountCents) }}</b>
+                <p class="muted">
                     @if ($nextInstallment)
-                        Próxima parcela ({{ $nextInstallment->kindLabel() }}) · {{ $property->nickname }}
-                    @elseif ($openComp && $openComp->isPartial())
-                        Resto a pagar · {{ $property->nickname }}
+                        {{ __('vence :date', ['date' => $date($nextInstallment->due_on)]) }}
                     @else
-                        Próximo aluguel · {{ $property->nickname }}
+                        {{ __('vence dia :day', ['day' => str_pad((string) $contract->due_day, 2, '0', STR_PAD_LEFT)]) }}
+                        @if ($heroComp) · {{ $heroComp->referenceLabel() }} @endif
                     @endif
-                </div>
-                <div class="ph-valor tnum">
-                    R$ {{ number_format($pixAmountCents / 100, 2, ',', '.') }}
-                </div>
-                <div class="ph-vence">
-                    @if ($nextInstallment)
-                        Vence em {{ \Carbon\CarbonImmutable::parse($nextInstallment->due_on)->format('d/m/Y') }}
-                    @else
-                        Vence dia {{ str_pad((string) $contract->due_day, 2, '0', STR_PAD_LEFT) }}
-                        @if ($heroComp) de {{ mb_strtolower($heroComp->referenceLabel()) }} @endif
-                    @endif
-                    @if ($openComp && $openComp->isPartial())
-                        · já recebido R$ {{ number_format($openComp->receivedCents() / 100, 2, ',', '.') }}
-                    @endif
-                    · {{ $property->nickname }} · {{ $property->address }}
-                </div>
-            </div>
-
-            <div class="portal-hero-status">
-                @if ($heroPaid)
-                    <span class="pill p-recebido">✓ {{ mb_strtoupper($currentComp->reference_month->locale('pt_BR')->translatedFormat('F')) }} QUITADO</span>
-                    <span class="muted" style="font-size:13px;">
-                        Pago em {{ \Carbon\CarbonImmutable::parse($currentComp->received_at)->format('d/m/Y') }} via {{ $currentComp->paymentMethodLabel() }}
-                    </span>
-                @elseif ($heroVisual)
-                    <span class="pill {{ $heroVisual['pill_class'] }}">{{ $heroVisual['label'] }}</span>
-                    <span class="muted" style="font-size:13px;">{{ $heroVisual['sub'] }}</span>
-                @endif
-            </div>
-        </section>
-
-        {{-- Fix #6: grid-2--start impede esticamento vazio da coluna "Pagar o próximo", e completa com status + 2ª via PDF --}}
-        <div class="grid-2 grid-2--start">
-            <section class="card card-pad">
-                <div class="card-head">
-                    <h2>Pagar o próximo</h2>
-                    <span class="pill p-aberto">PIX MANUAL</span>
-                </div>
-
-                @if ($pixPayload !== '')
-                    <div class="pix-box">
-                        <div class="pix-qr">{!! $pixQrSvg !!}</div>
-                        <div style="min-width:0;flex:1;">
-                            <strong style="font-size:13px;">Pix copia e cola</strong>
-                            <div class="pix-code" id="portal-pix-code" tabindex="0" aria-label="Código Pix copia e cola">{{ $pixPayload }}</div>
-                            <button type="button" class="btn btn-sec btn-sm mt-2" data-copy-text="{{ $pixPayload }}" data-copy-msg="Pix copia e cola copiado.">
-                                Copiar Pix
-                            </button>
-                        </div>
-                    </div>
-                @else
-                    <p class="muted" style="font-size:14px;">
-                        Cadastre sua chave Pix em <a href="{{ route('account.show') }}">Conta</a> para gerar o Pix copia e cola automaticamente neste portal.
-                    </p>
-                @endif
-
-                <p class="muted mt-3" style="font-size:13px;">
-                    Depois de pagar, avise o locador: o recibo aparece aqui assim que ele marca o recebimento.
+                    @if ($openComp && $openComp->isPartial()) · {{ __('recebido :amount', ['amount' => $brl($openComp->receivedCents())]) }} @endif
+                    @if ($heroPaid) · {{ __('paga em :date', ['date' => $date($currentComp->received_at)]) }} · {{ $currentComp->paymentMethodLabel() }} @endif
                 </p>
 
-                <hr class="hr">
-
-                <div class="resumo-linha">
-                    <span>Situação atual</span>
-                    <b>
-                        @if ($heroPaid)
-                            Quitado ({{ $currentComp->paymentMethodLabel() }})
-                        @elseif ($openComp && $openComp->isPartial())
-                            Parcial · resta R$ {{ number_format($heroRemaining / 100, 2, ',', '.') }}
-                        @else
-                            Aguardando pagamento manual
-                        @endif
-                    </b>
-                </div>
-                <div class="resumo-linha">
-                    <span>Chave Pix do locador</span>
-                    <b>{{ $landlord->pix_key ?: 'Não cadastrada' }}</b>
-                </div>
-
-                @if ($upcomingInstallments->isNotEmpty())
-                    <hr class="hr">
-                    <div class="muted" style="font-size:11.5px;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;">PRÓXIMAS PARCELAS</div>
-                    @foreach ($upcomingInstallments as $inst)
-                        <div class="resumo-linha">
-                            <span>{{ $inst->kindLabel() }} · vence <span class="tnum">{{ \Carbon\CarbonImmutable::parse($inst->due_on)->format('d/m/Y') }}</span></span>
-                            <b class="tnum">{{ $inst->formattedAmount() }}</b>
+                @if ($pixPayload !== '')
+                    <div class="pix" style="margin-top:14px;">
+                        <div class="pix-qr">{!! $pixQrSvg !!}</div>
+                        <div class="pix-body">
+                            <b>{{ __('Pix copia e cola') }}</b>
+                            <div class="pix-code" id="portal-pix-code" tabindex="0" aria-label="{{ __('Código Pix copia e cola') }}">{{ $pixPayload }}</div>
+                            <button type="button" class="btn btn-sm" data-copy-text="{{ $pixPayload }}" data-copy-msg="{{ __('Pix copiado.') }}"><x-icon name="copy" :size="14" />{{ __('Copiar Pix') }}</button>
                         </div>
-                    @endforeach
+                    </div>
+                    <p class="muted small">{{ __('Após o pagamento, avise quem recebe: o recibo aparece aqui quando o recebimento for registrado.') }}</p>
+                @else
+                    <p class="muted">{{ __('Cadastre a chave Pix em') }} <a href="{{ route('account.show') }}">{{ __('Conta') }}</a> {{ __('para gerar o copia e cola neste portal.') }}</p>
                 @endif
 
+                <div class="defs" style="margin-top:12px;">
+                    <div class="def"><span>{{ __('Chave Pix de quem recebe') }}</span><b>{{ $landlord->pix_key ?: __('Não cadastrada') }}</b></div>
+                    @foreach ($upcomingInstallments as $inst)
+                        <div class="def"><span>{{ $inst->kindLabel() }} · {{ __('vence :date', ['date' => $date($inst->due_on)]) }}</span><b class="money">{{ $inst->formattedAmount() }}</b></div>
+                    @endforeach
+                </div>
+
                 @if ($latestReceipt)
-                    <div class="row mt-4">
-                        <a href="{{ route('receipts.pdf', $latestReceipt) }}" class="btn btn-sm">Baixar 2ª via em PDF</a>
-                        <a href="{{ route('receipts.show', $latestReceipt) }}" class="btn btn-sec btn-sm">Abrir {{ $latestReceipt->number }}</a>
+                    <div class="row" style="margin-top:12px;">
+                        <a href="{{ route('receipts.pdf', $latestReceipt) }}" class="btn btn-primary"><x-icon name="file-down" :size="16" />{{ __('Baixar 2ª via em PDF') }}</a>
+                        <a href="{{ route('receipts.show', $latestReceipt) }}" class="btn">{{ __('Abrir :number', ['number' => $latestReceipt->number]) }}</a>
                     </div>
                 @endif
             </section>
 
-            <section class="card card-pad">
-                <div class="card-head">
-                    <h2>Histórico mês a mês</h2>
-                </div>
-                @if ($history->isEmpty())
-                    <p class="muted">Nenhuma competência registrada ainda.</p>
-                @else
-                    @foreach ($history as $comp)
-                        @php
-                            $vis = $comp->visualStatus($today);
-                            $activeRecs = $comp->activeReceipts;
-                        @endphp
-                        <div class="resumo-linha resumo-linha--wrap">
+            <section class="sheet sheet-pad">
+                <div class="sheet-head"><h2>{{ __('Histórico mês a mês') }}</h2></div>
+                <div class="defs">
+                    @forelse ($history as $comp)
+                        @php $vis = $comp->visualStatus($today); $receipts = $comp->activeReceipts; @endphp
+                        <div class="def" style="align-items:center; flex-wrap:wrap;">
                             <span>
-                                {{ ucfirst($comp->referenceLabel()) }}
-                                @if ($comp->isPartial())
-                                    <span class="muted tnum" style="font-size:12px;">(recebido R$ {{ number_format($comp->receivedCents() / 100, 2, ',', '.') }})</span>
-                                @endif
+                                {{ \Illuminate\Support\Str::ucfirst($comp->referenceLabel()) }}
+                                @if ($comp->isPartial()) <span class="small">({{ __('recebido :amount', ['amount' => $brl($comp->receivedCents())]) }})</span> @endif
                             </span>
-                            <span class="portal-hist-right">
-                                <span class="pill {{ $vis['pill_class'] }}">{{ $vis['label'] }}</span>
-                                <b class="tnum">R$ {{ number_format($comp->amount_cents / 100, 2, ',', '.') }}</b>
-                                @if ($activeRecs->count() > 1)
-                                    @foreach ($activeRecs as $rec)
-                                        <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $rec) }}">{{ $rec->number }}</a>
+                            <span class="row">
+                                <x-status :key="$vis['key']" />
+                                <b class="money">{{ $brl((int) $comp->amount_cents) }}</b>
+                                @if ($receipts->count() > 1)
+                                    @foreach ($receipts as $rec)
+                                        <a class="btn btn-sm" href="{{ route('receipts.show', $rec) }}">{{ $rec->number }}</a>
                                     @endforeach
                                 @elseif ($comp->receipt)
-                                    <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">2ª via</a>
+                                    <a class="btn btn-sm" href="{{ route('receipts.show', $comp->receipt) }}">{{ __('2ª via') }}</a>
                                 @endif
                             </span>
                         </div>
-                    @endforeach
-                @endif
+                    @empty
+                        <p class="muted">{{ __('Nenhuma competência registrada ainda.') }}</p>
+                    @endforelse
+                </div>
             </section>
         </div>
 

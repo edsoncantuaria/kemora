@@ -24,14 +24,14 @@ class AccountController extends Controller
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [
-            'current_password.current_password' => 'A senha atual não confere.',
+            'current_password.current_password' => __('A senha atual não confere.'),
         ]);
 
         $request->user()->update([
             'password' => Hash::make($data['password']),
         ]);
 
-        return back()->with('status', 'Senha atualizada.');
+        return back()->with('status', __('Senha atualizada.'));
     }
 
     public function updateProfile(Request $request): RedirectResponse
@@ -45,7 +45,7 @@ class AccountController extends Controller
 
         $request->user()->update($data);
 
-        return back()->with('status', 'Dados atualizados.');
+        return back()->with('status', __('Dados atualizados.'));
     }
 
     public function regenerateApiToken(Request $request): RedirectResponse
@@ -62,7 +62,7 @@ class AccountController extends Controller
         $request->validate([
             'password' => ['required', 'current_password'],
         ], [
-            'password.current_password' => 'A senha não confere.',
+            'password.current_password' => __('A senha não confere.'),
         ]);
 
         $user = $request->user();
@@ -73,6 +73,6 @@ class AccountController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('status', 'Sua conta foi apagada.');
+        return redirect()->route('home')->with('status', __('Sua conta foi apagada.'));
     }
 }

@@ -1,37 +1,22 @@
-@extends('layouts.app', ['title' => 'Definir nova senha', 'hideGlobalErrors' => true])
+@extends('layouts.app', ['title' => __('Definir nova senha'), 'hideGlobalErrors' => true])
 
 @section('content')
     <div class="auth">
-        <div class="text-center mb-4">
-            <div class="eyebrow" style="justify-content:center;">Redefinir senha</div>
-            <h1 style="font-size:18px;">Definir nova senha</h1>
-            <p class="muted mt-2">Escolha uma senha nova com pelo menos 10 caracteres.</p>
-        </div>
-
-        <div class="card auth-card">
-            <form method="POST" action="{{ route('password.update') }}" class="stack" style="gap:14px;">
-                @csrf
-                <input type="hidden" name="token" value="{{ $token }}">
-
-                <div class="field">
-                    <label for="email">E-mail</label>
-                    <input class="input" id="email" name="email" type="email" value="{{ old('email', $email) }}" required autocomplete="email">
-                    @error('email') <span class="input-err">{{ $message }}</span> @enderror
-                </div>
-
-                <div class="field">
-                    <label for="password">Nova senha</label>
-                    <input class="input" id="password" name="password" type="password" required minlength="10" autofocus autocomplete="new-password">
-                    @error('password') <span class="input-err">{{ $message }}</span> @enderror
-                </div>
-
-                <div class="field">
-                    <label for="password_confirmation">Confirme a nova senha</label>
-                    <input class="input" id="password_confirmation" name="password_confirmation" type="password" required minlength="10" autocomplete="new-password">
-                </div>
-
-                <button type="submit" class="btn btn-block">Salvar nova senha</button>
-            </form>
-        </div>
+        <h1>{{ __('Definir nova senha') }}</h1>
+        <p>{{ __('Mínimo de 10 caracteres.') }}</p>
+        <form method="POST" action="{{ route('password.update') }}" class="sheet sheet-pad stack-sm" novalidate>
+            @csrf
+            <input type="hidden" name="token" value="{{ $token }}">
+            <x-field :label="__('E-mail')" for="email" name="email">
+                <input class="input" id="email" name="email" type="email" value="{{ old('email', $email) }}" data-required autocomplete="email">
+            </x-field>
+            <x-field :label="__('Nova senha')" for="password" name="password">
+                <input class="input" id="password" name="password" type="password" data-required minlength="10" autofocus autocomplete="new-password">
+            </x-field>
+            <x-field :label="__('Confirmar nova senha')" for="password_confirmation">
+                <input class="input" id="password_confirmation" name="password_confirmation" type="password" data-required data-match="password" autocomplete="new-password">
+            </x-field>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">{{ __('Salvar nova senha') }}</button>
+        </form>
     </div>
 @endsection

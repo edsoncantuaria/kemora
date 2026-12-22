@@ -104,13 +104,13 @@ class PropertyController extends Controller
                 'due_day' => ['required', 'integer', 'min:1', 'max:28'],
                 'starts_on' => ['required', 'date'],
             ], [
-                'due_day.min' => 'O dia de vencimento deve ser entre 1 e 28.',
-                'due_day.max' => 'O dia de vencimento deve ser entre 1 e 28.',
+                'due_day.min' => __('O dia de vencimento deve ser entre 1 e 28.'),
+                'due_day.max' => __('O dia de vencimento deve ser entre 1 e 28.'),
             ]);
 
             $cents = $this->parseBrlToCents($contractData['monthly_rent_brl']);
             if ($cents === null || $cents <= 0) {
-                return back()->withErrors(['monthly_rent_brl' => 'Informe um valor válido maior que zero.'])->withInput();
+                return back()->withErrors(['monthly_rent_brl' => __('Informe um valor válido maior que zero.')])->withInput();
             }
             $contractData['monthly_rent_cents'] = $cents;
         }
@@ -140,7 +140,7 @@ class PropertyController extends Controller
             $synchronizer->sync($contract, CarbonImmutable::today('America/Sao_Paulo')->startOfMonth());
         }
 
-        return redirect()->route('properties.index')->with('status', 'Imóvel cadastrado.');
+        return redirect()->route('properties.index')->with('status', __('Imóvel cadastrado.'));
     }
 
     public function edit(Property $property): View
@@ -170,7 +170,7 @@ class PropertyController extends Controller
             $photos->remove($property);
         }
 
-        return redirect()->route('properties.index')->with('status', 'Imóvel atualizado.');
+        return redirect()->route('properties.index')->with('status', __('Imóvel atualizado.'));
     }
 
     public function photo(Request $request, Property $property, PropertyPhotoService $photos): Response

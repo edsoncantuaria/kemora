@@ -1,53 +1,55 @@
-@extends('layouts.app', ['title' => 'Contratos de serviço'])
+@extends('layouts.app', ['title' => __('Contratos de serviço')])
 
 @section('content')
     <div class="page-head">
         <div>
-            <div class="eyebrow">Prestação de serviços · PJ/autônomo</div>
-            <h1>Contratos de serviço</h1>
-            <p class="page-lead">Modelo com cláusulas claras, preview e PDF.
-                <span class="info">
-                    <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre o modelo de contrato">i</button>
-                    <span class="popover" hidden>{{ $warning }} Não é contrato de locação nem proposta comercial.</span>
-                </span>
-            </p>
+            <h1>{{ __('Contratos de serviço') }}</h1>
+            <p>{{ __('Prestação de serviços, com cláusulas, preview e PDF. Não é contrato de locação.') }}</p>
         </div>
         <div class="head-actions">
-            <a href="{{ route('service-contracts.create') }}" class="btn">Novo contrato de serviço</a>
+            <a href="{{ route('service-contracts.create') }}" class="btn"><x-icon name="plus" :size="16" />{{ __('Novo contrato de serviço') }}</a>
         </div>
     </div>
 
-    <form method="GET" action="{{ route('service-contracts.index') }}" class="toolbar-bar mb-4" role="search">
-        <div class="toolbar-group">
-            <input type="search" name="q" value="{{ $search }}" class="input toolbar-search"
-                   placeholder="Buscar por contratante, contratado ou objeto…" aria-label="Buscar contratos de serviço">
-            <button type="submit" class="btn btn-sec">Buscar</button>
-        </div>
+    <div class="notice" style="margin-bottom:14px;"><x-icon name="info" /><div>{{ __($warning) }}</div></div>
+
+    <form method="GET" action="{{ route('service-contracts.index') }}" class="toolbar" role="search">
+        <input type="text" name="q" value="{{ $search }}" class="input" placeholder="{{ __('Contratante, contratado ou objeto…') }}" aria-label="{{ __('Buscar contratos de serviço') }}">
+        <button type="submit" class="btn"><x-icon name="search" :size="15" />{{ __('Buscar') }}</button>
     </form>
 
-    <section class="card" aria-label="Lista de contratos de serviço">
+    <section class="sheet" aria-label="{{ __('Lista de contratos de serviço') }}" style="margin-top:14px;">
         @if ($contracts->isEmpty())
-            <div class="empty-state">
-                <p>{{ $search !== '' ? 'Nenhum contrato encontrado para esta busca.' : 'Nenhum contrato de serviço gerado ainda.' }}</p>
-                <a href="{{ route('service-contracts.create') }}" class="btn">Gerar o primeiro contrato</a>
+            <div class="empty">
+                <x-icon name="file-text" :size="34" />
+                <b>{{ $search !== '' ? __('Nenhum contrato encontrado') : __('Nenhum contrato de serviço ainda') }}</b>
+                <a href="{{ route('service-contracts.create') }}" class="btn">{{ __('Gerar contrato') }}</a>
             </div>
         @else
-            @foreach ($contracts as $contract)
-                <div class="resumo-linha" style="padding: 12px 16px;">
-                    <span>
-                        <a href="{{ route('service-contracts.show', $contract) }}">
-                            <strong>{{ $contract->contractor_name }}</strong> × {{ $contract->provider_name }}
-                        </a>
-                        <br>
-                        <span class="muted">{{ \Illuminate\Support\Str::limit($contract->object, 90) }} · {{ $contract->paymentModeLabel() }}</span>
-                    </span>
-                    <b class="tnum">{{ $contract->formattedAmount() }}</b>
-                </div>
-            @endforeach
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>{{ __('Partes e objeto') }}</th><th>{{ __('Pagamento') }}</th><th class="right">{{ __('Valor') }}</th></tr></thead>
+                    <tbody>
+                        @foreach ($contracts as $contract)
+                            <tr>
+                                <td>
+                                    <a href="{{ route('service-contracts.show', $contract) }}"><b>{{ $contract->contractor_name }}</b> × {{ $contract->provider_name }}</a>
+                                    <div class="small muted">{{ \Illuminate\Support\Str::limit($contract->object, 90) }}</div>
+                                </td>
+                                <td>{{ __($contract->paymentModeLabel()) }}</td>
+                                <td class="right"><span class="money">{{ $contract->formattedAmount() }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         @endif
     </section>
 
     @if ($contracts->hasPages())
-        <div class="mt-4">{{ $contracts->links() }}</div>
+        <nav class="row row-between" aria-label="{{ __('Páginas') }}" style="margin-top:12px;">
+            @if ($contracts->previousPageUrl())<a class="btn btn-sm" href="{{ $contracts->previousPageUrl() }}">{{ __('Anteriores') }}</a>@else<span></span>@endif
+            @if ($contracts->nextPageUrl())<a class="btn btn-sm" href="{{ $contracts->nextPageUrl() }}">{{ __('Seguintes') }}</a>@endif
+        </nav>
     @endif
 @endsection

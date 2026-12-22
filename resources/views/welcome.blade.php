@@ -1,174 +1,109 @@
-@php
-    // Curva do rio (mesma fórmula usada no JS: base 85, amplitude 22, fase -0.6, viewBox 1200x170)
-    $rioPoints = [];
-    for ($x = -30; $x <= 1230; $x += 30) {
-        $rioPoints[] = $x.','.round(85 + 22 * sin((2 * M_PI * $x) / 1200 - 0.6), 1);
-    }
-    $rioPath = 'M '.implode(' L ', $rioPoints);
-    $rioDays = $today->daysInMonth;
-    $rioHojePct = round((($today->day - 1) / max($rioDays - 1, 1)) * 100, 2);
-@endphp
-
-@extends('layouts.app', [
-    'title' => 'Seu aluguel na conta',
-    'description' => 'O Zelo mostra o mês como um rio: o que já entrou, o que está a caminho e o recibo pronto no fim.',
-])
+@extends('layouts.app', ['description' => __('Acompanhe o que foi recebido, o que está atrasado e o que vence. Emita recibos numerados em PDF.')])
 
 @section('content')
-    <section class="hero reveal is-visible">
-        <div class="hero-copy">
-            <div class="eyebrow">O carnê do mês na correnteza · para locador pessoa física</div>
-            <h1>Seu aluguel na conta. <span class="flow-word">Sem planilha.</span></h1>
-            <p class="hero-sub">O mês corre como um rio: cada vencimento é um carimbo no carnê, o recebido acende e o recibo assenta numerado no fim.</p>
-            <div class="hero-cta">
-                <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="btn btn-lg">{{ auth()->check() ? 'Abrir painel do mês' : 'Criar conta grátis' }}</a>
-                <a href="{{ auth()->check() ? route('properties.create') : route('login') }}" class="btn btn-ghost btn-lg">{{ auth()->check() ? 'Cadastrar imóvel' : 'Entrar na demonstração' }}</a>
-            </div>
-            <div class="hero-proof">
-                <div class="hp">
-                    <b class="tnum">R$ {{ number_format($stats['received_year_cents'] / 100, 0, ',', '.') }}</b>
-                    <span>recebidos em {{ $stats['year'] }}</span>
+    @php
+        $monthName = \Illuminate\Support\Str::ucfirst($month->locale(app()->getLocale())->translatedFormat('F Y'));
+        $short = $month->locale(app()->getLocale())->translatedFormat('M');
+        $cta = auth()->check() ? [route('dashboard'), __('Abrir o mês')] : [route('register'), __('Criar conta')];
+        $rows = [
+            ['day' => '03', 'name' => 'Kitnet Centro', 'tenant' => 'Ana Souza', 'amount' => 'R$ 1.100,00', 'state' => 'late'],
+            ['day' => '05', 'name' => 'Apto. 302', 'tenant' => 'Clara Mendes', 'amount' => 'R$ 2.400,00', 'state' => 'paid'],
+            ['day' => '10', 'name' => 'Casa do Cedro', 'tenant' => 'João Ribeiro', 'amount' => 'R$ 1.800,00', 'state' => 'settles'],
+            ['day' => '15', 'name' => 'Loja da Praça', 'tenant' => 'Paulo Araújo', 'amount' => 'R$ 1.500,00', 'state' => 'due'],
+        ];
+    @endphp
+
+    <div class="landing">
+        <section class="landing-hero">
+            <h1>{{ __('Cada aluguel do mês, do vencimento ao recibo.') }}</h1>
+            <p>{{ __('Para quem aluga de 1 a 10 imóveis: veja o que entrou, o que atrasou e o que vence, registre o recebimento e entregue o recibo numerado em PDF.') }}</p>
+            <div><a class="btn btn-primary btn-lg" href="{{ $cta[0] }}">{{ $cta[1] }}</a></div>
+        </section>
+
+        <figure class="proof" style="margin:0" aria-label="{{ __('Exemplo do painel do mês: um recebimento é registrado e o recibo é emitido.') }}">
+            <div class="proof-window" aria-hidden="true">
+                <div class="proof-bar">
+                    <b>{{ $monthName }}</b>
+                    <span class="btn btn-primary btn-sm"><x-icon name="hand-coins" :size="15" />{{ __('Registrar recebimento') }}</span>
                 </div>
-                <div class="hp">
-                    <b class="tnum">{{ $stats['receipts_count'] }}</b>
-                    <span>recibos numerados</span>
-                </div>
-                <div class="hp">
-                    <b class="tnum">{{ $stats['skipped_count'] }}</b>
-                    <span>números pulados</span>
-                </div>
-                <div class="hp">
-                    <b class="tnum">{{ $stats['properties_count'] }}</b>
-                    <span>imóveis no fluxo</span>
-                </div>
-            </div>
-        </div>
-
-        {{-- O rio do mês: faixa verde em curva, vencimentos como carimbos, recibo no fim --}}
-        <div class="rio-mes"
-             role="group"
-             aria-label="Carnê do mês ao vivo: vencimentos de dia 1 a dia {{ $rioDays }}"
-             x-data="heroLiveBoard(@js($heroItems), {{ $stats['next_receipt_int'] }}, @js($stats['month_label']), @js($today->format('d/m/Y')), {{ $rioDays }}, {{ $today->day }})">
-            <div class="rio-head">
-                <b>{{ $stats['month_label'] }} · ao vivo</b>
-                <span class="pill" :class="hasLate ? 'p-vencido' : 'p-recebido'" x-text="hasLate ? '! ATRASADO' : '✓ EM DIA'">! ATRASADO</span>
-            </div>
-
-            <div class="rio-pista">
-                <svg class="rio-curva" viewBox="0 0 1200 170" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    <path class="rio-banda" d="{{ $rioPath }}"/>
-                    <path class="rio-fluxo" d="{{ $rioPath }}"/>
-                </svg>
-
-                <template x-for="(item, idx) in items" :key="item.id">
-                    <button type="button"
-                            class="rio-no"
-                            :class="noClass(item)"
-                            :style="`left:${rioLeftPct(idx)}%; top:${rioYpct(item)}%;`"
-                            :aria-pressed="String(selectedId === item.id)"
-                            @click="select(item.id)">
-                        <span class="rn-dia">dia <b x-text="item.due_day"></b></span>
-                        <span class="rn-nome" x-text="item.nickname"></span>
-                        <span class="rn-valor tnum" x-text="formatBRL(item.amount_cents)"></span>
-                        <span class="rn-estado" x-text="item.label"></span>
-                    </button>
-                </template>
-            </div>
-
-            <div class="rio-escala" aria-hidden="true">
-                <span>dia 1</span>
-                <span class="rio-hoje" :style="`left:${hojePct}%;`">HOJE · {{ $today->day }}</span>
-                <span>dia {{ $rioDays }}</span>
-            </div>
-
-            {{-- Fim do rio: a folha do recibo assenta com carimbo --}}
-            <div class="carne-folha">
-                <span class="carne-rot">Fim do rio · o recibo assenta aqui</span>
-                <div class="hero-receipt" :class="{ 'nascer': animating }">
-                    <template x-if="selected && selected.receipt_number">
-                        <div>
-                            <div class="row-between">
-                                <span class="hr-num" x-text="`RECIBO ${selected.receipt_number} · EMITIDO ${selected.receipt_issued_on}`"></span>
-                                <span class="pill p-recebido carimbo-recebido" :class="{ 'assentou': animating }">✓ RECEBIDO</span>
-                            </div>
-                            <div class="hr-valor tnum" x-text="formatBRL(selected.amount_cents)"></div>
-                            <div class="hr-extenso" x-text="selected.receipt_words"></div>
-                            <div class="row mt-3">
-                                <a class="btn btn-sec btn-sm" href="{{ auth()->check() ? route('receipts.index') : route('login') }}">Abrir o recibo</a>
-                                <span class="muted" style="font-size:12.5px;">Link público assinado · válido por 30 dias</span>
-                            </div>
-                        </div>
-                    </template>
-
-                    <template x-if="selected && !selected.receipt_number">
-                        <div>
-                            <div class="row-between">
-                                <span class="hr-num" x-text="`PRÓXIMO RECIBO: ${nextReceiptLabel}`"></span>
-                                <span class="pill" :class="selected.pill_class" x-text="selected.label"></span>
-                            </div>
-                            <div class="hr-valor tnum" x-text="formatBRL(selected.amount_cents)"></div>
-                            <div class="hr-extenso" x-text="`${selected.nickname} · ${selected.tenant} · ${monthLabel.toLowerCase()}`"></div>
-                            <p class="muted mt-2" style="font-size:13.5px;">Simule o registro do pagamento em Pix: o recibo nasce numerado, com o valor por extenso.</p>
-                            <button type="button" class="btn mt-3" @click="markReceived()">Marcar recebido agora (Pix)</button>
-                        </div>
-                    </template>
+                <div class="proof-body">
+                    <div class="proof-rail">
+                        <span><x-icon name="calendar-days" :size="18" />{{ __('Mês') }}</span>
+                        <span><x-icon name="building-2" :size="18" />{{ __('Imóveis') }}</span>
+                        <span><x-icon name="receipt-text" :size="18" />{{ __('Recibos') }}</span>
+                        <span><x-icon name="chart-column" :size="18" />{{ __('Relatórios') }}</span>
+                    </div>
+                    <ul class="proof-rows">
+                        @foreach ($rows as $row)
+                            <li class="proof-row {{ $row['state'] === 'paid' ? 'is-paid' : ($row['state'] === 'late' ? 'is-late' : ($row['state'] === 'settles' ? 'settles' : '')) }}">
+                                <div class="day"><b>{{ $row['day'] }}</b><span>{{ $short }}</span></div>
+                                <div class="who"><b>{{ $row['name'] }}</b><span>{{ $row['tenant'] }}</span></div>
+                                <b class="money" style="text-align:right">{{ $row['amount'] }}</b>
+                                @if ($row['state'] === 'settles')
+                                    <span class="swap"><span class="before"><x-status key="aberto" /></span><span class="after"><x-status key="recebido" /></span></span>
+                                @else
+                                    <span><x-status :key="['paid' => 'recebido', 'late' => 'atrasado', 'due' => 'aberto'][$row['state']]" /></span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
             </div>
-
-            <div class="rio-foot tnum"
-                 x-text="`{{ $stats['month_short'] }} · Recebido ${formatBRL(receivedTotal)} · A receber ${formatBRL(openTotal)}`">
-                {{ $stats['month_short'] }}
+            <div class="slip proof-slip" aria-hidden="true">
+                <div class="slip-top">
+                    <div>
+                        <div class="slip-num">{{ __('Recibo') }} KM-000028</div>
+                        <b class="slip-value money">R$ 1.800,00</b>
+                        <div class="slip-words" lang="pt-BR">mil e oitocentos reais</div>
+                    </div>
+                </div>
+                <div class="slip-foot">
+                    <span>Casa do Cedro · João Ribeiro</span>
+                    <span class="slip-note">{{ __('PDF, link assinado e WhatsApp') }}</span>
+                </div>
             </div>
-        </div>
-    </section>
+            <figcaption class="proof-caption">{{ __('Tela de exemplo com dados fictícios.') }}</figcaption>
+        </figure>
 
-    <section class="secao reveal">
-        <h2>Como funciona</h2>
-        <p class="secao-sub">Três passos e o mês inteiro cabe numa tela.</p>
-        <div class="passos">
-            <article class="passo">
-                <div class="n">01 · CADASTRE</div>
-                <h3>Imóvel, inquilino e valor</h3>
-                <p>Apelido, endereço, dia de vencimento e o valor do aluguel. O contrato fica amarrado ao fluxo do mês.</p>
-            </article>
-            <article class="passo">
-                <div class="n">02 · ACOMPANHE O FLUXO</div>
-                <h3>O dinheiro entrando</h3>
-                <p>A faixa do mês mostra cada vencimento como um carimbo: o que entrou, o que atrasou e o que ainda vem.</p>
-            </article>
-            <article class="passo">
-                <div class="n">03 · RECIBO PRONTO</div>
-                <h3>Numerado, com valor por extenso</h3>
-                <p>Ao marcar recebido, nasce o recibo ZL-000028… com link público assinado, PDF e envio por WhatsApp.</p>
-            </article>
-        </div>
-    </section>
+        <ol class="steps">
+            <li>
+                <h2><x-icon name="building-2" />{{ __('Cadastre o imóvel') }}</h2>
+                <p>{{ __('Com foto, inquilino, valor e dia do vencimento. As competências de cada mês aparecem sozinhas.') }}</p>
+            </li>
+            <li>
+                <h2><x-icon name="hand-coins" />{{ __('Registre o recebimento') }}</h2>
+                <p>{{ __('Integral, parcial ou parcelado em até 12 vezes, com Pix copia e cola do saldo e recibo numerado.') }}</p>
+            </li>
+            <li>
+                <h2><x-icon name="chart-column" />{{ __('Acompanhe o ano') }}</h2>
+                <p>{{ __('Lucro real por imóvel, despesas, reajuste por IPCA, IGP-M ou INPC, CSV, backup e estimativa de carnê-leão.') }}</p>
+            </li>
+        </ol>
 
-    <section class="secao reveal">
-        <h2>O que o Zelo não faz</h2>
-        <p class="secao-sub">Sem prometer o que não entrega. O resto fica com o banco e o contador.</p>
-        <div class="card mt-5">
-            <ul class="nao-faz">
-                <li><span class="x" aria-hidden="true">✕</span><span><b>Não emite boleto</b> nem cobrança bancária — a cobrança é manual, via Pix copia e cola.</span></li>
-                <li><span class="x" aria-hidden="true">✕</span><span><b>Não confirma Pix sozinho</b> — quem marca recebido é você, com um toque.</span></li>
-                <li><span class="x" aria-hidden="true">✕</span><span><b>Não calcula multa nem juros</b> — o valor do mês é o do contrato, com ajuste manual quando combinado.</span></li>
-                <li><span class="x" aria-hidden="true">✕</span><span><b>Não faz contrato nem garantia</b> — e não declara IR por você: só estima o carnê-leão para organizar com o contador.</span></li>
-                <li><span class="x" aria-hidden="true">✕</span><span><b>Não é sistema de imobiliária</b> — é para locador pessoa física, de 1 a 10 imóveis.</span></li>
-            </ul>
-        </div>
-    </section>
+        <section class="limits">
+            <div>
+                <h2>{{ __('O que faz') }}</h2>
+                <ul>
+                    <li><x-icon name="check" :size="16" />{{ __('Portal com saldo, Pix e 2ª via do recibo.') }}</li>
+                    <li><x-icon name="check" :size="16" />{{ __('E-mail de recibo e lembrete pelo servidor SMTP configurado.') }}</li>
+                    <li><x-icon name="check" :size="16" />{{ __('Contrato de prestação de serviços em PDF.') }}</li>
+                </ul>
+            </div>
+            <div>
+                <h2>{{ __('O que não faz') }}</h2>
+                <ul>
+                    <li><x-icon name="x" :size="16" />{{ __('Não movimenta dinheiro nem confirma o Pix no banco: o recebimento é registrado manualmente.') }}</li>
+                    <li><x-icon name="x" :size="16" />{{ __('Não emite documento fiscal nem calcula imposto oficial.') }}</li>
+                    <li><x-icon name="x" :size="16" />{{ __('Não substitui contrato de locação nem orientação jurídica.') }}</li>
+                </ul>
+            </div>
+        </section>
 
-    <section class="secao reveal">
-        <h2>Feito para quem recebe aluguel todo mês</h2>
-        <p class="secao-sub">Marina Costa, Belo Horizonte, 4 imóveis — é a conta de demonstração. Entre e acompanhe o fluxo de dezembro.</p>
-        <div class="hero-cta">
-            <a href="{{ route('login') }}" class="btn btn-sec btn-lg">Entrar na demonstração →</a>
-            <span class="muted" style="font-size:13.5px;">demo@zelo.example · senha-demo-1234</span>
+        <div class="landing-end">
+            <h2>{{ __('Monte o mês com o primeiro imóvel.') }}</h2>
+            <a class="btn btn-primary btn-lg" href="{{ $cta[0] }}">{{ $cta[1] }}</a>
         </div>
-    </section>
+    </div>
 
-    <footer class="footer-landing">
-        <span><b style="font-family:var(--font-display);color:var(--ink);">Zelo</b> · controle de aluguéis para locador pessoa física</span>
-        <span>Sem boleto, sem Pix automático, sem cobrança bancária</span>
-    </footer>
+    <footer class="public-foot">Kemora · {{ __('Gestão de aluguéis para pessoa física') }}</footer>
 @endsection

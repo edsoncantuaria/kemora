@@ -59,7 +59,7 @@ class ServiceContractController extends Controller
 
         return redirect()
             ->route('service-contracts.show', $contract)
-            ->with('status', 'Contrato de serviço gerado. Revise o texto antes de baixar o PDF.');
+            ->with('status', __('Contrato de serviço gerado. Revise o texto antes de baixar o PDF.'));
     }
 
     public function show(ServiceContract $contract, ServiceContractRenderer $renderer): View
@@ -94,7 +94,7 @@ class ServiceContractController extends Controller
 
         return redirect()
             ->route('service-contracts.show', $contract)
-            ->with('status', 'Contrato de serviço atualizado.');
+            ->with('status', __('Contrato de serviço atualizado.'));
     }
 
     public function destroy(ServiceContract $contract): RedirectResponse
@@ -105,7 +105,7 @@ class ServiceContractController extends Controller
 
         return redirect()
             ->route('service-contracts.index')
-            ->with('status', 'Contrato de serviço removido.');
+            ->with('status', __('Contrato de serviço removido.'));
     }
 
     public function pdf(ServiceContract $contract, ServiceContractRenderer $renderer)

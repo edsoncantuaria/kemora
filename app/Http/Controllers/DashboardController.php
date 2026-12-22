@@ -57,8 +57,6 @@ class DashboardController extends Controller
             'total_count' => 0,
         ];
 
-        $daysInMonth = $month->daysInMonth;
-
         foreach ($monthComps as $competency) {
             $contract = $competency->contract;
             $property = $contract->property;
@@ -127,7 +125,6 @@ class DashboardController extends Controller
             $defaultFirstDueOn = $nextDueBase->day(min($contract->due_day, $nextDueBase->daysInMonth))->toDateString();
 
             $day = (int) CarbonImmutable::parse($competency->due_on)->day;
-            $nodeLeftPct = $daysInMonth > 1 ? round((($day - 1) / ($daysInMonth - 1)) * 100, 2) : 0.0;
 
             $items[] = [
                 'contract' => $contract,
@@ -136,7 +133,6 @@ class DashboardController extends Controller
                 'status' => $status,
                 'visual' => $visual,
                 'day' => $day,
-                'node_left_pct' => $nodeLeftPct,
                 'received_cents' => $receivedCents,
                 'remaining_cents' => $remainingCents,
                 'can_installment' => $competency->canBeInstallmented($today),
@@ -171,14 +167,12 @@ class DashboardController extends Controller
             ->whereYear('reference_month', $year)
             ->get(['reference_month', 'received_at']);
 
-        $monthNamesShort = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
         $monthRail = [];
         for ($m = 1; $m <= 12; $m++) {
             $ym = sprintf('%04d-%02d', $year, $m);
             $mComps = $yearComps->filter(fn (Competency $c) => CarbonImmutable::parse($c->reference_month)->format('Y-m') === $ym);
             $monthRail[] = [
                 'ym' => $ym,
-                'short' => $monthNamesShort[$m - 1].' '.$year,
                 'received_count' => $mComps->whereNotNull('received_at')->count(),
                 'total_count' => $mComps->count(),
                 'active' => $ym === $month->format('Y-m'),

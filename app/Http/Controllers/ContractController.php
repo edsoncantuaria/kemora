@@ -41,7 +41,7 @@ class ContractController extends Controller
         $contract = Contract::query()->create($data);
         $synchronizer->sync($contract, CarbonImmutable::today('America/Sao_Paulo')->startOfMonth());
 
-        return redirect()->route('properties.index')->with('status', 'Contrato cadastrado.');
+        return redirect()->route('properties.index')->with('status', __('Contrato cadastrado.'));
     }
 
     public function edit(Contract $contract): View
@@ -63,7 +63,7 @@ class ContractController extends Controller
         $contract->update($request->validated());
         $synchronizer->sync($contract, CarbonImmutable::today('America/Sao_Paulo')->startOfMonth());
 
-        return redirect()->route('contracts.show', $contract)->with('status', 'Contrato atualizado.');
+        return redirect()->route('contracts.show', $contract)->with('status', __('Contrato atualizado.'));
     }
 
     public function show(Request $request, Contract $contract): View
@@ -172,25 +172,25 @@ class ContractController extends Controller
             'fixed_amount' => ['nullable', 'string'],
             'from_month' => ['required', 'date_format:Y-m'],
         ], [
-            'index.required' => 'Escolha o índice ou valor fixo.',
-            'index.in' => 'Índice inválido.',
-            'rate.numeric' => 'Informe um percentual válido.',
-            'rate.min' => 'O percentual deve ficar entre 0% e 100%.',
-            'rate.max' => 'O percentual deve ficar entre 0% e 100%.',
-            'from_month.required' => 'Escolha o mês de início do reajuste.',
-            'from_month.date_format' => 'Mês inválido.',
+            'index.required' => __('Escolha o índice ou valor fixo.'),
+            'index.in' => __('Índice inválido.'),
+            'rate.numeric' => __('Informe um percentual válido.'),
+            'rate.min' => __('O percentual deve ficar entre 0% e 100%.'),
+            'rate.max' => __('O percentual deve ficar entre 0% e 100%.'),
+            'from_month.required' => __('Escolha o mês de início do reajuste.'),
+            'from_month.date_format' => __('Mês inválido.'),
         ]);
 
         $fromMonth = CarbonImmutable::createFromFormat('Y-m-d', $data['from_month'].'-01', 'America/Sao_Paulo');
         if (! $fromMonth instanceof CarbonImmutable || ! $fromMonth->startOfMonth()->gt($today->startOfMonth())) {
-            return back()->withErrors(['from_month' => 'Escolha um mês futuro para aplicar o reajuste.'])->withInput();
+            return back()->withErrors(['from_month' => __('Escolha um mês futuro para aplicar o reajuste.')])->withInput();
         }
 
         $fixedCents = null;
         if ($data['index'] === 'FIXO') {
             $fixedCents = $this->parseAmountToCents((string) ($data['fixed_amount'] ?? ''));
             if ($fixedCents === null || $fixedCents <= 0) {
-                return back()->withErrors(['fixed_amount' => 'Informe um novo valor válido maior que zero.'])->withInput();
+                return back()->withErrors(['fixed_amount' => __('Informe um novo valor válido maior que zero.')])->withInput();
             }
         }
 
@@ -220,7 +220,7 @@ class ContractController extends Controller
 
         $synchronizer->sync($contract->fresh(), $today->startOfMonth());
 
-        return back()->with('status', 'Reajuste agendado para '.ucfirst($fromMonth->locale(app()->getLocale())->translatedFormat('M/Y')).'.');
+        return back()->with('status', __('Reajuste agendado para :month.', ['month' => ucfirst($fromMonth->locale(app()->getLocale())->translatedFormat('M/Y'))]));
     }
 
     public function updateChecklist(Request $request, Contract $contract): RedirectResponse
@@ -236,7 +236,7 @@ class ContractController extends Controller
 
         $contract->update(['checklist' => $items]);
 
-        return back()->with('status', 'Checklist de documentos atualizado.');
+        return back()->with('status', __('Checklist de documentos atualizado.'));
     }
 
     public function sendReminder(Request $request, Contract $contract, MailDelivery $mail): RedirectResponse
@@ -271,14 +271,14 @@ class ContractController extends Controller
         $data = $request->validate([
             'ends_on' => ['required', 'date', 'after_or_equal:'.$startsOn->toDateString()],
         ], [
-            'ends_on.required' => 'Informe a data de encerramento.',
-            'ends_on.date' => 'A data de encerramento é inválida.',
-            'ends_on.after_or_equal' => 'O encerramento não pode ser anterior ao início do contrato.',
+            'ends_on.required' => __('Informe a data de encerramento.'),
+            'ends_on.date' => __('A data de encerramento é inválida.'),
+            'ends_on.after_or_equal' => __('O encerramento não pode ser anterior ao início do contrato.'),
         ]);
 
         $contract->update(['ends_on' => $data['ends_on']]);
 
-        return back()->with('status', 'Contrato encerrado.');
+        return back()->with('status', __('Contrato encerrado.'));
     }
 
     private function parseAmountToCents(string $value): ?int

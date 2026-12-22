@@ -113,11 +113,11 @@ class Payment extends Model
     public function kindLabel(): string
     {
         return match ($this->kind) {
-            self::KIND_PARTIAL => 'Parcial',
+            self::KIND_PARTIAL => __('Parcial'),
             self::KIND_INSTALLMENT => $this->installment_no !== null && $this->installment_total !== null
-                ? "Parcela {$this->installment_no}/{$this->installment_total}"
-                : 'Parcela',
-            default => 'Integral',
+                ? __('Parcela :n', ['n' => $this->installment_no.'/'.$this->installment_total])
+                : __('Parcela'),
+            default => __('Integral'),
         };
     }
 
@@ -135,10 +135,10 @@ class Payment extends Model
     public function paymentMethodLabel(): string
     {
         return match ($this->payment_method) {
-            'pix' => 'Pix',
-            'transferencia' => 'Transferência',
-            'dinheiro' => 'Dinheiro',
-            'outro' => 'Outro',
+            'pix' => __('Pix'),
+            'transferencia' => __('Transferência'),
+            'dinheiro' => __('Dinheiro'),
+            'outro' => __('Outro'),
             default => '—',
         };
     }

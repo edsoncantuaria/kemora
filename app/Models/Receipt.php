@@ -122,14 +122,14 @@ class Receipt extends Model
         }
 
         if (str_contains($this->period_label, '· parcial')) {
-            return 'Parcial';
+            return __('Parcial');
         }
 
         if (preg_match('/·\s*parcela\s+(\d+\/\d+)/i', $this->period_label, $matches) === 1) {
-            return 'Parcela '.$matches[1];
+            return __('Parcela :n', ['n' => $matches[1]]);
         }
 
-        return 'Integral';
+        return __('Integral');
     }
 
     public function isCancelled(): bool
@@ -164,10 +164,10 @@ class Receipt extends Model
     public function paymentMethodLabel(): string
     {
         return match ($this->payment_method) {
-            'pix' => 'Pix',
-            'transferencia' => 'Transferência',
-            'dinheiro' => 'Dinheiro',
-            'outro' => 'Outro',
+            'pix' => __('Pix'),
+            'transferencia' => __('Transferência'),
+            'dinheiro' => __('Dinheiro'),
+            'outro' => __('Outro'),
             default => $this->payment_method !== '' ? ucfirst($this->payment_method) : '—',
         };
     }

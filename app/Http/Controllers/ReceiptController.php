@@ -77,7 +77,7 @@ class ReceiptController extends Controller
                 ->first();
 
             if (! $payment || ! $payment->isPaid()) {
-                return back()->withErrors(['receipt' => 'Selecione um pagamento já confirmado para emitir o recibo.']);
+                return back()->withErrors(['receipt' => __('Selecione um pagamento já confirmado para emitir o recibo.')]);
             }
 
             $existingForPayment = Receipt::query()
@@ -86,16 +86,16 @@ class ReceiptController extends Controller
                 ->first();
 
             if ($existingForPayment) {
-                return redirect()->route('receipts.show', $existingForPayment)->with('status', 'Este pagamento já tem um recibo ativo.');
+                return redirect()->route('receipts.show', $existingForPayment)->with('status', __('Este pagamento já tem um recibo ativo.'));
             }
 
             $receipt = $payments->issueReceiptForPayment($request->user(), $competency, $payment);
 
-            return redirect()->route('receipts.show', $receipt)->with('status', 'Recibo emitido.');
+            return redirect()->route('receipts.show', $receipt)->with('status', __('Recibo emitido.'));
         }
 
         if (! $competency->isPaid()) {
-            return back()->withErrors(['receipt' => 'Marque o recebimento antes de emitir o recibo.']);
+            return back()->withErrors(['receipt' => __('Marque o recebimento antes de emitir o recibo.')]);
         }
 
         $existing = Receipt::query()
@@ -104,7 +104,7 @@ class ReceiptController extends Controller
             ->first();
 
         if ($existing) {
-            return redirect()->route('receipts.show', $existing)->with('status', 'Esta competência já tem um recibo ativo.');
+            return redirect()->route('receipts.show', $existing)->with('status', __('Esta competência já tem um recibo ativo.'));
         }
 
         $singleIntegralPayment = $competency->payments
@@ -116,7 +116,7 @@ class ReceiptController extends Controller
             $payment = $singleIntegralPayment->first();
             $receipt = $payments->issueReceiptForPayment($request->user(), $competency, $payment);
 
-            return redirect()->route('receipts.show', $receipt)->with('status', 'Recibo emitido.');
+            return redirect()->route('receipts.show', $receipt)->with('status', __('Recibo emitido.'));
         }
 
         $user = $request->user();
@@ -150,7 +150,7 @@ class ReceiptController extends Controller
             'issued_place' => $user->city,
         ]);
 
-        return redirect()->route('receipts.show', $receipt)->with('status', 'Recibo emitido.');
+        return redirect()->route('receipts.show', $receipt)->with('status', __('Recibo emitido.'));
     }
 
     public function show(Request $request, Receipt $receipt): View
@@ -164,7 +164,7 @@ class ReceiptController extends Controller
 
         $phoneDigits = preg_replace('/\D/', '', (string) ($receipt->competency->contract->tenant_phone ?? '')) ?? '';
         $whatsText = rawurlencode(
-            "Recibo {$receipt->number} — {$receipt->formattedAmount()} ({$receipt->period_label}, {$receipt->property_nickname}). Link: {$signedUrl}"
+            __('Recibo :number — :amount (:period, :property). Link: :url', ['number' => $receipt->number, 'amount' => $receipt->formattedAmount(), 'period' => $receipt->period_label, 'property' => $receipt->property_nickname, 'url' => $signedUrl])
         );
         $whatsappUrl = $phoneDigits !== ''
             ? 'https://wa.me/'.(str_starts_with($phoneDigits, '55') ? $phoneDigits : '55'.$phoneDigits).'?text='.$whatsText
@@ -217,13 +217,13 @@ class ReceiptController extends Controller
         $this->authorize('update', $receipt);
 
         if ($receipt->isCancelled()) {
-            return back()->withErrors(['receipt' => 'Este recibo já está cancelado.']);
+            return back()->withErrors(['receipt' => __('Este recibo já está cancelado.')]);
         }
 
         $data = $request->validate([
             'cancel_reason' => ['required', 'string', 'max:500'],
         ], [
-            'cancel_reason.required' => 'Informe o motivo do cancelamento.',
+            'cancel_reason.required' => __('Informe o motivo do cancelamento.'),
         ]);
 
         $receipt->update([
@@ -238,7 +238,7 @@ class ReceiptController extends Controller
                 ->update(['receipt_id' => null]);
         }
 
-        return back()->with('status', 'Recibo cancelado. A sequência não pula número.');
+        return back()->with('status', __('Recibo cancelado. A sequência não pula número.'));
     }
 
     public function sendEmail(Request $request, Receipt $receipt, MailDelivery $mail): RedirectResponse

@@ -21,17 +21,17 @@ class ExpenseController extends Controller
             'spent_on' => ['required', 'date'],
             'deductible' => ['nullable', 'boolean'],
         ], [
-            'category.required' => 'Informe a categoria da despesa.',
-            'category.in' => 'Categoria inválida.',
-            'description.required' => 'Informe uma descrição para a despesa.',
-            'amount.required' => 'Informe o valor da despesa.',
-            'spent_on.required' => 'Informe a data da despesa.',
-            'spent_on.date' => 'A data da despesa é inválida.',
+            'category.required' => __('Informe a categoria da despesa.'),
+            'category.in' => __('Categoria inválida.'),
+            'description.required' => __('Informe uma descrição para a despesa.'),
+            'amount.required' => __('Informe o valor da despesa.'),
+            'spent_on.required' => __('Informe a data da despesa.'),
+            'spent_on.date' => __('A data da despesa é inválida.'),
         ]);
 
         $cents = $this->parseAmountToCents($data['amount']);
         if ($cents === null || $cents <= 0) {
-            return back()->withErrors(['amount' => 'Informe um valor válido maior que zero.'])->withInput();
+            return back()->withErrors(['amount' => __('Informe um valor válido maior que zero.')])->withInput();
         }
 
         $deductible = $request->has('deductible')
@@ -48,7 +48,7 @@ class ExpenseController extends Controller
             'deductible' => $deductible,
         ]);
 
-        return back()->with('status', 'Despesa lançada. O lucro real foi atualizado.');
+        return back()->with('status', __('Despesa lançada. O lucro real foi atualizado.'));
     }
 
     public function destroy(Expense $expense): RedirectResponse
@@ -57,7 +57,7 @@ class ExpenseController extends Controller
 
         $expense->delete();
 
-        return back()->with('status', 'Despesa removida.');
+        return back()->with('status', __('Despesa removida.'));
     }
 
     private function parseAmountToCents(string $value): ?int

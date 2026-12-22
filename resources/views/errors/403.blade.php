@@ -1,9 +1,10 @@
-@extends('layouts.app', ['title' => 'Acesso não permitido'])
+@extends('layouts.app', ['title' => __('Acesso negado')])
+
 @section('content')
-<div class="auth"><div class="card card-pad text-center" style="padding:40px 24px;">
-<div class="eyebrow" style="justify-content:center;">Erro 403</div>
-<h1 style="font-size:18px;margin-bottom:10px;">Acesso não permitido</h1>
-<p class="muted mb-4">Você não tem permissão para ver esta página.</p>
-<a class="btn" href="{{ url('/') }}">Ir para o início</a>
-</div></div>
+    <div class="auth">
+        <p>{{ __('Erro :code', ['code' => 403]) }}</p>
+        <h1>{{ __('Acesso negado') }}</h1>
+        <p>{{ __('Esta conta não tem acesso a este endereço.') }}</p>
+        <a class="btn" href="{{ url('/') }}">{{ __('Ir para o início') }}</a>
+    </div>
 @endsection

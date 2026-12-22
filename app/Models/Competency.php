@@ -253,25 +253,25 @@ class Competency extends Model
     public function statusLabel(?CarbonImmutable $today = null): string
     {
         return match ($this->status($today)) {
-            self::STATUS_PAID => 'Recebido',
-            self::STATUS_PARTIAL => 'Parcial',
-            self::STATUS_LATE => 'Atrasado',
-            default => 'Aguardando',
+            self::STATUS_PAID => __('Recebido'),
+            self::STATUS_PARTIAL => __('Parcial'),
+            self::STATUS_LATE => __('Atrasado'),
+            default => __('Aguardando'),
         };
     }
 
     public function referenceLabel(): string
     {
-        return CarbonImmutable::parse($this->reference_month)->locale('pt_BR')->translatedFormat('F/Y');
+        return CarbonImmutable::parse($this->reference_month)->locale(app()->getLocale())->translatedFormat('F/Y');
     }
 
     public function paymentMethodLabel(): string
     {
         return match ($this->payment_method) {
-            'pix' => 'Pix',
-            'transferencia' => 'Transferência',
-            'dinheiro' => 'Dinheiro',
-            'outro' => 'Outro',
+            'pix' => __('Pix'),
+            'transferencia' => __('Transferência'),
+            'dinheiro' => __('Dinheiro'),
+            'outro' => __('Outro'),
             default => '—',
         };
     }
@@ -314,13 +314,13 @@ class Competency extends Model
                 : '—';
 
             if ($delay > 0) {
-                $plural = $delay === 1 ? 'dia' : 'dias';
+                $days = trans_choice('{1} :count dia|[2,*] :count dias', $delay);
 
                 return [
                     'key' => 'atraso-pago',
                     'pill_class' => 'p-atraso',
                     'label' => '✓ RECEBIDO COM ATRASO',
-                    'sub' => "+{$delay} {$plural} · {$paidDate}",
+                    'sub' => "+{$days} · {$paidDate}",
                     'day_class' => 'recebido',
                     'node_mark' => '✓',
                 ];
@@ -344,7 +344,7 @@ class Competency extends Model
                 'key' => 'parcial',
                 'pill_class' => 'p-parcial',
                 'label' => "◐ PARCIAL · falta {$remainingFormatted}",
-                'sub' => "recebido {$receivedFormatted} · falta {$remainingFormatted}",
+                'sub' => __('recebido :received · falta :remaining', ['received' => $receivedFormatted, 'remaining' => $remainingFormatted]),
                 'day_class' => 'parcial',
                 'node_mark' => '◐',
             ];
@@ -354,13 +354,13 @@ class Competency extends Model
         $due = CarbonImmutable::parse($this->due_on);
 
         if ($overdue > 0) {
-            $plural = $overdue === 1 ? 'dia' : 'dias';
+            $days = trans_choice('{1} :count dia|[2,*] :count dias', $overdue);
 
             return [
                 'key' => 'atrasado',
                 'pill_class' => 'p-vencido',
                 'label' => '! ATRASADO',
-                'sub' => "há {$overdue} {$plural} · venceu ".$due->format('d/m/Y'),
+                'sub' => __('há :days · venceu :date', ['days' => $days, 'date' => $due->format('d/m/Y')]),
                 'day_class' => 'atrasado',
                 'node_mark' => '!',
             ];
@@ -370,7 +370,7 @@ class Competency extends Model
             'key' => 'aberto',
             'pill_class' => 'p-aberto',
             'label' => 'A RECEBER',
-            'sub' => 'vence dia '.$due->format('d'),
+            'sub' => __('vence dia :day', ['day' => $due->format('d')]),
             'day_class' => $due->isSameDay($today) ? 'hoje' : '',
             'node_mark' => '·',
         ];

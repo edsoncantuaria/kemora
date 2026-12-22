@@ -1,133 +1,75 @@
-@extends('layouts.app', ['title' => 'Recibos'])
+@extends('layouts.app', ['title' => __('Recibos')])
 
 @section('content')
     <div class="page-head">
         <div>
-            <div class="eyebrow">
+            <h1>{{ __('Recibos') }}</h1>
+            <p>
                 @if ($firstNumber && $lastNumber)
-                    Sequência {{ $firstNumber }} → {{ $lastNumber }}
+                    {{ __('Sequência de :first a :last. Cancelados continuam listados.', ['first' => $firstNumber, 'last' => $lastNumber]) }}
                 @else
-                    Sequência numérica
+                    {{ __('Cada recebimento vira um recibo numerado.') }}
                 @endif
-            </div>
-            <h1>Recibos, sem pular número</h1>
-            <p class="page-lead">Cada recebimento vira um recibo numerado. Se um for cancelado, ele continua listado — a sequência não pula.</p>
+            </p>
         </div>
         <div class="head-actions">
-            <a href="{{ route('export.csv') }}" class="btn">Exportar CSV</a>
+            <a href="{{ route('export.csv') }}" class="btn"><x-icon name="file-down" :size="16" />{{ __('Exportar CSV') }}</a>
         </div>
     </div>
 
-    @php
-        $orderOptions = [
-            ['value' => 'recentes', 'label' => 'Mais recentes'],
-            ['value' => 'antigos', 'label' => 'Mais antigos'],
-        ];
-    @endphp
-
-    <form method="GET" action="{{ route('receipts.index') }}" class="toolbar-bar mb-4">
-        <div class="toolbar-group">
-            <input type="search" name="q" value="{{ $search }}" class="input toolbar-search" placeholder="Buscar por número, imóvel ou inquilino…" aria-label="Buscar recibos">
-            <input type="hidden" name="status" value="{{ $statusFilter }}">
-
-            <div class="chips" role="group" aria-label="Filtrar recibos">
-                <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'todos', 'ordem' => $order]) }}"
-                   class="chip {{ $statusFilter === 'todos' ? 'ativo' : '' }}"
-                   @if($statusFilter === 'todos') aria-current="true" @endif>Todos</a>
-                <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'ativos', 'ordem' => $order]) }}"
-                   class="chip {{ $statusFilter === 'ativos' ? 'ativo' : '' }}"
-                   @if($statusFilter === 'ativos') aria-current="true" @endif>Ativos</a>
-                <a href="{{ route('receipts.index', ['q' => $search, 'status' => 'cancelados', 'ordem' => $order]) }}"
-                   class="chip {{ $statusFilter === 'cancelados' ? 'ativo' : '' }}"
-                   @if($statusFilter === 'cancelados') aria-current="true" @endif>Cancelados</a>
-            </div>
-        </div>
-
-        <div class="toolbar-group">
-            <div class="combo combo--right"
-                 x-data="selectCombobox(@js($orderOptions), @js($order), true)"
-                 @click.outside="close()"
-                 @keydown.escape.window="if (open) close()">
-                <input type="hidden" name="ordem" :value="value">
-                <button type="button"
-                        class="combo-trigger"
-                        aria-haspopup="listbox"
-                        :aria-expanded="String(open)"
-                        :aria-label="`Ordenar recibos: ${currentLabel}`"
-                        @click="toggle()">
-                    <span x-text="currentLabel"></span>
-                    <span class="combo-chev" aria-hidden="true">▾</span>
-                </button>
-                <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-label="Ordem dos recibos">
-                    <div class="combo-list">
-                        <template x-for="opt in options" :key="opt.value">
-                            <button type="button"
-                                    role="option"
-                                    class="combo-option"
-                                    :class="{ 'is-active': opt.value === value }"
-                                    :aria-selected="String(opt.value === value)"
-                                    @click="choose(opt.value)"
-                                    x-text="opt.label"></button>
-                        </template>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <form method="GET" action="{{ route('receipts.index') }}" class="toolbar row-between" novalidate>
+        <input type="hidden" name="status" value="{{ $statusFilter }}">
+        <input type="text" name="q" value="{{ $search }}" class="input" placeholder="{{ __('Número, imóvel ou inquilino…') }}" aria-label="{{ __('Buscar recibos') }}">
+        <nav class="segmented" aria-label="{{ __('Situação') }}">
+            @foreach (['todos' => __('Todos'), 'ativos' => __('Ativos'), 'cancelados' => __('Cancelados')] as $key => $label)
+                <a class="seg" href="{{ route('receipts.index', ['q' => $search, 'status' => $key, 'ordem' => $order]) }}" @if ($statusFilter === $key) aria-current="true" @endif>{{ $label }}</a>
+            @endforeach
+        </nav>
+        <span class="spacer"></span>
+        <x-combo name="ordem" :value="$order" :label="__('Ordem')" submit :options="[['value' => 'recentes', 'label' => __('Mais recentes')], ['value' => 'antigos', 'label' => __('Mais antigos')]]" />
     </form>
 
-    <p class="muted mb-3" style="font-size:13.5px;">
-        {{ $receipts->total() }} {{ $receipts->total() === 1 ? 'recibo' : 'recibos' }} · sequência sem pular número
-    </p>
-
-    <section class="card" aria-label="Lista de recibos">
+    <section class="sheet" aria-label="{{ __('Lista de recibos') }}" style="margin-top:14px;">
         @if ($receipts->isEmpty())
-            <div class="empty-state">
-                <p>Nenhum recibo encontrado para este filtro.</p>
+            <div class="empty">
+                <x-icon name="receipt-text" :size="34" />
+                <b>{{ __('Nenhum recibo encontrado') }}</b>
                 @if ($search !== '' || $statusFilter !== 'todos')
-                    <a href="{{ route('receipts.index') }}" class="btn">Limpar filtros</a>
+                    <a href="{{ route('receipts.index') }}" class="btn">{{ __('Limpar filtros') }}</a>
                 @else
-                    <a href="{{ route('dashboard') }}" class="btn">Ir ao painel</a>
+                    <p>{{ __('Registre um recebimento para emitir o primeiro recibo.') }}</p>
+                    <a href="{{ route('dashboard') }}" class="btn">{{ __('Ir para o mês') }}</a>
                 @endif
             </div>
         @else
-            <div class="tabela-wrap">
-                <table class="tabela">
+            <div class="table-wrap">
+                <table class="table">
                     <thead>
                         <tr>
-                            <th>Recibo</th>
-                            <th>Mês</th>
-                            <th>Imóvel · inquilino</th>
-                            <th style="text-align:right;">Valor</th>
-                            <th>Situação</th>
-                            <th></th>
+                            <th>{{ __('Recibo') }}</th>
+                            <th>{{ __('Competência') }}</th>
+                            <th>{{ __('Imóvel · inquilino') }}</th>
+                            <th class="right">{{ __('Valor') }}</th>
+                            <th>{{ __('Situação') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($receipts as $receipt)
-                            @php
-                                $cancelled = $receipt->isCancelled();
-                                $refShort = mb_strtolower(\Carbon\CarbonImmutable::parse($receipt->reference_month)->locale('pt_BR')->translatedFormat('M/Y'));
-                            @endphp
                             <tr>
-                                <td style="font-family:var(--font-display);font-weight:600;white-space:nowrap;">
-                                    {{ $receipt->number }}
-                                    <div class="pill-sub">{{ $receipt->paymentKindLabel() }}</div>
+                                <td>
+                                    <a href="{{ route('receipts.show', $receipt) }}"><b class="tnum">{{ $receipt->number }}</b></a>
+                                    <div class="small muted">{{ $receipt->paymentKindLabel() }}</div>
                                 </td>
                                 <td>
-                                    {{ $refShort }}
-                                    <div class="pill-sub tnum">{{ \Carbon\CarbonImmutable::parse($receipt->received_on)->format('d/m/Y') }}</div>
+                                    {{ \Carbon\CarbonImmutable::parse($receipt->reference_month)->locale(app()->getLocale())->translatedFormat('M/Y') }}
+                                    <div class="small muted tnum">{{ \Carbon\CarbonImmutable::parse($receipt->received_on)->format('d/m/Y') }}</div>
                                 </td>
                                 <td>
                                     <b>{{ $receipt->property_nickname }}</b>
-                                    <div class="pill-sub">{{ $receipt->tenant_name }}</div>
+                                    <div class="small muted">{{ $receipt->tenant_name }}</div>
                                 </td>
-                                <td class="num">{{ $receipt->formattedAmount() }}</td>
-                                <td>
-                                    <span class="pill {{ $cancelled ? 'p-cancelado' : 'p-recebido' }}">{{ $cancelled ? '✕ CANCELADO' : '✓ ATIVO' }}</span>
-                                </td>
-                                <td style="text-align:right;">
-                                    <a class="btn btn-sec btn-sm" href="{{ route('receipts.show', $receipt) }}">Abrir</a>
-                                </td>
+                                <td class="right"><span class="money">{{ $receipt->formattedAmount() }}</span></td>
+                                <td><x-status :key="$receipt->isCancelled() ? 'cancelado' : 'ativo'" /></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -137,8 +79,15 @@
     </section>
 
     @if ($receipts->hasPages())
-        <div class="mt-4">
-            {{ $receipts->links() }}
-        </div>
+        <nav class="row row-between" aria-label="{{ __('Páginas') }}" style="margin-top:12px;">
+            @if ($receipts->previousPageUrl())
+                <a class="btn btn-sm" href="{{ $receipts->previousPageUrl() }}"><x-icon name="chevron-left" :size="14" />{{ __('Anteriores') }}</a>
+            @else
+                <span></span>
+            @endif
+            @if ($receipts->nextPageUrl())
+                <a class="btn btn-sm" href="{{ $receipts->nextPageUrl() }}">{{ __('Seguintes') }}<x-icon name="chevron-right" :size="14" /></a>
+            @endif
+        </nav>
     @endif
 @endsection

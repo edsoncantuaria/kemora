@@ -1,295 +1,157 @@
-@extends('layouts.app', ['title' => 'Relatórios'])
+@extends('layouts.app', ['title' => __('Relatórios')])
 
 @section('content')
     @php
-        $carneMonthShort = mb_strtolower($carneMonth->locale('pt_BR')->translatedFormat('M/Y'));
-        $carneMonthFull = mb_strtolower($carneMonth->locale('pt_BR')->translatedFormat('F'));
-        $firstPropertyId = $properties->first()?->id;
+        $brl = fn (int $cents): string => ($cents < 0 ? '-' : '').'R$ '.number_format(abs($cents) / 100, 2, ',', '.');
+        $locale = app()->getLocale();
+        $carneName = $carneMonth->locale($locale)->translatedFormat('F Y');
         $propertyOptions = $properties->map(fn ($p) => ['value' => (string) $p->id, 'label' => $p->nickname])->values()->all();
-        $categoryOptions = collect(\App\Models\Expense::CATEGORIES)->map(fn ($c) => ['value' => $c, 'label' => $c])->values()->all();
-        $openExpenseModalOnLoad = $errors->hasAny(['amount', 'description', 'spent_on', 'category']);
+        $categoryOptions = collect(\App\Models\Expense::CATEGORIES)->map(fn ($c) => ['value' => $c, 'label' => __($c)])->values()->all();
+        $firstId = (string) old('property_id', $properties->first()?->id);
+        $openExpense = $errors->hasAny(['amount', 'description', 'spent_on', 'category']);
     @endphp
 
-    <div x-data="expenseModal({{ $openExpenseModalOnLoad ? 'true' : 'false' }})"
-         @keydown.escape.window="if (open) closeModal()">
+    <div x-data="modal({{ $openExpense ? 'true' : 'false' }})" class="stack">
         <div class="page-head">
             <div>
-                <div class="eyebrow">Relatórios · {{ $year }}</div>
-                <h1>O ano em números</h1>
-                <p class="page-lead">Receita, despesas, lucro real por imóvel e a estimativa do carnê-leão.</p>
+                <h1>{{ __('Relatório de :year', ['year' => $year]) }}</h1>
+                <p>{{ __('Receita, despesas, lucro real por imóvel e estimativa do carnê-leão.') }}</p>
             </div>
             <div class="head-actions">
                 @if ($properties->isNotEmpty())
-                    <button type="button" class="btn" @click="openModal($el)">Lançar despesa</button>
+                    <button type="button" class="btn" @click="show($el)"><x-icon name="plus" :size="16" />{{ __('Lançar despesa') }}</button>
                 @endif
-                <div class="row-menu"
-                     x-data="rowMenu()"
-                     @click.outside="close()"
-                     @keydown.escape.window="if (open) close()">
-                    <button type="button"
-                            class="row-menu-btn"
-                            aria-haspopup="menu"
-                            :aria-expanded="String(open)"
-                            aria-label="Mais ações de relatórios"
-                            @click="toggle()">···</button>
-                    <div class="row-menu-pop" x-show="open" x-cloak role="menu">
-                        <a class="row-menu-item" role="menuitem" href="{{ route('export.csv', ['ano' => $year]) }}">Exportar CSV</a>
-                        <a class="row-menu-item" role="menuitem" href="{{ route('export.backup') }}">Backup JSON</a>
-                    </div>
-                </div>
+                <a class="btn" href="{{ route('export.csv', ['ano' => $year]) }}"><x-icon name="file-down" :size="16" />{{ __('Exportar CSV') }}</a>
+                <a class="btn" href="{{ route('export.backup') }}">{{ __('Backup JSON') }}</a>
             </div>
         </div>
 
-    <div class="stack">
-        {{-- KPIs --}}
-        <div class="kpi-row">
-            <div class="card kpi">
-                <div class="l">Recebido em {{ $year }}</div>
-                <div class="v tnum">R$ {{ number_format($totalReceivedCents / 100, 2, ',', '.') }}</div>
-                <div class="s">
-                    A receber (restos): <b class="tnum">R$ {{ number_format($remainingYearCents / 100, 2, ',', '.') }}</b>
-                    @if ($scheduledInstallmentsCents > 0)
-                        — dos quais <b class="tnum">R$ {{ number_format($scheduledInstallmentsCents / 100, 2, ',', '.') }}</b> em parcelas a vencer
-                    @endif
-                </div>
+        <section class="sheet summary" aria-label="{{ __('Resumo do ano') }}">
+            <div>
+                <span class="k">{{ __('Recebido em :year', ['year' => $year]) }}</span>
+                <b class="v money">{{ $brl($totalReceivedCents) }}</b>
+                <span class="k">{{ __('A receber: :amount', ['amount' => $brl($remainingYearCents)]) }}</span>
+                @if ($scheduledInstallmentsCents > 0)
+                    <span class="k">{{ __(':amount em parcelas a vencer', ['amount' => $brl($scheduledInstallmentsCents)]) }}</span>
+                @endif
             </div>
-            <div class="card kpi">
-                <div class="l">Despesas em {{ $year }}</div>
-                <div class="v tnum">R$ {{ number_format($totalExpensesCents / 100, 2, ',', '.') }}</div>
-                <div class="s">IPTU, condomínio e manutenção</div>
+            <div><span class="k">{{ __('Despesas') }}</span><b class="v money">{{ $brl($totalExpensesCents) }}</b></div>
+            <div><span class="k">{{ __('Lucro real') }}</span><b class="v money">{{ $brl($netProfitCents) }}</b></div>
+            <div>
+                <span class="k">{{ __('Recibos ativos') }}</span>
+                <b class="v money">{{ __(':active de :total', ['active' => $activeReceipts, 'total' => $totalReceipts]) }}</b>
+                <span class="k">{{ __('Cancelados: :count', ['count' => $cancelledReceipts]) }}</span>
             </div>
-            <div class="card kpi">
-                <div class="l">Lucro real</div>
-                <div class="v tnum">{{ $netProfitCents < 0 ? '-R$ ' . number_format(abs($netProfitCents) / 100, 2, ',', '.') : 'R$ ' . number_format($netProfitCents / 100, 2, ',', '.') }}</div>
-                <div class="s">Receita menos despesas</div>
-            </div>
-            <div class="card kpi">
-                <div class="l">Recibos</div>
-                <div class="v tnum">{{ $activeReceipts }} de {{ $totalReceipts }}</div>
-                <div class="s">ativos · {{ $cancelledReceipts }} {{ $cancelledReceipts === 1 ? 'cancelado' : 'cancelados' }} · sequência intacta</div>
-            </div>
-        </div>
+        </section>
 
-        {{-- Barras por mês --}}
-        <section class="card card-pad" aria-label="Recebido por mês">
-            <div class="card-head">
-                <h2>Recebido por mês</h2>
-                <span class="pill p-atraso">{{ mb_strtoupper($carneMonth->locale('pt_BR')->translatedFormat('M')) }} · PARCIAL</span>
-            </div>
-            <div class="barras">
+        <section class="sheet sheet-pad" aria-label="{{ __('Recebido por mês') }}">
+            <div class="sheet-head"><h2>{{ __('Recebido por mês') }}</h2></div>
+            <div class="bars">
                 @foreach ($monthlyBars as $bar)
-                    @php
-                        $heightPx = $bar['received_cents'] > 0
-                            ? max(6, (int) round(($bar['received_cents'] / $maxMonthCents) * 130))
-                            : 4;
-                    @endphp
-                    <div class="barra-col {{ $bar['is_current'] ? 'atual' : '' }}">
-                        <span class="bv tnum">
-                            @if ($bar['received_cents'] >= 100000)
-                                R$ {{ number_format($bar['received_cents'] / 100, 0, ',', '.') }}
-                            @endif
-                        </span>
-                        <div class="barra {{ $bar['is_current'] ? 'atual' : '' }}"
-                             style="height:{{ $heightPx }}px;"
-                             title="{{ $bar['label'] }}: R$ {{ number_format($bar['received_cents'] / 100, 2, ',', '.') }}"></div>
-                        <span class="bm">{{ $bar['short'] }}</span>
+                    <div class="bar-col" tabindex="0" data-tip="{{ $bar['label'] }}: {{ $brl($bar['received_cents']) }}" aria-label="{{ $bar['label'] }}: {{ $brl($bar['received_cents']) }}">
+                        <div class="bar {{ $bar['is_current'] ? 'is-current' : '' }}" style="height:{{ $bar['received_cents'] > 0 ? max(6, (int) round($bar['received_cents'] / $maxMonthCents * 120)) : 3 }}px"></div>
+                        <span class="bar-label">{{ $bar['short'] }}</span>
                     </div>
                 @endforeach
             </div>
         </section>
 
-        {{-- Lucro real por imóvel + Carnê-leão estimado --}}
-        <div class="grid-2 grid-2--start">
-            <section class="card card-pad">
-                <div class="card-head">
-                    <h2>Lucro real por imóvel</h2>
-                </div>
-                @if (count($byProperty) === 0)
-                    <p class="muted">Nenhum imóvel cadastrado.</p>
-                @else
-                    @foreach ($byProperty as $row)
-                        <div class="resumo-linha resumo-linha--wrap">
-                            <span>{{ $row['property']->nickname }}@if($row['tenant_name']) · {{ $row['tenant_name'] }}@endif</span>
-                            <b class="tnum">
-                                R$ {{ number_format($row['received_cents'] / 100, 2, ',', '.') }}
-                                − R$ {{ number_format($row['expenses_cents'] / 100, 2, ',', '.') }}
-                                = {{ $row['net_cents'] < 0 ? '-R$ ' . number_format(abs($row['net_cents']) / 100, 2, ',', '.') : 'R$ ' . number_format($row['net_cents'] / 100, 2, ',', '.') }}
-                            </b>
+        <div class="grid-2">
+            <section class="sheet sheet-pad">
+                <div class="sheet-head"><h2>{{ __('Lucro real por imóvel') }}</h2></div>
+                <div class="defs">
+                    @forelse ($byProperty as $row)
+                        <div class="def">
+                            <span>{{ $row['property']->nickname }}@if ($row['tenant_name']) · {{ $row['tenant_name'] }}@endif</span>
+                            <b class="tnum">{{ $brl($row['received_cents']) }} − {{ $brl($row['expenses_cents']) }} = {{ $brl($row['net_cents']) }}</b>
                         </div>
-                    @endforeach
-                @endif
+                    @empty
+                        <p class="muted">{{ __('Nenhum imóvel cadastrado.') }}</p>
+                    @endforelse
+                </div>
             </section>
 
-            <section class="card card-pad">
-                <div class="card-head">
-                    <h2>
-                        Carnê-leão estimado · {{ $carneMonthShort }}
-                        <span class="info">
-                            <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre o carnê-leão">i</button>
-                            <span class="popover" hidden>Estimativa simplificada só para organização com o contador. O Zelo não calcula IR oficial nem declara imposto por você.</span>
-                        </span>
-                    </h2>
+            <section class="sheet sheet-pad">
+                <div class="sheet-head"><h2>{{ __('Carnê-leão estimado · :month', ['month' => $carneName]) }}</h2></div>
+                <div class="defs">
+                    <div class="def"><span>{{ __('Receita do mês') }}</span><b class="money">{{ $brl($carneLeao['revenue_cents']) }}</b></div>
+                    <div class="def"><span>{{ __('Despesas dedutíveis') }}</span><b class="money">{{ $brl($carneLeao['deductible_cents']) }}</b></div>
+                    <div class="def"><span>{{ __('Base tributável') }}</span><b class="money">{{ $brl($carneLeao['base_cents']) }}</b></div>
+                    <div class="def"><span>{{ __('Alíquota aplicada') }}</span><b class="tnum">27,5% − R$ 896,00</b></div>
+                    <div class="def"><span>{{ __('Estimativa do mês') }}</span><b class="money">{{ $brl($carneLeao['estimated_tax_cents']) }}</b></div>
                 </div>
-                <div class="resumo-linha">
-                    <span>Base tributável (receita − dedutíveis)</span>
-                    <b class="tnum">R$ {{ number_format($carneLeao['base_cents'] / 100, 2, ',', '.') }}</b>
-                </div>
-                <div class="resumo-linha">
-                    <span>Alíquota aplicada</span>
-                    <b>27,5% − R$ 896,00</b>
-                </div>
-                <div class="resumo-linha">
-                    <span><b>Estimativa do mês</b></span>
-                    <b class="tnum" style="font-size:19px;">R$ {{ number_format($carneLeao['estimated_tax_cents'] / 100, 2, ',', '.') }}</b>
-                </div>
-                <p class="muted mt-3" style="font-size:13px;">
-                    Estimativa (não é cálculo oficial): receita de {{ $carneMonthFull }} R$ {{ number_format($carneLeao['revenue_cents'] / 100, 2, ',', '.') }} menos R$ {{ number_format($carneLeao['deductible_cents'] / 100, 2, ',', '.') }} dedutíveis.
-                </p>
+                <p class="muted small" style="margin-top:10px;">{{ __('Estimativa simplificada para conversar com o contador. Não é cálculo oficial nem declaração de imposto.') }}</p>
             </section>
         </div>
 
-        {{-- Despesas por imóvel --}}
-        <section class="card card-pad">
-            <div class="card-head">
-                <h2>Despesas por imóvel</h2>
-            </div>
-
+        <section class="sheet sheet-pad">
+            <div class="sheet-head"><h2>{{ __('Despesas por imóvel') }}</h2></div>
             @if ($expenses->isEmpty())
-                <div class="empty-state">
-                    <p>Nenhuma despesa lançada em {{ $year }}.</p>
+                <div class="empty">
+                    <x-icon name="banknote" :size="30" />
+                    <b>{{ __('Nenhuma despesa em :year', ['year' => $year]) }}</b>
                     @if ($properties->isNotEmpty())
-                        <button type="button" class="btn" @click="openModal($el)">Lançar despesa</button>
+                        <button type="button" class="btn" @click="show($el)">{{ __('Lançar despesa') }}</button>
                     @endif
                 </div>
             @else
-                <div>
-                    @foreach ($expenses as $expense)
-                        <div class="resumo-linha resumo-linha--wrap">
-                            <span>
-                                <span class="tnum">{{ \Carbon\CarbonImmutable::parse($expense->spent_on)->format('d/m/Y') }}</span>
-                                · {{ $expense->property->nickname }}
-                                · {{ $expense->category }} — {{ $expense->description }}
-                            </span>
-                            <b class="tnum">− R$ {{ number_format($expense->amount_cents / 100, 2, ',', '.') }}</b>
-                        </div>
-                    @endforeach
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>{{ __('Data') }}</th><th>{{ __('Imóvel') }}</th><th>{{ __('Despesa') }}</th><th class="right">{{ __('Valor') }}</th><th><span class="sr-only">{{ __('Ações') }}</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($expenses as $expense)
+                                <tr>
+                                    <td class="tnum">{{ \Carbon\CarbonImmutable::parse($expense->spent_on)->format('d/m/Y') }}</td>
+                                    <td>{{ $expense->property->nickname }}</td>
+                                    <td>{{ __($expense->category) }} — {{ $expense->description }}@if ($expense->deductible) <span class="small muted">({{ __('dedutível') }})</span>@endif</td>
+                                    <td class="right"><span class="money">{{ $brl((int) $expense->amount_cents) }}</span></td>
+                                    <td class="right">
+                                        <button type="button" class="btn btn-quiet btn-icon" aria-label="{{ __('Remover despesa :name', ['name' => $expense->description]) }}" data-tip="{{ __('Remover') }}" @click="$dispatch('kemora-confirm', {
+                                            title: @js(__('Remover despesa?')),
+                                            message: @js(__(':name (:amount) sai dos relatórios e do lucro real.', ['name' => $expense->description, 'amount' => $brl((int) $expense->amount_cents)])),
+                                            confirmLabel: @js(__('Remover')),
+                                            danger: true,
+                                            method: 'DELETE',
+                                            action: @js(route('expenses.destroy', $expense)),
+                                            trigger: $el
+                                        })"><x-icon name="trash-2" :size="15" /></button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             @endif
         </section>
-    </div>
 
-    @if ($properties->isNotEmpty())
-        <dialog class="modal-native" x-ref="dialog" @cancel="onCancel($event)" aria-labelledby="expense-modal-title">
-            <div class="modal-backdrop is-sheet" @click.self="closeModal()">
-                <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
-                    <div class="modal-head">
-                        <div>
-                            <div class="eyebrow" style="margin-bottom:4px;">Despesa de imóvel</div>
-                            <h2 id="expense-modal-title">Lançar despesa</h2>
-                        </div>
-                        <button type="button" class="modal-close" @click="closeModal()" aria-label="Fechar">×</button>
+        @if ($properties->isNotEmpty())
+            <x-modal id="expense-title" :title="__('Lançar despesa')">
+                <form method="POST" x-data="{ property: @js($firstId), base: @js(url('/imoveis')) }" action="{{ url('/imoveis/'.$firstId.'/despesas') }}" :action="`${base}/${property}/despesas`" class="stack-sm" novalidate>
+                    @csrf
+                    <div class="form-grid">
+                        <x-field :label="__('Imóvel')" for="expense-property">
+                            <x-combo id="expense-property" name="property_id" :value="$firstId" :options="$propertyOptions" :label="__('Imóvel')" @combo-change="property = $event.detail.value" />
+                        </x-field>
+                        <x-field :label="__('Categoria')" for="expense-category" name="category">
+                            <x-combo id="expense-category" name="category" :value="old('category', \App\Models\Expense::CATEGORIES[0])" :options="$categoryOptions" :label="__('Categoria')" />
+                        </x-field>
+                        <x-field :label="__('Data')" for="expense-date" name="spent_on">
+                            <x-date id="expense-date" name="spent_on" :value="old('spent_on', $today->toDateString())" :label="__('Data da despesa')" required />
+                        </x-field>
+                        <x-field :label="__('Valor (R$)')" for="expense-amount" name="amount">
+                            <input id="expense-amount" name="amount" type="text" inputmode="numeric" class="input tnum" data-required data-money data-autofocus value="{{ old('amount') }}" @input="$el.value = window.kemoraMasks.brl($el.value)" placeholder="R$ 120,00">
+                        </x-field>
                     </div>
-                    <form method="POST"
-                          x-data="{ propertyId: @js((string) old('property_id', $firstPropertyId)), baseUrl: @js(url('/imoveis')) }"
-                          :action="`${baseUrl}/${propertyId}/despesas`"
-                          class="stack"
-                          style="gap:14px;">
-                        @csrf
-                        <div class="form-grid">
-                            <div class="field">
-                                <span class="label" id="desp-imovel-label">Imóvel</span>
-                                <div class="combo combo--full"
-                                     x-data="selectCombobox(@js($propertyOptions), @js((string) old('property_id', $firstPropertyId)))"
-                                     @combo-change="propertyId = $event.detail.value"
-                                     @click.outside="close()"
-                                     @keydown.escape.stop="if (open) close()">
-                                    <input type="hidden" name="property_id" :value="value">
-                                    <button type="button"
-                                            class="combo-trigger"
-                                            :aria-label="`Imóvel: ${currentLabel}`"
-                                            aria-haspopup="listbox"
-                                            :aria-expanded="String(open)"
-                                            @click="toggle()">
-                                        <span x-text="currentLabel"></span>
-                                        <span class="combo-chev" aria-hidden="true">▾</span>
-                                    </button>
-                                    <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-labelledby="desp-imovel-label">
-                                        <div class="combo-list">
-                                            <template x-for="opt in options" :key="opt.value">
-                                                <button type="button"
-                                                        role="option"
-                                                        class="combo-option"
-                                                        :class="{ 'is-active': opt.value === value }"
-                                                        :aria-selected="String(opt.value === value)"
-                                                        @click="choose(opt.value)"
-                                                        x-text="opt.label"></button>
-                                            </template>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="field">
-                                <span class="label" id="desp-categoria-label">Categoria</span>
-                                <div class="combo combo--full"
-                                     x-data="selectCombobox(@js($categoryOptions), @js(old('category', \App\Models\Expense::CATEGORIES[0])))"
-                                     @click.outside="close()"
-                                     @keydown.escape.stop="if (open) close()">
-                                    <input type="hidden" name="category" :value="value">
-                                    <button type="button"
-                                            class="combo-trigger"
-                                            :aria-label="`Categoria: ${currentLabel}`"
-                                            aria-haspopup="listbox"
-                                            :aria-expanded="String(open)"
-                                            @click="toggle()">
-                                        <span x-text="currentLabel"></span>
-                                        <span class="combo-chev" aria-hidden="true">▾</span>
-                                    </button>
-                                    <div class="combo-panel" x-show="open" x-cloak role="listbox" aria-labelledby="desp-categoria-label">
-                                        <div class="combo-list">
-                                            <template x-for="opt in options" :key="opt.value">
-                                                <button type="button"
-                                                        role="option"
-                                                        class="combo-option"
-                                                        :class="{ 'is-active': opt.value === value }"
-                                                        :aria-selected="String(opt.value === value)"
-                                                        @click="choose(opt.value)"
-                                                        x-text="opt.label"></button>
-                                            </template>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="desp-data">Data</label>
-                                <input id="desp-data" name="spent_on" type="date" class="input" required value="{{ old('spent_on', $today->toDateString()) }}">
-                            </div>
-                            <div class="field">
-                                <label for="desp-valor">Valor (R$)</label>
-                                <input id="desp-valor" name="amount" type="number" step="0.01" min="0.01" class="input" required x-ref="amountInput" value="{{ old('amount') }}" placeholder="120.00">
-                            </div>
-                        </div>
-
-                        <div class="field">
-                            <label for="desp-desc">Descrição</label>
-                            <input id="desp-desc" name="description" type="text" class="input" required value="{{ old('description') }}" placeholder="Ex.: Troca de fechadura da porta de entrada">
-                        </div>
-
-                        <label class="check-item">
-                            <input type="checkbox" name="deductible" value="1" @checked(old('deductible'))>
-                            <span>Dedutível na estimativa do carnê-leão (ex.: condomínio ou IPTU pago pelo locador)</span>
-                        </label>
-
-                        <div class="modal-foot" style="margin-top:4px;">
-                            <button type="button" class="btn btn-sec" @click="closeModal()">Cancelar</button>
-                            <button type="submit" class="btn">Salvar despesa</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </dialog>
-    @endif
+                    <x-field :label="__('Descrição')" for="expense-description" name="description">
+                        <input id="expense-description" name="description" type="text" class="input" data-required value="{{ old('description') }}" placeholder="{{ __('Ex.: troca de fechadura') }}">
+                    </x-field>
+                    <x-check name="deductible" :checked="(bool) old('deductible')" :label="__('Dedutível no carnê-leão (condomínio ou IPTU pago pelo locador)')" />
+                    <div class="modal-foot">
+                        <button type="button" class="btn" @click="hide()">{{ __('Cancelar') }}</button>
+                        <button type="submit" class="btn btn-primary">{{ __('Salvar despesa') }}</button>
+                    </div>
+                </form>
+            </x-modal>
+        @endif
     </div>
 @endsection
