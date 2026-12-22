@@ -2364,3 +2364,22 @@ kbd[data-keys]::after {
         padding-inline: 14px;
     }
 }
+
+@media (min-width: 1000px) {
+    .proof {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        column-gap: 16px;
+        align-items: end;
+    }
+    .proof-row {
+        grid-template-columns: 40px minmax(0, 1fr) 110px 112px;
+    }
+    .proof-slip {
+        width: 100%;
+        margin: 0;
+    }
+    .proof-caption {
+        grid-column: 1 / -1;
+    }
+}
