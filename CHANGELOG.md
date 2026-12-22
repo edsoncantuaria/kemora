@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Kemora (2026-12-21)
+
+- **Novo nome:** Zelo passa a se chamar Kemora. Recibos usam o prefixo `KM-`; os já emitidos são migrados preservando a sequência.
+- **Nova identidade e navegação:** rail lateral com rótulos, carteira ao lado do conteúdo, comando rápido (Ctrl/Cmd+K), barra inferior no celular, Literata + DM Sans, controles próprios e tema claro/escuro.
+- **Idiomas:** inglês (padrão), português e espanhol.
+- **Imóvel com foto**, envio de recibo e lembrete por SMTP, API `/api/v1` com token e webhook de pagamentos assinado.
+- **QR Code Pix legível:** o desenho anterior era apenas decorativo e não podia ser lido por aplicativos de banco.
+- **Correções:** confirmação de senha no cadastro, diálogos centralizados, tabelas no celular.
+- **Produção:** imagem com assets compilados e FrankenPHP, proxy confiável configurável, dependências atualizadas sem avisos de segurança conhecidos.
+- Documentos internos sobre a identidade anterior foram removidos.
+
 ### Contrato de prestação de serviços (2026-12-14)
 
 - **Novo módulo Serviços** (`/servicos/contratos`, navegação superior e tab bar): gerador de contrato de prestação de serviços PJ/autônomo embutido no Zelo (decisão registrada; produto separado só com nova orientação), distinto do contrato de locação e da proposta comercial.
@@ -10,17 +21,16 @@
 - **Preview em folha** na identidade Correnteza com plano de pagamento, **PDF A4** baixável e aviso fixo de modelo educacional (não substitui advogado) na tela, no preview e no PDF.
 - Lista com busca, edição, remoção com modal de confirmação e isolamento por dono; `LEGAL.md` atualizado.
 
-
 ## 0.5.0 - 2026-12-08
 
 - **Pagamentos parciais, parcelamento de atrasados e recibo por pagamento**:
-  - Nova tabela `payments` (com backfill automático das competências já quitadas) e vínculo `receipts.payment_id`, fechando o ciclo mês → vencimento → recebimento (integral, parcial ou parcelado) → recibo → próximo mês.
-  - **Recebimento parcial**: sheet de recebimento com campo de valor mascarado em BRL, atalhos `Integral` / `Metade` / `Outro valor`, cálculo ao vivo do saldo restante, Pix copia e cola para o valor em aberto e novo estado `◐ PARCIAL · falta R$ X` no painel e na linha do tempo.
-  - **Parcelamento de atrasados (2–12x)**: criação de plano mensal com divisão igual e resto na última parcela, baixa individual por parcela (com recibo próprio e indicação de parcela atrasada) e cancelamento do plano mantendo parcelas já pagas.
-  - **Estorno por pagamento**: histórico de pagamentos por competência no painel e na tela do contrato, com estorno individual que cancela automaticamente o recibo daquele pagamento e recalcula o saldo.
-  - **Recibo por pagamento/parcela**: `period_label` com sufixo (`· parcial` ou `· parcela 2/6`), tipo do pagamento no papel/PDF/lista e indicação do saldo restante da competência quando houver.
-  - **Relatórios em regime de caixa**: barras mensais, lucro real por imóvel e carnê-leão derivados de `payments.paid_on`, além de "A receber (restos)" e "Parcelas a vencer".
-  - **Portal do inquilino, CSV e Backup JSON**: portal exibe saldo restante, próximas parcelas e Pix do próximo valor em aberto; CSV ganha colunas `recebido_centavos`, `recebido_brl`, `resto_centavos`, `resto_brl` e `recibos`; backup JSON inclui `payments` por competência.
+    - Nova tabela `payments` (com backfill automático das competências já quitadas) e vínculo `receipts.payment_id`, fechando o ciclo mês → vencimento → recebimento (integral, parcial ou parcelado) → recibo → próximo mês.
+    - **Recebimento parcial**: sheet de recebimento com campo de valor mascarado em BRL, atalhos `Integral` / `Metade` / `Outro valor`, cálculo ao vivo do saldo restante, Pix copia e cola para o valor em aberto e novo estado `◐ PARCIAL · falta R$ X` no painel e na linha do tempo.
+    - **Parcelamento de atrasados (2–12x)**: criação de plano mensal com divisão igual e resto na última parcela, baixa individual por parcela (com recibo próprio e indicação de parcela atrasada) e cancelamento do plano mantendo parcelas já pagas.
+    - **Estorno por pagamento**: histórico de pagamentos por competência no painel e na tela do contrato, com estorno individual que cancela automaticamente o recibo daquele pagamento e recalcula o saldo.
+    - **Recibo por pagamento/parcela**: `period_label` com sufixo (`· parcial` ou `· parcela 2/6`), tipo do pagamento no papel/PDF/lista e indicação do saldo restante da competência quando houver.
+    - **Relatórios em regime de caixa**: barras mensais, lucro real por imóvel e carnê-leão derivados de `payments.paid_on`, além de "A receber (restos)" e "Parcelas a vencer".
+    - **Portal do inquilino, CSV e Backup JSON**: portal exibe saldo restante, próximas parcelas e Pix do próximo valor em aberto; CSV ganha colunas `recebido_centavos`, `recebido_brl`, `resto_centavos`, `resto_brl` e `recibos`; backup JSON inclui `payments` por competência.
 
 ## 0.4.0 - 2026-12-08
 

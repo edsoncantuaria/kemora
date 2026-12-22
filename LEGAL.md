@@ -1,19 +1,19 @@
 # Notas legais e limites
 
-O Zelo é uma ferramenta simples para controle de aluguéis e emissão de recibos por locadores pessoa física.
+O Kemora é uma ferramenta simples para controle de aluguéis e emissão de recibos por locadores pessoa física.
 
-## O que o Zelo não é
+## O que o Kemora não é
 
 - Não é sistema bancário, cobrança, boleto ou meio de pagamento.
-- Não confirma Pix, transferência ou qualquer pagamento automaticamente.
+- Não confirma Pix, transferência ou qualquer pagamento junto ao banco: o registro é manual ou vem de um sistema do próprio usuário pelo webhook assinado.
 - Não é contrato de locação, garantia locatícia, vistoria ou assessoria jurídica.
 - Não é sistema de imobiliária.
-- Não calcula imposto de renda, carnê-leão, multa, juros, correção, IPCA ou IGPM.
+- Não calcula imposto oficial, multa ou juros. A estimativa de carnê-leão e a simulação de reajuste (IPCA, IGP-M, INPC) são referências a conferir.
 - Não substitui contador, advogado ou documento fiscal.
 
 ## Recibo
 
-O recibo emitido pelo Zelo é um recibo simples de aluguel. Ele não substitui documento fiscal nem contrato. O usuário é responsável por conferir os dados do locador, do inquilino, do imóvel, do valor e da competência antes de emitir e compartilhar.
+O recibo emitido pelo Kemora é um recibo simples de aluguel. Ele não substitui documento fiscal nem contrato. O usuário é responsável por conferir os dados do locador, do inquilino, do imóvel, do valor e da competência antes de emitir e compartilhar.
 
 ## Recebimento parcial e parcelado
 
@@ -21,12 +21,12 @@ O recebimento pode ser registrado como integral, parcial (com saldo restante na 
 
 ## Dados
 
-Os dados cadastrados são de responsabilidade do usuário. A demonstração local usa apenas dados fictícios.
+Os dados cadastrados são de responsabilidade do usuário. Ficam no banco da própria instalação, podem ser exportados (CSV e JSON) e apagados em **Conta**. Os dados de exemplo para desenvolvimento são fictícios.
 
 ## Contrato de prestação de serviços
 
 O módulo **Serviços** (`/servicos/contratos`) gera um **modelo educacional**
-de contrato de prestação de serviços para PJ/autônomo, embutido no Zelo
+de contrato de prestação de serviços para PJ/autônomo, embutido no Kemora
 (decisão registrada em 14/12/2026; produto separado só se houver nova
 orientação). Não é contrato de locação, não é proposta comercial e não
 cria vínculo empregatício entre as partes do modelo.

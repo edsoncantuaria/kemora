@@ -1,4 +1,4 @@
-# Zelo — agent guide
+# Kemora — guide
 
 Laravel 13 (PHP 8.3+, SQLite) rental-tracking app for individual landlords (pt-BR UI).
 
@@ -17,5 +17,5 @@ Laravel 13 (PHP 8.3+, SQLite) rental-tracking app for individual landlords (pt-B
 
 - Thin controllers; validation in Form Requests (`app/Http/Requests`); business rules in `app/Domain` or `app/Services`; authorization in Policies.
 - Money stored as integer cents (`*_cents`); dates as immutable dates.
-- User-facing text in Portuguese (pt-BR). No real personal data in seeds/screenshots.
+- User-facing text uses `__()` with Portuguese keys; keep `lang/en.json` and `lang/es.json` complete. No real personal data in seeds/screenshots.
 - Do not commit secrets or `.env`.

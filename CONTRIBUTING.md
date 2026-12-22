@@ -1,4 +1,4 @@
-# Contributing to Zelo
+# Contributing to Kemora
 
 Thanks for your interest. This guide gets you from clone to a pull request.
 
@@ -8,7 +8,7 @@ Requirements: PHP 8.3+ (extensions: sqlite, mbstring, xml, curl, gd), Composer, 
 
 ```bash
 git clone <this-repository>
-cd zelo
+cd kemora
 composer run setup
 ```
 
@@ -22,7 +22,7 @@ php artisan serve
 npm run dev
 ```
 
-Demo credentials (after `php artisan migrate --seed`): `demo@zelo.example` / `senha-demo-1234`.
+Demo credentials (after `php artisan migrate --seed`): `demo@kemora.example` / `senha-demo-1234`.
 
 ## Before opening a pull request
 

@@ -16,4 +16,4 @@ You will get an acknowledgement when the report is reviewed. Please allow a reas
 
 ## Scope notes
 
-Zelo is a small rental-tracking app for individual landlords. It stores account and rental data in a local SQLite database. It does not process payments, does not integrate with banks, and does not handle PIX. Reports about authorization bypass (IDOR), CSRF, injection, authentication flaws, or accidental data exposure in Zelo's own code are in scope.
+Kemora is a small rental-tracking app for individual landlords. It stores account and rental data in a local SQLite database. It does not move money or integrate with banks; it builds static Pix codes, exposes a token API and an HMAC-signed payment webhook. Reports about authorization bypass (IDOR), CSRF, injection, authentication flaws, or accidental data exposure in Kemora's own code are in scope.

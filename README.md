@@ -1,71 +1,98 @@
-<a id="readme-top"></a>
-
 <div align="center">
 
-# Zelo
+<img src="public/icon.svg" alt="" width="72">
 
-**Rental cash-flow tracking for individual landlords in Brazil. Mark payments received and issue numbered PDF receipts.**
+# Kemora
 
-For landlords with 1–10 properties who want the whole month on one timeline — received, late, upcoming, real profit, and ready receipts — no spreadsheet.
+**Monthly rent control for Brazilian individual landlords: what came in, what is late, what is due, and a numbered receipt for every payment.**
 
-[Quickstart](#quickstart) · [What it is](#what-it-is) · [Tests](#how-to-test) · [License](#license)
+**[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md)**
 
-**[English](README.md) · [Português (Brasil)](README.pt-BR.md)**
-
-![CI](https://github.com/edsoncantuaria/zelo/actions/workflows/ci.yml/badge.svg)
-![License](https://img.shields.io/badge/license-MIT-0A1E33)
-![PHP](https://img.shields.io/badge/PHP-8.3%2B-4F5B93)
-![Laravel](https://img.shields.io/badge/Laravel-13-D9480F)
+![CI](https://github.com/edsoncantuaria/kemora/actions/workflows/ci.yml/badge.svg)
 
 </div>
 
-> [!IMPORTANT]
-> Zelo is a local-first demo for tracking rent receipts. It does not process payments, issue bank slips, auto-confirm Pix, or replace accounting/legal/tax advice. Do not use real personal data in the public demo.
-
-<p align="center">
-  <img src="docs/assets/preview.gif" alt="Zelo flow: live landing board, login, monthly timeline, receive sheet with Pix, reports, and receipts" width="760">
-</p>
+![Month view](docs/assets/sistema-1440.png)
 
 ## What it is
 
-Zelo is a Laravel 13 web app (Blade + Alpine.js + Tailwind v4 + SQLite) for Brazilian individual landlords (1–10 properties). It turns the month into a horizontal timeline and segmented cash-flow bar:
+Kemora is a web application for people who rent out 1–10 properties on their own. Interface in English, Portuguese and Spanish; money is always shown in Brazilian reais.
 
-- **Monthly flow (`/painel`)**: 12-month rail, segmented river (received / late / upcoming), due-date timeline with `HOJE` marker, receive sheet supporting full, partial, and installment payments (2–12x for overdue rent) with static Pix copia e cola for the open balance, automatic numbered receipt per payment, per-payment refund, manual amount adjustment, and contract anniversary reminders.
-- **Properties & Contracts (`/imoveis`, `/contratos/{id}`)**: mini-river and real monthly profit per property, 12-node annual timeline, competency payment history & installment management, document checklist, and **rent adjustment simulator & scheduler** (IPCA / IGP-M / INPC reference rates or fixed value).
-- **Receipts (`/recibos`, `/recibos/{id}`)**: unbroken per-landlord sequence (`ZL-000001…`), one receipt per payment (full, partial, or installment) showing payment type and remaining competency balance, amount in words (pt-BR), receipt lifecycle (Issued → Received → Shared), A4 PDF, 30-day signed public link, WhatsApp share (`wa.me`), and cancellation with reason.
-- **Reports & Expenses (`/relatorios`)**: annual KPIs (real received payments, remaining open balance, scheduled installments), monthly bars based on payment dates, real profit per property (received − expenses), per-property expense logging (IPTU, Condominium, Maintenance, Other), **estimated Carnê-Leão** (cash basis, informational estimate only), CSV export, and JSON backup.
-- **Service contracts (`/servicos/contratos`)**: educational template generator for PJ/freelancer service agreements embedded in Zelo — parties with validated CPF/CNPJ, scope, amount paid upfront / half upfront plus installments / installments, term, forum, versioned clauses in `clauses/*.md`, sheet preview and PDF with a fixed legal disclaimer (not legal advice, not a rental contract).
-- **Tenant Portal (`/portal/{contract}`)**: next rent or installment due, remaining balance, static Pix copia e cola (EMV/BR Code) for the open amount, month-by-month history with partial/installment details, and 2nd copy PDF per receipt.
+- **Month:** received, late and upcoming rents in dense rows; full, partial or installment payments (2–12x); static Pix copy-and-paste code and QR code for the open balance.
+- **Portfolio:** properties with photo, contracts, yearly line, document checklist, real profit and rent adjustment simulator (IPCA, IGP-M, INPC or fixed value).
+- **Receipts:** one per payment, sequential `KM-000001…`, A4 PDF, 30-day signed link, WhatsApp, e-mail and cancellation with reason.
+- **Tenant page:** next rent, open balance, Pix and receipt copies.
+- **Reports:** yearly totals, expenses, estimated Carnê-Leão, CSV and JSON backup.
+- **Service agreements:** template generator with validated CPF/CNPJ and PDF.
 
-It does **not** issue bank slips, auto-confirm Pix, charge fines/interest, draft lease agreements, or file official income tax returns.
+Receipt declarations, amounts in words and service agreement clauses are Brazilian legal text and stay in Portuguese.
 
-## What it validates
+![Walkthrough: landing, month, payment, properties, receipts and reports](docs/assets/preview.gif)
 
-Input and business rules (CPF/CNPJ, due day 1–28, rent > 0, contract dates, duplicate receipt prevention, 30-day signed public URLs, owner authorization, expense validation, adjustment simulator/scheduler, Carnê-Leão estimate, EMV Pix payload) are covered by automated tests — see the full table in [README.pt-BR.md](README.pt-BR.md#o-que-valida).
+| Landing page                                                                    | 390px                                                                      |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| <img src="docs/assets/landing-inicial-1440.png" alt="Landing page" width="560"> | <img src="docs/assets/sistema-390.png" alt="Month view 390px" width="200"> |
 
-## Quickstart
+## What it is not
+
+- It does not move money or confirm a Pix with the bank: each payment is recorded by the landlord (or sent by a system through the signed webhook).
+- It does not issue bank slips or tax documents, and does not compute official tax, fines or interest.
+- It does not replace a lease agreement, accountant or lawyer. See [LEGAL.md](LEGAL.md).
+
+## Stack
+
+Laravel 13 · PHP 8.4 · Blade · Alpine.js · Tailwind CSS 4 · SQLite · DomPDF · BaconQrCode · PHPUnit · Playwright
+
+## Run locally
+
+PHP 8.4+, Composer and Node.js 22+.
 
 ```bash
 composer run setup
-php artisan db:seed
 php artisan serve
 ```
 
-Expected output (server): `INFO  Server running on [http://127.0.0.1:8000].`
+Optional sample data, for development only (never in production): `php artisan db:seed` creates `demo@kemora.example` / `senha-demo-1234`.
 
-Open `http://127.0.0.1:8000`.
+## Production configuration
 
-Local demo (created by `DemoSeeder` — 4 properties, 27 sequential receipts `ZL-000001..ZL-000027`, 8 expenses): `demo@zelo.example` / `senha-demo-1234`.
+| Variable                                                                                       | Purpose                                                                 |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `APP_KEY`                                                                                      | Encryption key (`php artisan key:generate --show`)                      |
+| `APP_URL`                                                                                      | Public `https://` address; signed links and Secure cookies depend on it |
+| `APP_ENV=production`, `APP_DEBUG=false`                                                        | Required outside development                                            |
+| `APP_LOCALE`                                                                                   | `en` (default), `pt_BR` or `es`                                         |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | Real SMTP for receipts, rent reminders and password recovery            |
+| `TRUSTED_PROXIES`                                                                              | Reverse proxy that terminates TLS                                       |
+| `KEMORA_WEBHOOK_SECRET`                                                                        | Enables the signed payment webhook; empty keeps it off                  |
+| `KEMORA_CNPJ_API_URL`                                                                          | CNPJ lookup (BrasilAPI by default)                                      |
+| `KEMORA_RATE_LIMIT`                                                                            | Login attempts per minute (5)                                           |
 
-## How to test
+Without a working SMTP server nothing is sent and the screen says so.
+
+## Deploy
+
+The image builds the assets, runs the migrations on start and serves with FrankenPHP. Put it behind a TLS reverse proxy and back up the volume (SQLite database and photos).
+
+```bash
+docker build -t kemora .
+docker run -d --env-file production.env -p 127.0.0.1:8000:8000 -v kemora-data:/app/storage/app kemora
+```
+
+## Integration
+
+Read API under `/api/v1` (`Authorization: Bearer <token>`, generated in **Account**): `me`, `properties`, `competencies`, plus `POST competencies/{id}/payments`. `POST /api/v1/webhooks/payments` accepts `payment.received` signed with `X-Kemora-Signature: sha256=<HMAC of the body>` and ignores repeated event ids.
+
+## Tests
+
+`composer check` runs Pint, PHPStan and PHPUnit. The browser suite covers the whole journey, axe accessibility, ownership isolation and 390px layout in three languages (needs Google Chrome).
 
 ```bash
 composer check
+npm run lint && npm run format:check
 npm run test:e2e
 ```
 
-`composer check` runs Pint (`--test`), PHPStan/Larastan (level 5) and PHPUnit. `npm run test:e2e` runs Playwright E2E, Axe accessibility, contrast and overflow checks.
-
 ## License
 
-[MIT](LICENSE) © Edson Cantuaria. Full documentation (pt-BR): [README.pt-BR.md](README.pt-BR.md).
+[MIT](LICENSE) © Edson Cantuaria
