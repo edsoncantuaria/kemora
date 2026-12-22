@@ -61,7 +61,7 @@ class OnboardingController extends Controller
                 'monthly_rent_cents' => (int) $data['monthly_rent_cents'],
                 'due_day' => (int) ($data['due_day'] ?? 10),
                 'starts_on' => CarbonImmutable::today('America/Sao_Paulo')->startOfMonth()->toDateString(),
-                'adjustment_note' => 'Reajuste anual; o usuário informa o novo valor.',
+                'adjustment_note' => __('Reajuste anual; o usuário informa o novo valor.'),
             ]);
 
             $synchronizer->sync($contract, CarbonImmutable::today('America/Sao_Paulo')->startOfMonth());

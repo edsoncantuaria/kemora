@@ -83,15 +83,15 @@ class ServiceContractRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'contractor_name.required' => 'Informe o nome do contratante.',
-            'provider_name.required' => 'Informe o nome do contratado.',
-            'object.required' => 'Descreva o objeto do serviço.',
-            'amount_cents.required' => 'Informe o valor total do contrato.',
+            'contractor_name.required' => __('Informe o nome do contratante.'),
+            'provider_name.required' => __('Informe o nome do contratado.'),
+            'object.required' => __('Descreva o objeto do serviço.'),
+            'amount_cents.required' => __('Informe o valor total do contrato.'),
             'amount_cents.min' => 'O valor total deve ser maior que zero.',
             'installments_count.min' => 'Confira a quantidade de parcelas da forma de pagamento escolhida.',
-            'ends_on.after_or_equal' => 'O fim da vigência não pode ser anterior ao início.',
-            'forum_city.required' => 'Informe a cidade do foro.',
-            'forum_uf.size' => 'Informe a UF do foro com 2 letras.',
+            'ends_on.after_or_equal' => __('O fim da vigência não pode ser anterior ao início.'),
+            'forum_city.required' => __('Informe a cidade do foro.'),
+            'forum_uf.size' => __('Informe a UF do foro com 2 letras.'),
         ];
     }
 

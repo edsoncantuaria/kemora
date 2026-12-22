@@ -39,12 +39,12 @@ class ContractRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'monthly_rent_brl.required' => 'Informe o valor mensal do aluguel.',
-            'monthly_rent_cents.required' => 'Informe um valor válido maior que zero.',
-            'monthly_rent_cents.min' => 'Informe um valor válido maior que zero.',
+            'monthly_rent_brl.required' => __('Informe o valor mensal do aluguel.'),
+            'monthly_rent_cents.required' => __('Informe um valor válido maior que zero.'),
+            'monthly_rent_cents.min' => __('Informe um valor válido maior que zero.'),
             'due_day.max' => 'O dia de vencimento deve ser entre 1 e 28.',
             'due_day.min' => 'O dia de vencimento deve ser entre 1 e 28.',
-            'ends_on.after_or_equal' => 'O fim do contrato não pode ser anterior ao início.',
+            'ends_on.after_or_equal' => __('O fim do contrato não pode ser anterior ao início.'),
         ];
     }
 
@@ -56,7 +56,7 @@ class ContractRequest extends FormRequest
         }
 
         if (! $this->filled('adjustment_note')) {
-            $this->merge(['adjustment_note' => 'Reajuste anual; o usuário informa o novo valor.']);
+            $this->merge(['adjustment_note' => __('Reajuste anual; o usuário informa o novo valor.')]);
         }
     }
 

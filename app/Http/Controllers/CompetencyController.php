@@ -25,15 +25,15 @@ class CompetencyController extends Controller
             'amount_cents' => ['nullable', 'integer'],
             'emit_receipt' => ['nullable', 'boolean'],
         ], [
-            'received_at.required' => 'Informe a data do recebimento.',
-            'received_at.date' => 'A data do recebimento é inválida.',
-            'payment_method.required' => 'Informe a forma de recebimento.',
-            'payment_method.in' => 'A forma de recebimento é inválida.',
+            'received_at.required' => __('Informe a data do recebimento.'),
+            'received_at.date' => __('A data do recebimento é inválida.'),
+            'payment_method.required' => __('Informe a forma de recebimento.'),
+            'payment_method.in' => __('A forma de recebimento é inválida.'),
         ]);
 
         $remaining = $competency->remainingCents();
         if ($remaining <= 0) {
-            return back()->withErrors(['competency' => 'Esta competência já está quitada.']);
+            return back()->withErrors(['competency' => __('Esta competência já está quitada.')]);
         }
 
         $amountCents = $remaining;
@@ -42,18 +42,18 @@ class CompetencyController extends Controller
         } elseif (isset($data['amount_brl']) && trim((string) $data['amount_brl']) !== '') {
             $parsed = $payments->parseBrlToCents((string) $data['amount_brl']);
             if ($parsed === null) {
-                return back()->withErrors(['amount_brl' => 'Informe um valor válido maior que zero.']);
+                return back()->withErrors(['amount_brl' => __('Informe um valor válido maior que zero.')]);
             }
             $amountCents = $parsed;
         }
 
         if ($amountCents <= 0) {
-            return back()->withErrors(['amount_brl' => 'Informe um valor maior que zero.']);
+            return back()->withErrors(['amount_brl' => __('Informe um valor maior que zero.')]);
         }
 
         if ($amountCents > $remaining) {
             return back()->withErrors([
-                'amount_brl' => 'O valor não pode ultrapassar o restante a receber (R$ '.number_format($remaining / 100, 2, ',', '.').').',
+                'amount_brl' => __('O valor não pode ultrapassar o restante a receber (:amount).', ['amount' => 'R$ '.number_format($remaining / 100, 2, ',', '.')]),
             ]);
         }
 
@@ -99,10 +99,10 @@ class CompetencyController extends Controller
                     ->whereNull('cancelled_at')
                     ->update([
                         'cancelled_at' => now(),
-                        'cancel_reason' => 'Recebimento desfeito pelo locador no quadro do mês.',
+                        'cancel_reason' => __('Recebimento desfeito pelo locador no quadro do mês.'),
                     ]);
             } else {
-                return back()->withErrors(['competency' => 'Cancele o recibo antes de desfazer o recebimento.']);
+                return back()->withErrors(['competency' => __('Cancele o recibo antes de desfazer o recebimento.')]);
             }
         }
 
@@ -123,12 +123,12 @@ class CompetencyController extends Controller
             'installments' => ['required', 'integer', 'min:2', 'max:12'],
             'first_due_on' => ['required', 'date'],
         ], [
-            'installments.required' => 'Informe o número de parcelas.',
-            'installments.integer' => 'Informe um número inteiro de parcelas.',
+            'installments.required' => __('Informe o número de parcelas.'),
+            'installments.integer' => __('Informe um número inteiro de parcelas.'),
             'installments.min' => 'O parcelamento deve ter entre 2 e 12 parcelas.',
             'installments.max' => 'O parcelamento deve ter entre 2 e 12 parcelas.',
-            'first_due_on.required' => 'Informe o vencimento da primeira parcela.',
-            'first_due_on.date' => 'A data do primeiro vencimento é inválida.',
+            'first_due_on.required' => __('Informe o vencimento da primeira parcela.'),
+            'first_due_on.date' => __('A data do primeiro vencimento é inválida.'),
         ]);
 
         try {
@@ -154,10 +154,10 @@ class CompetencyController extends Controller
             'payment_method' => ['required', 'string', Rule::in(Competency::PAYMENT_METHODS)],
             'emit_receipt' => ['nullable', 'boolean'],
         ], [
-            'received_at.required' => 'Informe a data do recebimento.',
-            'received_at.date' => 'A data do recebimento é inválida.',
-            'payment_method.required' => 'Informe a forma de recebimento.',
-            'payment_method.in' => 'A forma de recebimento é inválida.',
+            'received_at.required' => __('Informe a data do recebimento.'),
+            'received_at.date' => __('A data do recebimento é inválida.'),
+            'payment_method.required' => __('Informe a forma de recebimento.'),
+            'payment_method.in' => __('A forma de recebimento é inválida.'),
         ]);
 
         try {
@@ -220,18 +220,18 @@ class CompetencyController extends Controller
             'adjust_note' => ['nullable', 'string', 'max:255'],
             'apply_forward' => ['nullable', 'boolean'],
         ], [
-            'amount_brl.required' => 'Informe o valor.',
+            'amount_brl.required' => __('Informe o valor.'),
         ]);
 
         $cents = $payments->parseBrlToCents($data['amount_brl']);
         if ($cents === null || $cents <= 0) {
-            return back()->withErrors(['amount_brl' => 'Informe um valor válido maior que zero.']);
+            return back()->withErrors(['amount_brl' => __('Informe um valor válido maior que zero.')]);
         }
 
         $receivedCents = $competency->receivedCents();
         if ($cents < $receivedCents) {
             return back()->withErrors([
-                'amount_brl' => 'O valor não pode ser menor do que já foi recebido (R$ '.number_format($receivedCents / 100, 2, ',', '.').').',
+                'amount_brl' => __('O valor não pode ser menor do que já foi recebido (:amount).', ['amount' => 'R$ '.number_format($receivedCents / 100, 2, ',', '.')]),
             ]);
         }
 

@@ -124,7 +124,7 @@
 
                 <form method="POST" action="{{ route('contracts.schedule-adjustment', $contract) }}" class="stack-sm" novalidate>
                     @csrf
-                    <x-field :label="__('Índice (referência :ref)', ['ref' => $indices['IPCA']['ref']])" for="sim-index" name="index">
+                    <x-field :label="__('Índice (referência :ref)', ['ref' => __($indices['IPCA']['ref'])])" for="sim-index" name="index">
                         <x-combo id="sim-index" name="index" :value="$simInitial" :options="$indexOptions" :label="__('Índice')" @combo-change="setMode($event.detail.value)" />
                     </x-field>
                     <div x-show="mode !== 'FIXO'">

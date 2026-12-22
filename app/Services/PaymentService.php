@@ -29,16 +29,16 @@ class PaymentService
             $remaining = $competency->remainingCents();
 
             if ($remaining <= 0) {
-                throw new InvalidArgumentException('Esta competência já está quitada.');
+                throw new InvalidArgumentException(__('Esta competência já está quitada.'));
             }
 
             if ($amountCents <= 0 || $amountCents > $remaining) {
-                throw new InvalidArgumentException('O valor deve ser maior que zero e até o restante a receber.');
+                throw new InvalidArgumentException(__('O valor deve ser maior que zero e até o restante a receber.'));
             }
 
             $hasPlan = $competency->hasActiveInstallmentPlan();
             if ($hasPlan && $amountCents < $remaining) {
-                throw new InvalidArgumentException('Esta competência tem parcelamento ativo: baixe as parcelas ou cancele o plano antes de registrar outro valor.');
+                throw new InvalidArgumentException(__('Esta competência tem parcelamento ativo: baixe as parcelas ou cancele o plano antes de registrar outro valor.'));
             }
 
             $kind = $amountCents === $remaining ? Payment::KIND_INTEGRAL : Payment::KIND_PARTIAL;
@@ -90,13 +90,13 @@ class PaymentService
             $competency->unsetRelation('payments');
 
             if (! $competency->canBeInstallmented($today)) {
-                throw new InvalidArgumentException('Só é possível parcelar competências atrasadas com valor em aberto e sem parcelamento ativo.');
+                throw new InvalidArgumentException(__('Só é possível parcelar competências atrasadas com valor em aberto e sem parcelamento ativo.'));
             }
 
             $remaining = $competency->remainingCents();
             $base = intdiv($remaining, $count);
             if ($base <= 0) {
-                throw new InvalidArgumentException('O valor restante é muito baixo para dividir nesse número de parcelas.');
+                throw new InvalidArgumentException(__('O valor restante é muito baixo para dividir nesse número de parcelas.'));
             }
             $remainder = $remaining - ($base * $count);
             $group = 'PAR-'.$competency->id.'-'.time();
@@ -133,11 +133,11 @@ class PaymentService
         bool $emitReceipt = false,
     ): array {
         if ($payment->competency_id !== $competency->id || $payment->kind !== Payment::KIND_INSTALLMENT) {
-            throw new InvalidArgumentException('Parcela inválida para esta competência.');
+            throw new InvalidArgumentException(__('Parcela inválida para esta competência.'));
         }
 
         if ($payment->isPaid()) {
-            throw new InvalidArgumentException('Esta parcela já foi marcada como paga.');
+            throw new InvalidArgumentException(__('Esta parcela já foi marcada como paga.'));
         }
 
         return DB::transaction(function () use ($user, $competency, $payment, $paidOn, $paymentMethod, $emitReceipt): array {
@@ -166,7 +166,7 @@ class PaymentService
             $competency->unsetRelation('payments');
 
             if (! $competency->hasActiveInstallmentPlan()) {
-                throw new InvalidArgumentException('Não há parcelas agendadas em aberto para cancelar.');
+                throw new InvalidArgumentException(__('Não há parcelas agendadas em aberto para cancelar.'));
             }
 
             $deleted = $competency->payments()
@@ -183,11 +183,11 @@ class PaymentService
     public function refundPayment(Competency $competency, Payment $payment): void
     {
         if ($payment->competency_id !== $competency->id) {
-            throw new InvalidArgumentException('Pagamento inválido para esta competência.');
+            throw new InvalidArgumentException(__('Pagamento inválido para esta competência.'));
         }
 
         if (! $payment->isPaid()) {
-            throw new InvalidArgumentException('Este pagamento ainda não foi confirmado.');
+            throw new InvalidArgumentException(__('Este pagamento ainda não foi confirmado.'));
         }
 
         DB::transaction(function () use ($competency, $payment): void {
@@ -196,7 +196,7 @@ class PaymentService
                 ->whereNull('cancelled_at')
                 ->update([
                     'cancelled_at' => now(),
-                    'cancel_reason' => 'Pagamento estornado pelo locador',
+                    'cancel_reason' => __('Pagamento estornado pelo locador'),
                 ]);
 
             if ($payment->kind === Payment::KIND_INSTALLMENT && $payment->installment_group !== null) {

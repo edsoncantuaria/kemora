@@ -12,7 +12,7 @@ class CnpjController extends Controller
     public function show(string $cnpj, CnpjLookup $lookup): JsonResponse
     {
         if (! Cnpj::isValid($cnpj)) {
-            return response()->json(['message' => 'O CNPJ informado é inválido.'], 422);
+            return response()->json(['message' => __('O CNPJ informado é inválido.')], 422);
         }
 
         try {
@@ -22,7 +22,7 @@ class CnpjController extends Controller
         }
 
         if ($company === null) {
-            return response()->json(['message' => 'CNPJ não encontrado na base da Receita Federal.'], 404);
+            return response()->json(['message' => __('CNPJ não encontrado na base da Receita Federal.')], 404);
         }
 
         return response()->json($company);

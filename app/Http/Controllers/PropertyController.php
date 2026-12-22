@@ -134,7 +134,7 @@ class PropertyController extends Controller
                 'monthly_rent_cents' => $contractData['monthly_rent_cents'],
                 'due_day' => (int) $contractData['due_day'],
                 'starts_on' => $contractData['starts_on'],
-                'adjustment_note' => 'Reajuste anual; o usuário informa o novo valor.',
+                'adjustment_note' => __('Reajuste anual; o usuário informa o novo valor.'),
             ]);
 
             $synchronizer->sync($contract, CarbonImmutable::today('America/Sao_Paulo')->startOfMonth());
