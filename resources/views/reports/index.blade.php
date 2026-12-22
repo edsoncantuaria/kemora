@@ -96,7 +96,7 @@
                 </div>
             @else
                 <div class="table-wrap">
-                    <table class="table">
+                    <table class="table table-stack">
                         <thead><tr><th>{{ __('Data') }}</th><th>{{ __('Imóvel') }}</th><th>{{ __('Despesa') }}</th><th class="right">{{ __('Valor') }}</th><th><span class="sr-only">{{ __('Ações') }}</span></th></tr></thead>
                         <tbody>
                             @foreach ($expenses as $expense)

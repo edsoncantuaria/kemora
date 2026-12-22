@@ -18,7 +18,7 @@
         </a>
     @endforeach
     <div class="rail-foot menu" x-data="menu" @click.outside="close()" @keydown.escape="escape($event)">
-        <button type="button" class="rail-link" x-ref="trigger" @click="toggle()" aria-haspopup="true" :aria-expanded="String(open)" aria-label="{{ __('Menu da conta de :name', ['name' => auth()->user()->name]) }}">
+        <button type="button" class="rail-link" x-ref="trigger" @click="toggle()" aria-haspopup="true" :aria-expanded="String(open)">
             <span class="avatar" aria-hidden="true">{{ auth()->user()->initials() }}</span>
             <span>{{ __('Conta') }}</span>
         </button>

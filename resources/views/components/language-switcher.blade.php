@@ -13,7 +13,7 @@
            class="lang-link {{ $current === $code ? 'is-active' : '' }}"
            hreflang="{{ str_replace('_', '-', $code) }}"
            lang="{{ str_replace('_', '-', $code) }}"
-           aria-label="{{ $opt['label'] }}"
+           aria-label="{{ $opt['code'] }} — {{ $opt['label'] }}"
            @if ($current === $code) aria-current="true" @endif>
             <img src="/flags/{{ $opt['flag'] }}.svg" alt="" width="18" height="13" loading="lazy">
             <span>{{ $opt['code'] }}</span>

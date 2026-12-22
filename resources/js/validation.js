@@ -16,7 +16,7 @@ function problem(input) {
     if (min && input.value.length < Number(min)) return t('minLength', { min });
 
     const match = input.getAttribute('data-match');
-    if (match && input.value !== input.form?.querySelector(match)?.value) return t('mismatch');
+    if (match && input.value !== input.form?.elements.namedItem(match)?.value) return t('mismatch');
 
     if (input.hasAttribute('data-money') && parseCents(value) <= 0) return t('money');
 

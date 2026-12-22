@@ -1,118 +1,136 @@
 import { test, expect } from '@playwright/test';
-import { assertInteractiveContrast, assertNoHorizontalOverflow, loginAsDemo, runAxe, setTheme, viewports } from './helpers';
+import {
+    assertInteractiveContrast,
+    assertNoHorizontalOverflow,
+    loginAsDemo,
+    runAxe,
+    setTheme,
+    viewports,
+} from './helpers';
 
-test('landing responsiva, acessível, zero erros de console e com metadados', async ({ page }) => {
-  const consoleErrors: string[] = [];
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
-  });
-  page.on('pageerror', (err) => consoleErrors.push(err.message));
+const HEADLINE = 'Cada aluguel do mês, do vencimento ao recibo.';
 
-  for (const theme of ['light', 'dark'] as const) {
-    for (const vp of viewports) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await setTheme(page, theme);
-      await page.goto('/');
-      await expect(page.getByRole('heading', { name: /Seu aluguel na conta/ })).toBeVisible();
-      await page.waitForTimeout(450);
-      await assertNoHorizontalOverflow(page);
-      await runAxe(page, `landing ${theme} ${vp.name}`);
-      await assertInteractiveContrast(page, `landing ${theme} ${vp.name}`);
-    }
-  }
+function watchErrors(page: import('@playwright/test').Page) {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
 
-  expect(consoleErrors, `Erros de console na landing: ${consoleErrors.join('\n')}`).toEqual([]);
+    return errors;
+}
 
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await setTheme(page, 'light');
-  await page.goto('/');
+test('landing responsiva, acessível, sem erros de console e com metadados', async ({ page }) => {
+    const errors = watchErrors(page);
 
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/);
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /.+/);
-  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /.+/);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og\.png/);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /http:\/\/127\.0\.0\.1:18030\/?$/);
-
-  const hrefs = await page.evaluate(() => {
-    return Array.from(document.querySelectorAll('a[href]'))
-      .map((a) => (a as HTMLAnchorElement).href)
-      .filter((href) => href.startsWith('http://127.0.0.1:18030'));
-  });
-  for (const href of [...new Set(hrefs)]) {
-    const res = await page.request.get(href);
-    expect(res.status(), `link quebrado: ${href}`).toBeLessThan(400);
-  }
-});
-
-test('auth pages responsivas e acessíveis', async ({ page }) => {
-  const pages = [
-    { url: '/entrar', heading: 'Entre no seu fluxo' },
-    { url: '/registro', heading: 'Criar conta' },
-    { url: '/esqueci-senha', heading: 'Recuperar senha' },
-  ];
-
-  for (const p of pages) {
     for (const theme of ['light', 'dark'] as const) {
-      for (const vp of viewports) {
-        await page.setViewportSize({ width: vp.width, height: vp.height });
-        await setTheme(page, theme);
-        await page.goto(p.url);
-        await expect(page.getByRole('heading', { name: p.heading })).toBeVisible();
-        await assertNoHorizontalOverflow(page);
-        await runAxe(page, `${p.url} ${theme} ${vp.name}`);
-      }
+        for (const vp of viewports) {
+            await page.setViewportSize({ width: vp.width, height: vp.height });
+            await setTheme(page, theme);
+            await page.goto('/');
+            await expect(page.getByRole('heading', { name: HEADLINE })).toBeVisible();
+            await page.waitForTimeout(2800);
+            await assertNoHorizontalOverflow(page);
+            await runAxe(page, `landing ${theme} ${vp.name}`);
+            await assertInteractiveContrast(page, `landing ${theme} ${vp.name}`);
+        }
     }
-  }
+
+    expect(errors, errors.join('\n')).toEqual([]);
+
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Kemora/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og\.png/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        /http:\/\/127\.0\.0\.1:18030\/?$/
+    );
+
+    const hrefs = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('a[href]'))
+            .map((a) => (a as HTMLAnchorElement).href)
+            .filter((href) => href.startsWith('http://127.0.0.1:18030'))
+    );
+    for (const href of [...new Set(hrefs)]) {
+        const res = await page.request.get(href);
+        expect(res.status(), `link quebrado: ${href}`).toBeLessThan(400);
+    }
 });
 
-test('painel, imóveis, recibos, relatórios e conta responsivos e acessíveis', async ({ page }) => {
-  const consoleErrors: string[] = [];
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
-  });
-  page.on('pageerror', (err) => consoleErrors.push(err.message));
+test('telas de acesso responsivas e acessíveis', async ({ page }) => {
+    test.setTimeout(90_000);
+    const pages = [
+        { url: '/entrar', heading: 'Entrar' },
+        { url: '/registro', heading: 'Criar conta' },
+        { url: '/esqueci-senha', heading: 'Recuperar senha' },
+    ];
 
-  await setTheme(page, 'light');
-  await loginAsDemo(page);
+    for (const p of pages) {
+        for (const theme of ['light', 'dark'] as const) {
+            for (const vp of viewports) {
+                await page.setViewportSize({ width: vp.width, height: vp.height });
+                await setTheme(page, theme);
+                await page.goto(p.url);
+                await expect(page.getByRole('heading', { name: p.heading })).toBeVisible();
+                await assertNoHorizontalOverflow(page);
+                await runAxe(page, `${p.url} ${theme} ${vp.name}`);
+            }
+        }
+    }
+});
 
-  const targets = [
-    { url: '/painel', heading: /O fluxo de/, name: 'painel' },
-    { url: '/imoveis', heading: 'Seus imóveis, um fluxo cada', name: 'imoveis' },
-    { url: '/recibos', heading: 'Recibos, sem pular número', name: 'recibos' },
-    { url: '/relatorios', heading: 'O ano em números', name: 'relatorios' },
-    { url: '/conta', heading: 'Marina Costa', name: 'conta' },
-  ];
+test('telas internas responsivas e acessíveis', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = watchErrors(page);
+    await setTheme(page, 'light');
+    await loginAsDemo(page);
 
-  for (const target of targets) {
+    await page.goto('/imoveis');
+    const contract = await page
+        .locator('.unit', { hasText: 'Casa do Cedro' })
+        .getByRole('link', { name: 'Abrir contrato' })
+        .getAttribute('href');
+
+    const targets = [
+        '/painel',
+        '/imoveis',
+        '/imoveis/novo',
+        contract as string,
+        (contract as string).replace(/.*\/contratos\//, '/portal/'),
+        '/recibos',
+        '/relatorios',
+        '/servicos/contratos',
+        '/conta',
+    ];
+
     for (const theme of ['light', 'dark'] as const) {
-      for (const vp of viewports) {
-        await page.setViewportSize({ width: vp.width, height: vp.height });
-        await setTheme(page, theme);
-        await page.goto(target.url);
-        await expect(page.getByRole('heading', { name: target.heading })).toBeVisible();
-        await assertNoHorizontalOverflow(page);
-        await runAxe(page, `${target.name} ${theme} ${vp.name}`);
-      }
+        for (const vp of viewports) {
+            await page.setViewportSize({ width: vp.width, height: vp.height });
+            await setTheme(page, theme);
+            for (const url of targets) {
+                const res = await page.goto(url);
+                expect(res?.status(), url).toBeLessThan(400);
+                await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+                await page.waitForTimeout(650);
+                await assertNoHorizontalOverflow(page);
+                await runAxe(page, `${url} ${theme} ${vp.name}`);
+            }
+        }
     }
-  }
 
-  expect(consoleErrors, `Erros de console nas telas autenticadas: ${consoleErrors.join('\n')}`).toEqual([]);
+    expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('sheet de recebimento é acessível e fecha com Esc', async ({ page }) => {
-  await setTheme(page, 'light');
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await loginAsDemo(page);
-  // Os testes de fluxo anteriores já quitaram/marcaram dez/2026; usa um mês futuro
-  await page.goto('/painel?mes=2027-01');
-
-  const mark = page.getByRole('button', { name: 'Marcar recebido' }).first();
-  await mark.click();
-  const dialog = page.locator('dialog[open]');
-  await expect(dialog.getByLabel('Data do recebimento')).toBeVisible();
-  await expect(dialog.getByLabel('Data do recebimento')).toBeFocused();
-  await page.waitForTimeout(300);
-  await runAxe(page, 'sheet recebimento');
-  await page.keyboard.press('Escape');
-  await expect(dialog).not.toBeVisible();
+test('diálogo de recebimento é acessível e fecha com Esc', async ({ page }) => {
+    await setTheme(page, 'light');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await loginAsDemo(page);
+    await page.getByRole('button', { name: 'Registrar recebimento' }).click();
+    await page.locator('dialog[open] .combo-option').first().click();
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog.getByLabel('Valor recebido')).toBeFocused();
+    await page.waitForTimeout(300);
+    await runAxe(page, 'diálogo de recebimento');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
 });

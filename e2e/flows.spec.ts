@@ -5,282 +5,294 @@ import { fileURLToPath } from 'url';
 import { assertNoHorizontalOverflow, loginAsDemo, setTheme } from './helpers';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const HEADLINE = 'Cada aluguel do mês, do vencimento ao recibo.';
 
-test.use({ viewport: { width: 1280, height: 900 } });
+function watchErrors(page: import('@playwright/test').Page) {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
 
-test('landing ao vivo: clicar imóvel e marcar recebido emite recibo ali', async ({ page }) => {
-  await setTheme(page, 'light');
-  await page.goto('/');
+    return errors;
+}
 
-  await expect(page.getByRole('heading', { name: /Seu aluguel na conta/ })).toBeVisible();
-  await page.locator('.rio-no', { hasText: 'Kitnet Centro' }).click();
-  await expect(page.getByRole('button', { name: 'Marcar recebido agora (Pix)' })).toBeVisible();
-  await page.getByRole('button', { name: 'Marcar recebido agora (Pix)' }).click();
-  await expect(page.locator('.hero-receipt')).toContainText('ZL-000028');
-  await expect(page.locator('.hero-receipt')).toContainText('mil e cem reais');
-});
+test('landing: prova da interface, um CTA e troca de idioma', async ({ page }) => {
+    await setTheme(page, 'light');
+    await page.goto('/');
 
-test('painel: metade parcial, pill PARCIAL, parcelar o atrasado em 3x e baixar a 1ª parcela', async ({
-    page,
-}) => {
-  await setTheme(page, 'light');
-  await loginAsDemo(page);
+    await expect(page.getByRole('heading', { name: HEADLINE })).toBeVisible();
+    await expect(page.locator('.proof-slip')).toContainText('KM-000028');
+    await expect(page.locator('.landing .btn-primary.btn-lg')).toHaveCount(2);
 
-  // Recebe metade do aluguel a vencer (Casa do Cedro · R$ 1.800,00)
-  const cedroRow = page.locator('.fluxo-row', { hasText: 'Casa do Cedro' });
-  await cedroRow.getByRole('button', { name: 'Marcar recebido' }).click();
-  const receiveSheet = page.locator('dialog[open]');
-  await expect(receiveSheet.getByLabel('Valor recebido')).toHaveValue(/1\.800,00/);
-  await receiveSheet.getByRole('button', { name: 'Metade' }).click();
-  await expect(receiveSheet.getByLabel('Valor recebido')).toHaveValue(/900,00/);
-  await expect(receiveSheet.locator('.amount-preview')).toContainText('R$ 900,00');
-  await receiveSheet.getByLabel('Emitir recibo numerado agora').uncheck();
-  await receiveSheet.getByRole('button', { name: 'Confirmar recebimento' }).click();
-  await expect(page.getByRole('status').first()).toContainText('Recebimento parcial registrado');
-    await expect(cedroRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText(
-        'falta R$ 900,00'
-    );
-  await expect(cedroRow.getByText('recebido R$ 900,00 · falta R$ 900,00').first()).toBeVisible();
-
-  // Parcelar o atrasado (Kitnet Centro · R$ 1.100,00) em 3x via menu ...
-  const kitnetRow = page.locator('.fluxo-row', { hasText: 'Kitnet Centro' });
-  await expect(kitnetRow.locator('.pill', { hasText: 'ATRASADO' })).toBeVisible();
-  await kitnetRow.getByRole('button', { name: 'Mais ações para Kitnet Centro' }).click();
-  await kitnetRow.getByRole('menuitem', { name: 'Parcelar' }).click();
-  const installmentSheet = page.locator('dialog[open]');
+    await page.getByRole('link', { name: 'English (US)' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(
-        installmentSheet.getByRole('button', { name: 'Número de parcelas' })
-    ).toContainText('3x');
-  await expect(installmentSheet.getByLabel('Primeiro vencimento')).toHaveValue('2027-01-03');
-  await expect(installmentSheet.locator('.parcelas-preview')).toContainText('R$ 366,68'); // resto na última
-  await installmentSheet.getByRole('button', { name: 'Criar parcelamento' }).click();
-  await expect(page.getByRole('status').first()).toContainText('Parcelamento em 3x criado');
-
-  const parcelasBox = page.locator('[aria-label="Parcelamento de Kitnet Centro"]');
-  await expect(parcelasBox).toContainText('0/3 pagas');
-  await expect(parcelasBox.getByText('AGENDADA').first()).toBeVisible();
-
-  // Baixa a 1ª parcela com recibo próprio
-  await parcelasBox.getByRole('button', { name: 'Baixar parcela' }).first().click();
-  const baixaSheet = page.locator('dialog[open]');
-  await expect(baixaSheet.getByText('Valor da parcela')).toBeVisible();
-  await expect(baixaSheet.locator('.resumo-linha')).toContainText('R$ 366,66');
-  await baixaSheet.getByRole('button', { name: 'Confirmar recebimento' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Recebimento registrado' })).toBeVisible();
-  const reciboCard = page.locator('.recibo-card');
-  await expect(reciboCard).toContainText('ZL-000028');
-  await expect(reciboCard).toContainText('Parcela 1/3');
-  await expect(reciboCard).toContainText('Resta R$ 733,34 desta competência');
-
-  // Estado final: Kitnet parcial com 1/3 pagas
-    await expect(page.getByRole('status').first()).toContainText(
-        'Parcela 1/3 recebida · recibo ZL-000028 emitido'
-    );
-    await expect(kitnetRow.locator('.pill', { hasText: 'PARCIAL' })).toContainText(
-        'falta R$ 733,34'
-    );
-  await expect(parcelasBox).toContainText('1/3 pagas');
-});
-
-test('painel: mês anterior, tema escuro, marcar recebido e recibo nasce', async ({ page }) => {
-  await setTheme(page, 'light');
-  await loginAsDemo(page);
-
-  await expect(page.getByRole('heading', { name: /O fluxo de/ })).toBeVisible();
-  await expect(page.getByText('Previsto no mês')).toBeVisible();
-
-  // Tema escuro alterna
-  const themeBtn = page.getByRole('button', { name: /Usar tema escuro|Usar tema claro/ });
-  await themeBtn.click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await themeBtn.click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-
-  // Navegar para mês anterior (Novembro/2026) e testar combobox de meses
-  await page.getByRole('link', { name: 'Mês anterior' }).click();
-  await expect(page).toHaveURL(/mes=2026-11/);
-  await expect(page.locator('.mes-titulo')).toContainText('Novembro/2026');
-  await expect(page.getByText('RECEBIDO COM ATRASO')).toBeVisible();
-
-  // Voltar para Dezembro/2026 pelo combobox de meses e marcar recebido → recibo nasce
-  // (ZL-000028 já foi emitido pelo teste anterior: recibo da 1ª parcela do Kitnet)
-  await page.getByRole('button', { name: /Selecionar mês/ }).click();
-  await page.getByRole('option', { name: /Dezembro\/2026/ }).click();
-  await expect(page.locator('.mes-titulo')).toContainText('Dezembro/2026');
-
-  const mark = page.getByRole('button', { name: 'Marcar recebido' }).first();
-  await expect(mark).toBeVisible();
-  await mark.click();
-
-  const dialog = page.locator('dialog[open]');
-  await expect(dialog.getByLabel('Data do recebimento')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Forma de pagamento' })).toBeVisible();
-  await expect(dialog.locator('.pix-code')).toContainText('br.gov.bcb.pix');
-    await dialog.getByRole('button', { name: 'Forma de pagamento' }).click();
-    await dialog.getByRole('option', { name: 'Pix' }).click();
-  await dialog.getByRole('button', { name: 'Confirmar recebimento' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Recebimento registrado' })).toBeVisible();
-  await expect(page.locator('.recibo-card').getByText('ZL-000029')).toBeVisible();
-});
-
-test('imóveis, simulador de reajuste, portal do inquilino e lançar despesa', async ({ page }) => {
-  await setTheme(page, 'light');
-  await loginAsDemo(page);
-
-  await page.goto('/imoveis');
-  await expect(page.getByRole('heading', { name: 'Seus imóveis, um fluxo cada' })).toBeVisible();
-  await expect(page.getByText('Casa do Cedro')).toBeVisible();
-  await expect(page.getByText('Kitnet Centro')).toBeVisible();
-
-  // Contrato Casa do Cedro + simulador de reajuste IPCA 4,68% → R$ 1.884,24
-    await page
-        .locator('.imovel-card', { hasText: 'Casa do Cedro' })
-        .getByRole('link', { name: 'Contrato e reajuste' })
-        .click();
-  await expect(page.getByRole('heading', { name: 'Casa do Cedro' })).toBeVisible();
-  await expect(page.locator('#simulador')).toContainText('1.884,24');
-  await expect(page.locator('#simulador')).toContainText('84,24');
-    await page.getByRole('button', { name: 'Aplicar a partir de' }).click();
-    await page.getByRole('option', { name: 'Junho/2027' }).click();
-  await page.getByRole('button', { name: 'Agendar reajuste' }).click();
-  await expect(page.getByRole('status').first()).toContainText('Reajuste agendado');
-  await expect(page.locator('#simulador')).toContainText('Reajuste agendado:');
-
-  // Portal do inquilino
-  await page.getByRole('link', { name: 'Portal do inquilino' }).click();
-    await expect(
-        page.getByRole('heading', { name: 'Seu aluguel, sem ligar para ninguém' })
+        page.getByRole('heading', { name: 'Every rent of the month, from due date to receipt.' })
     ).toBeVisible();
-  await expect(page.locator('#portal-pix-code')).toContainText('marina.costa@zelo.example');
 
-  // Relatórios + lançar despesa em modal (KPIs em regime de caixa; números exatos são
-  // cobertos pelo PHPUnit, pois aqui o estado acumula dos testes anteriores)
-  await page.goto('/relatorios');
-  await expect(page.getByRole('heading', { name: 'O ano em números' })).toBeVisible();
-  await expect(page.getByText('A receber (restos)')).toBeVisible();
-  await expect(page.getByText('R$ 1.195,00')).toBeVisible();
-  await page.getByRole('button', { name: 'Lançar despesa' }).click();
-  const expenseDialog = page.locator('dialog[open]');
-  await expenseDialog.getByLabel('Valor (R$)').fill('135.00');
-  await expenseDialog.getByLabel('Descrição').fill('Reparo torneira teste e2e');
-  await expenseDialog.getByRole('button', { name: 'Salvar despesa' }).click();
-  await expect(page.getByRole('status').first()).toContainText('Despesa lançada');
-  await expect(page.getByText('Reparo torneira teste e2e')).toBeVisible();
+    await page.getByRole('link', { name: 'Español' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
 
-  // Cadastrar novo imóvel
-  await page.goto('/imoveis/novo');
-  await page.getByLabel('Apelido do imóvel').fill('Studio Teste');
-  await page.getByLabel('Endereço').fill('Rua Teste, 10');
-  await page.getByLabel('Cidade').fill('Belo Horizonte');
-    await page.getByRole('button', { name: 'UF' }).click();
-    await page.getByRole('option', { name: 'MG' }).click();
-  await page.getByRole('button', { name: 'Salvar imóvel' }).click();
-  await expect(page.getByRole('status').first()).toContainText('Imóvel cadastrado.');
-  await expect(page.getByText('Studio Teste')).toBeVisible();
-
-  // Recibos + filtro cancelados
-  await page.goto('/recibos');
-  await expect(page.getByRole('heading', { name: 'Recibos, sem pular número' })).toBeVisible();
-  await page.getByRole('link', { name: 'Cancelados' }).click();
-  await expect(page.getByText('ZL-000016')).toBeVisible();
+    await page.getByRole('link', { name: 'Português (Brasil)' }).click();
+    await page.getByRole('link', { name: 'Criar conta' }).first().click();
+    await expect(page).toHaveURL(/\/registro/);
 });
 
-test('mobile 390 com tab bar inferior e zero overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await setTheme(page, 'light');
-  await loginAsDemo(page);
+test('jornada completa: cadastro, imóvel com foto, recebimentos, recibos e volta', async ({
+    page,
+    browser,
+}) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    const email = `jornada-${Date.now()}@kemora.example`;
+    const password = 'senha-jornada-1234';
 
-  await expect(page.locator('.tabbar')).toBeVisible();
-  await assertNoHorizontalOverflow(page);
+    await setTheme(page, 'light');
+    await page.goto('/registro');
+    await page.getByLabel('Nome').fill('Rita Lemos');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill(password);
+    await page.getByLabel('Confirmar senha').fill(password);
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await page.waitForURL(/\/primeiros-passos/);
 
-  await page.locator('.tabbar').getByRole('link', { name: 'Relatórios' }).click();
-  await expect(page).toHaveURL(/\/relatorios/);
-  await assertNoHorizontalOverflow(page);
+    await page.getByLabel('Cidade de quem recebe').fill('Niterói');
+    await page.getByLabel('Chave Pix para receber (opcional)').fill(email);
+    await page.getByRole('button', { name: 'Continuar' }).click();
 
-  await page.locator('.tabbar').getByRole('link', { name: 'Recibos' }).click();
-  await expect(page).toHaveURL(/\/recibos/);
-  await assertNoHorizontalOverflow(page);
+    await page.locator('input[type="file"]').setInputFiles('public/icon-192.png');
+    await expect(page.getByRole('img', { name: 'Prévia da foto' })).toBeVisible();
+    await page.getByLabel('Apelido do imóvel').fill('Casa da Figueira');
+    await page.getByLabel('Endereço').fill('Rua das Figueiras, 12');
+    await page.getByLabel('Cidade', { exact: true }).fill('Niterói');
+    await page.getByLabel('Nome do inquilino (opcional)').fill('Caio Prado');
+    await page.getByLabel('E-mail do inquilino (opcional)').fill('caio@kemora.example');
+    await page.getByLabel('Aluguel mensal (opcional)').fill('200000');
+    await page.getByRole('button', { name: /^Dia do vencimento/ }).click();
+    await page.getByRole('option', { name: '1', exact: true }).click();
+    await page.getByRole('button', { name: 'Abrir o mês' }).click();
+
+    await page.waitForURL(/\/painel/);
+    const line = page.locator('.line', { hasText: 'Casa da Figueira' });
+    await expect(line.getByRole('img', { name: 'Foto de Casa da Figueira' })).toBeVisible();
+    await expect(line).toContainText('R$ 2.000,00');
+
+    // Metade agora, com recibo
+    await line.getByRole('button', { name: 'Receber' }).click();
+    const dialog = page.locator('dialog[open]');
+    await dialog.getByRole('button', { name: 'Metade' }).click();
+    await expect(dialog.getByLabel('Valor recebido')).toHaveValue(/1\.000,00/);
+    await dialog.getByRole('button', { name: 'Confirmar recebimento' }).click();
+    await expect(dialog).toContainText('KM-000001');
+    await dialog.getByRole('button', { name: 'Voltar ao mês' }).click();
+    await expect(line).toContainText('Parcial');
+
+    // Parcela o restante e baixa a primeira
+    await line.getByRole('button', { name: 'Mais ações para Casa da Figueira' }).click();
+    await line.getByRole('button', { name: 'Parcelar' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Criar parcelamento' }).click();
+    await expect(line.locator('.plan')).toContainText('0 de 3 pagas');
+    await line.getByRole('button', { name: 'Baixar parcela' }).first().click();
+    await page
+        .locator('dialog[open]')
+        .getByRole('button', { name: 'Confirmar recebimento' })
+        .click();
+    await expect(page.locator('dialog[open]')).toContainText('KM-000002');
+    await page.keyboard.press('Escape');
+
+    // Contrato, reajuste agendado e portal
+    await line.getByRole('link', { name: 'Casa da Figueira' }).click();
+    await expect(page.locator('#simulador')).toContainText('2.093,60');
+    await page.getByRole('button', { name: 'Agendar reajuste' }).click();
+    await expect(page.locator('#simulador')).toContainText('Reajuste agendado:');
+    const contractUrl = page.url();
+    await page.getByRole('link', { name: 'Portal do inquilino' }).first().click();
+    await expect(page.locator('#portal-pix-code')).toContainText(email);
+    await expect(page.getByRole('link', { name: 'Baixar 2ª via em PDF' })).toBeVisible();
+
+    // Despesa, relatório e exportações
+    await page.goto('/relatorios');
+    await page.getByRole('button', { name: 'Lançar despesa' }).first().click();
+    const expense = page.locator('dialog[open]');
+    await expense.getByLabel('Valor (R$)').fill('13500');
+    await expense.getByLabel('Descrição').fill('Reparo da torneira');
+    await expense.getByRole('button', { name: 'Salvar despesa' }).click();
+    await expect(page.getByRole('cell', { name: /Reparo da torneira/ }).first()).toBeVisible();
+
+    for (const name of ['Exportar CSV', 'Backup JSON']) {
+        const download = page.waitForEvent('download');
+        await page.getByRole('link', { name }).click();
+        expect((await download).suggestedFilename()).toMatch(/\.(csv|json)$/);
+    }
+
+    // Remover despesa pede confirmação própria
+    await page.getByRole('button', { name: 'Remover despesa Reparo da torneira' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Remover' }).click();
+    await expect(page.getByRole('cell', { name: /Reparo da torneira/ })).toHaveCount(0);
+
+    // Comando rápido
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: 'Buscar ou ir para…' }).fill('Figueira');
+    await expect(page.getByRole('option', { name: /Casa da Figueira/ }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // Outra conta não acessa o contrato
+    const other = await browser.newContext({ locale: 'pt-BR' });
+    const intruder = await other.newPage();
+    await loginAsDemo(intruder);
+    const denied = await intruder.goto(contractUrl);
+    expect(denied?.status()).toBe(403);
+    await other.close();
+
+    // Sai, volta e os dados continuam
+    await page.goto('/conta');
+    await page.getByRole('button', { name: 'Sair da conta' }).click();
+    await page.goto('/entrar');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill(password);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await page.waitForURL(/\/painel/);
+    await expect(page.locator('.line', { hasText: 'Casa da Figueira' })).toContainText(
+        '1 de 3 pagas'
+    );
+    await page.goto('/recibos');
+    await page.getByRole('link', { name: 'KM-000002' }).click();
+
+    // Cancelamento com motivo e filtro de cancelados
+    await page.getByRole('button', { name: 'Cancelar recibo' }).click();
+    const cancel = page.locator('dialog[open]');
+    await cancel.getByLabel('Motivo do cancelamento').fill('Valor lançado por engano');
+    await cancel.getByRole('button', { name: 'Cancelar recibo' }).click();
+    await page.goto('/recibos?status=cancelados');
+    await expect(page.getByRole('link', { name: 'KM-000002' })).toBeVisible();
+
+    expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('fluxo completo de recuperação de senha lendo o link do log', async ({ page }) => {
-  const logPath = path.resolve(__dirname, '../storage/logs/laravel.log');
-  fs.writeFileSync(logPath, '');
+test('mês anterior, seletor de mês, tema e carteira persistem', async ({ page }) => {
+    await setTheme(page, 'light');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loginAsDemo(page);
+    const current = await page.getByRole('button', { name: /^Mês de referência/ }).innerText();
 
-  const email = `recupera-${Date.now()}@zelo.example`;
-  await page.goto('/registro');
-  await page.getByLabel('Seu nome').fill('Pessoa Teste');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill('senha-original-1234');
-  await page.getByLabel('Confirme a senha').fill('senha-original-1234');
-  await page.getByRole('button', { name: 'Criar conta' }).click();
-  await page.waitForURL(/\/primeiros-passos/);
+    await page.getByRole('link', { name: 'Mês anterior' }).click();
+    await expect(page).toHaveURL(/mes=\d{4}-\d{2}/);
+    await page.getByRole('button', { name: /^Mês de referência/ }).click();
+    await page.getByRole('option', { name: current.trim() }).click();
+    await expect(page.getByRole('button', { name: /^Mês de referência/ })).toContainText(
+        current.trim()
+    );
 
-  await page.context().clearCookies();
-  fs.writeFileSync(logPath, '');
+    await page.getByRole('button', { name: 'Mostrar ou ocultar a carteira' }).click();
+    await expect(page.locator('#wallet')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('#wallet')).toBeHidden();
+    await page.getByRole('button', { name: 'Mostrar ou ocultar a carteira' }).click();
+    await expect(page.locator('#wallet')).toBeVisible();
 
-  await page.goto('/esqueci-senha');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByRole('button', { name: 'Enviar link' }).click();
-  await expect(page.getByRole('status').first()).toContainText('Link de redefinição de senha enviado');
+    const html = page.locator('html');
+    await page.getByRole('button', { name: 'Conta', exact: true }).click();
+    await page.getByRole('button', { name: 'Usar tema escuro' }).click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: 'Usar tema claro' }).click();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+});
 
-  const log = fs.readFileSync(logPath, 'utf-8');
-  const match = log.match(/http:\/\/127\.0\.0\.1:18030\/redefinir-senha\/[^\s"'>]+/);
-  expect(match, 'link de redefinição deve estar no log').toBeTruthy();
-  const resetUrl = match![0].replace(/\\u0026/g, '&').replace(/&amp;/g, '&');
+test('mobile 390: barra inferior, carteira em gaveta e zero overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setTheme(page, 'light');
+    await loginAsDemo(page);
 
-  await page.goto(resetUrl);
-  await expect(page.getByRole('heading', { name: 'Definir nova senha' })).toBeVisible();
+    const bar = page.locator('.bottombar');
+    await expect(bar).toBeVisible();
+    await test.step('painel sem overflow', () => assertNoHorizontalOverflow(page));
+    for (const [name, url] of [
+        ['Relatórios', /\/relatorios/],
+        ['Recibos', /\/recibos/],
+        ['Imóveis', /\/imoveis/],
+    ] as const) {
+        await bar.getByRole('link', { name }).click();
+        await expect(page).toHaveURL(url);
+        await test.step(name, () => assertNoHorizontalOverflow(page));
+    }
+    await bar.getByRole('button', { name: 'Mais' }).click();
+    await bar.getByRole('button', { name: 'Carteira' }).click();
+    await expect(page.locator('dialog.drawer[open]')).toContainText('Casa do Cedro');
+});
 
-  const newPassword = 'nova-senha-12345';
-  await page.getByLabel('Nova senha', { exact: true }).fill(newPassword);
-  await page.getByLabel('Confirme a nova senha').fill(newPassword);
-  await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+test('recuperação de senha lendo o link do log', async ({ page }) => {
+    const logPath = path.resolve(__dirname, '../storage/logs/laravel.log');
+    const email = `recupera-${Date.now()}@kemora.example`;
+    await page.goto('/registro');
+    await page.getByLabel('Nome').fill('Pessoa Teste');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill('senha-original-1234');
+    await page.getByLabel('Confirmar senha').fill('senha-original-1234');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await page.waitForURL(/\/primeiros-passos/);
 
-  await expect(page).toHaveURL(/\/entrar/);
-  await expect(page.getByRole('status').first()).toContainText('Sua senha foi redefinida.');
+    await page.context().clearCookies();
+    fs.writeFileSync(logPath, '');
 
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(newPassword);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.waitForURL(/\/(primeiros-passos|painel)/);
+    await page.goto('/esqueci-senha');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByRole('button', { name: 'Enviar link' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Link de redefinição' })).toBeVisible();
+
+    const match = fs
+        .readFileSync(logPath, 'utf-8')
+        .match(/http:\/\/127\.0\.0\.1:18030\/redefinir-senha\/[^\s"'>]+/);
+    expect(match, 'link de redefinição deve estar no log').toBeTruthy();
+    await page.goto(match![0].replace(/\\u0026/g, '&').replace(/&amp;/g, '&'));
+    await expect(page.getByRole('heading', { name: 'Definir nova senha' })).toBeVisible();
+
+    await page.getByLabel('Nova senha', { exact: true }).fill('nova-senha-12345');
+    await page.getByLabel('Confirmar nova senha').fill('nova-senha-12345');
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    await expect(page).toHaveURL(/\/entrar/);
+    await expect(page.getByRole('status').filter({ hasText: 'redefinida' })).toBeVisible();
+
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill('nova-senha-12345');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await page.waitForURL(/\/(primeiros-passos|painel)/);
 });
 
 test('contrato com inquilino PJ: busca de CNPJ preenche o nome e mostra a situação', async ({
     page,
 }) => {
-  await loginAsDemo(page);
-  await page.route('**/consulta/cnpj/*', (route) =>
-    route.fulfill({
-      json: {
-        cnpj: '11.222.333/0001-81',
-        razao_social: 'PADARIA DO CEDRO LTDA',
-        nome_fantasia: 'Padaria do Cedro',
-        situacao: 'ATIVA',
-        municipio: 'NITEROI',
-        uf: 'RJ',
-        logradouro: 'RUA DAS FLORES',
-      },
+    await loginAsDemo(page);
+    await page.route('**/consulta/cnpj/*', (route) =>
+        route.fulfill({
+            json: {
+                cnpj: '11.222.333/0001-81',
+                razao_social: 'PADARIA DO CEDRO LTDA',
+                nome_fantasia: 'Padaria do Cedro',
+                situacao: 'ATIVA',
+                municipio: 'NITEROI',
+                uf: 'RJ',
+            },
         })
-  );
-
-  await page.goto('/imoveis');
-    await page
-        .locator('.imovel-card', { hasText: 'Casa do Cedro' })
-        .getByRole('link', { name: 'Contrato e reajuste' })
-        .click();
-  await page.getByRole('link', { name: 'Editar', exact: true }).click();
-  await page.getByLabel('Nome do inquilino').fill('');
-  const doc = page.getByLabel('CPF ou CNPJ do inquilino (opcional)');
-  await doc.fill('11222333000181');
-  await expect(doc).toHaveValue('11.222.333/0001-81');
-  await page.getByRole('button', { name: 'Buscar CNPJ' }).click();
-
-  await expect(page.getByLabel('Nome do inquilino')).toHaveValue('Padaria do Cedro');
-    await expect(page.locator('#tenant_document_status')).toContainText(
-        'PADARIA DO CEDRO LTDA — situação ativa — NITEROI/RJ'
     );
-  await doc.fill('111.444.777-35');
-  await expect(page.getByRole('button', { name: 'Buscar CNPJ' })).toBeHidden();
+
+    await page.goto('/imoveis');
+    await page
+        .locator('.unit', { hasText: 'Casa do Cedro' })
+        .getByRole('link', { name: 'Abrir contrato' })
+        .click();
+    await page.getByRole('button', { name: 'Mais ações do contrato' }).click();
+    await page.getByRole('link', { name: 'Editar contrato' }).click();
+    await page.getByLabel('Nome do inquilino').fill('');
+    const doc = page.getByLabel('CPF ou CNPJ do inquilino (opcional)');
+    await doc.fill('11222333000181');
+    await expect(doc).toHaveValue('11.222.333/0001-81');
+    await page.getByRole('button', { name: 'Buscar CNPJ' }).click();
+
+    await expect(page.getByLabel('Nome do inquilino')).toHaveValue('Padaria do Cedro');
+    await expect(
+        page.getByText('PADARIA DO CEDRO LTDA — situação ativa — NITEROI/RJ')
+    ).toBeVisible();
+    await doc.fill('111.444.777-35');
+    await expect(page.getByRole('button', { name: 'Buscar CNPJ' })).toBeHidden();
 });

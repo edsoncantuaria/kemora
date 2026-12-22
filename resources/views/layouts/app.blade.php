@@ -59,10 +59,10 @@
                     <button type="button" class="btn btn-quiet btn-icon desk-only" @click="$store.panel.toggle()" :aria-expanded="String($store.panel.open)" aria-controls="wallet" aria-label="{{ __('Mostrar ou ocultar a carteira') }}" data-tip="{{ __('Carteira') }}">
                         <x-icon name="panel-left" />
                     </button>
-                    <button type="button" class="search-trigger" @click="$dispatch('kemora-palette', { trigger: $el })" aria-label="{{ __('Comando rápido') }}">
+                    <button type="button" class="search-trigger" @click="$dispatch('kemora-palette', { trigger: $el })" aria-label="{{ __('Buscar ou ir para…') }}">
                         <x-icon name="search" :size="16" />
                         <span>{{ __('Buscar ou ir para…') }}</span>
-                        <kbd>Ctrl K</kbd>
+                        <kbd aria-hidden="true" data-keys="Ctrl K"></kbd>
                     </button>
                     <span class="spacer"></span>
                     <button type="button" class="btn btn-primary" @click="$dispatch('kemora-picker', { trigger: $el })">
