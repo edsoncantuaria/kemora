@@ -66,7 +66,7 @@ class PortalController extends Controller
                 amountCents: $pixAmountCents,
                 txid: $txid,
             );
-            $pixQrSvg = BrCode::svgMatrix($pixPayload);
+            $pixQrSvg = BrCode::qrSvg($pixPayload);
         }
 
         // Recibo ativo mais recente deste contrato

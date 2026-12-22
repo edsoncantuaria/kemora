@@ -43,7 +43,7 @@
             </div>
         @else
             <div class="table-wrap">
-                <table class="table">
+                <table class="table table-stack">
                     <thead>
                         <tr>
                             <th>{{ __('Recibo') }}</th>

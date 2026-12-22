@@ -27,7 +27,7 @@
             </div>
         @else
             <div class="table-wrap">
-                <table class="table">
+                <table class="table table-stack">
                     <thead><tr><th>{{ __('Partes e objeto') }}</th><th>{{ __('Pagamento') }}</th><th class="right">{{ __('Valor') }}</th></tr></thead>
                     <tbody>
                         @foreach ($contracts as $contract)

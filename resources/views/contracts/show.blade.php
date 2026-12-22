@@ -17,7 +17,7 @@
 
     <div class="page-head">
         <div class="row">
-            <x-thumb :property="$property" large />
+            <x-thumb :property="$property" class="thumb-md" />
             <div>
                 <a class="crumb" href="{{ route('properties.index') }}"><x-icon name="chevron-left" :size="14" />{{ __('Imóveis') }}</a>
                 <h1>{{ $property->nickname }}</h1>

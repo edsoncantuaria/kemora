@@ -107,7 +107,7 @@ class AppServiceProvider extends ServiceProvider
                         amountCents: $remaining,
                         txid: $txid,
                     );
-                    $pixQrSvg = BrCode::svgMatrix($pixPayload);
+                    $pixQrSvg = BrCode::qrSvg($pixPayload);
                 }
 
                 return [

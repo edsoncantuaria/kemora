@@ -220,6 +220,8 @@ class CorrentezaFeaturesTest extends TestCase
         $response->assertSee('Apto. 302');
         $response->assertSee('marina.costa@kemora.example');
         $response->assertSee('br.gov.bcb.pix');
+        $response->assertSee('<div class="pix-qr"><svg', false);
+        $this->assertNotSame(BrCode::qrSvg($payload), BrCode::qrSvg($payload.'0'));
         $response->assertSee('KM-000027');
         $response->assertSee('Baixar 2ª via em PDF');
 

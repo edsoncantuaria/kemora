@@ -623,6 +623,11 @@ img.thumb {
     border-width: 0 0 1px;
 }
 
+.thumb.thumb-md {
+    width: 88px;
+    height: 66px;
+}
+
 /* ---------- Status ---------- */
 .status {
     display: inline-flex;
@@ -939,6 +944,9 @@ kbd {
 }
 .sheet > .sheet-head {
     padding: 14px 18px 0;
+}
+.sheet-pad.sheet > .sheet-head {
+    padding: 0;
 }
 .defs {
     margin: 0;
@@ -1373,8 +1381,8 @@ kbd {
     flex-wrap: wrap;
 }
 .pix-qr {
-    width: 132px;
-    padding: 8px;
+    width: 184px;
+    padding: 6px;
     background: #fff;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -1566,6 +1574,7 @@ dialog.modal {
     padding: 0;
     background: transparent;
     color: var(--ink);
+    margin: auto;
     width: min(480px, calc(100vw - 24px));
     max-width: none;
     max-height: min(88vh, 860px);
@@ -1945,7 +1954,7 @@ dialog.palette {
 }
 .proof-slip {
     width: min(380px, 92%);
-    margin: -34px 18px 0 auto;
+    margin: 14px 0 0 auto;
     position: relative;
     box-shadow: var(--shadow-pop);
     opacity: 0;
@@ -2247,11 +2256,11 @@ dialog.palette {
         padding: 13px 12px;
         font-size: 14px;
     }
-    .proof-row .swap {
+    .proof-row > span {
         grid-column: 2 / -1;
     }
     .proof-slip {
-        margin: -10px auto 0;
+        margin: 12px auto 0;
     }
     .public-head {
         padding: 10px 12px;
@@ -2262,8 +2271,18 @@ dialog.palette {
     .landing {
         padding: 0 12px 30px;
     }
-    .lang-link img {
+    .lang-link {
+        padding: 3px 5px;
+        gap: 4px;
+    }
+    .public-head {
+        gap: 6px;
+    }
+    .topline .brand-word {
         display: none;
+    }
+    .topline .btn-primary {
+        white-space: nowrap;
     }
 }
 
@@ -2337,5 +2356,11 @@ kbd[data-keys]::after {
     .table-stack td:nth-child(5) {
         grid-column: 2;
         grid-row: 2 / span 2;
+    }
+}
+
+@media (max-width: 640px) {
+    .sheet:not(.sheet-pad) > .table-wrap .table-stack tr {
+        padding-inline: 14px;
     }
 }

@@ -12,7 +12,7 @@
 
     <div class="page-head">
         <div class="row">
-            <x-thumb :property="$property" large />
+            <x-thumb :property="$property" class="thumb-md" />
             <div>
                 <a class="crumb" href="{{ route('contracts.show', $contract) }}"><x-icon name="chevron-left" :size="14" />{{ __('Voltar ao contrato') }}</a>
                 <h1>{{ __('Portal do inquilino') }}</h1>

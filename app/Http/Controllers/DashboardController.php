@@ -77,7 +77,7 @@ class DashboardController extends Controller
                     amountCents: $pixAmountCents,
                     txid: $txid,
                 );
-                $pixQrSvg = BrCode::svgMatrix($pixPayload);
+                $pixQrSvg = BrCode::qrSvg($pixPayload);
             }
 
             $installments = $competency->payments
@@ -99,7 +99,7 @@ class DashboardController extends Controller
                         );
                         $installmentPix[$inst->id] = [
                             'payload' => $pPayload,
-                            'svg' => BrCode::svgMatrix($pPayload),
+                            'svg' => BrCode::qrSvg($pPayload),
                         ];
                     }
                 }

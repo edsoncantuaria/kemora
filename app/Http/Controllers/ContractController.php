@@ -97,7 +97,7 @@ class ContractController extends Controller
                     amountCents: $pixAmount,
                     txid: $txid,
                 );
-                $pixQrSvg = BrCode::svgMatrix($pixPayload);
+                $pixQrSvg = BrCode::qrSvg($pixPayload);
             }
 
             $paidPayments = $comp->payments->filter(fn (Payment $p) => $p->isPaid())->values();

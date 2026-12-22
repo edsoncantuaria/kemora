@@ -2,6 +2,12 @@
 
 namespace App\Domain\Pix;
 
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+
 class BrCode
 {
     public static function payload(
@@ -42,42 +48,16 @@ class BrCode
         return $body.self::crc16($body);
     }
 
-    public static function svgMatrix(string $seed): string
+    /**
+     * QR Code legível por aplicativos de banco, em SVG embutido.
+     */
+    public static function qrSvg(string $payload): string
     {
-        $hash = 7;
-        $len = strlen($seed);
-        for ($i = 0; $i < $len; $i++) {
-            $hash = ($hash * 31 + ord($seed[$i])) % 9973;
-        }
+        $renderer = new ImageRenderer(new RendererStyle(168, 4), new SvgImageBackEnd);
+        $svg = (new Writer($renderer))->writeString($payload, 'UTF-8', ErrorCorrectionLevel::M());
 
-        $n = 15;
-        $rects = [];
-        for ($y = 0; $y < $n; $y++) {
-            for ($x = 0; $x < $n; $x++) {
-                $inTopLeft = $x < 4 && $y < 4;
-                $inTopRight = $x >= $n - 4 && $y < 4;
-                $inBottomLeft = $x < 4 && $y >= $n - 4;
-                $finder = $inTopLeft || $inTopRight || $inBottomLeft;
-
-                $border = (($x === 0 || $x === 3 || $y === 0 || $y === 3) && $inTopLeft)
-                    || (($x === $n - 4 || $x === $n - 1 || $y === 0 || $y === 3) && $inTopRight)
-                    || (($x === 0 || $x === 3 || $y === $n - 4 || $y === $n - 1) && $inBottomLeft);
-
-                $center = ($x === 1 && $y === 1) || ($x === 2 && $y === 2)
-                    || ($x === $n - 3 && $y === 1) || ($x === $n - 2 && $y === 2)
-                    || ($x === 1 && $y === $n - 3) || ($x === 2 && $y === $n - 2);
-
-                $bit = (($hash + $x * 17 + $y * 29 + $x * $y) % 5) < 2;
-
-                if (($finder && ($border || $center)) || (! $finder && $bit)) {
-                    $rx = $x * 4;
-                    $ry = $y * 4;
-                    $rects[] = "<rect x=\"{$rx}\" y=\"{$ry}\" width=\"4\" height=\"4\" fill=\"#0A1E33\"/>";
-                }
-            }
-        }
-
-        return '<svg width="88" height="88" viewBox="0 0 60 60" aria-hidden="true">'.implode('', $rects).'</svg>';
+        // Sem o prólogo XML o SVG pode ser inserido direto no HTML.
+        return trim(substr($svg, (int) strpos($svg, '<svg')));
     }
 
     private static function field(string $id, string $value): string
