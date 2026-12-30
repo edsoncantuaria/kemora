@@ -38,6 +38,20 @@ export async function assertNoHorizontalOverflow(page: Page) {
     ).toBeLessThanOrEqual(2);
 }
 
+/** Controles visíveis das áreas informadas precisam de pelo menos 44×44px. */
+export async function assertTouchTargets(page: Page, areas: string) {
+    const small = await page.evaluate(
+        (selector) =>
+            [...document.querySelectorAll(selector)]
+                .flatMap((area) => [...area.querySelectorAll('a[href], button')])
+                .map((el) => ({ el, box: el.getBoundingClientRect() }))
+                .filter(({ box }) => box.width > 0 && (box.width < 43.5 || box.height < 43.5))
+                .map(({ el, box }) => `${el.textContent?.trim()} ${box.width}x${box.height}`),
+        areas
+    );
+    expect(small, 'alvos menores que 44px').toEqual([]);
+}
+
 export async function runAxe(page: Page, context: string) {
     const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations.filter((v) =>

@@ -14,8 +14,20 @@
         <template x-if="items.length === 0">
             <div class="empty">
                 <x-icon name="check" :size="32" />
-                <p>{{ __('Nada em aberto no momento.') }}</p>
-                <a class="btn" href="{{ route('properties.index') }}">{{ __('Ver imóveis') }}</a>
+                @php
+                    $context = collect($contextProperties ?? []);
+                    $vacant = $context->first(fn ($entry) => $entry['contract'] === null);
+                @endphp
+                @if ($context->isEmpty())
+                    <p>{{ __('Nenhum imóvel cadastrado.') }}</p>
+                    <a class="btn btn-primary" href="{{ route('properties.create') }}">{{ __('Cadastrar imóvel') }}</a>
+                @elseif ($vacant && $context->every(fn ($entry) => $entry['contract'] === null))
+                    <p>{{ __('Nenhum contrato cadastrado.') }}</p>
+                    <a class="btn btn-primary" href="{{ route('contracts.create', $vacant['property']) }}">{{ __('Criar contrato') }}</a>
+                @else
+                    <p>{{ __('Nada em aberto no momento.') }}</p>
+                    <a class="btn" href="{{ route('properties.index') }}">{{ __('Ver imóveis') }}</a>
+                @endif
             </div>
         </template>
         <template x-if="items.length > 0">
@@ -207,7 +219,12 @@
                     </li>
                 </template>
             </ul>
-            <p class="muted" x-show="!loading && items.length === 0">{{ __('Nada encontrado.') }}</p>
+            <p class="muted" role="status" x-show="loading">{{ __('Carregando…') }}</p>
+            <p class="muted" x-show="!loading && !failed && items.length === 0">{{ __('Nada encontrado.') }}</p>
+            <div class="row" role="alert" x-show="failed" x-cloak>
+                <p>{{ __('A busca falhou.') }}</p>
+                <button type="button" class="btn btn-sm" @click="search()">{{ __('Tentar de novo') }}</button>
+            </div>
         </div>
     </dialog>
 </div>

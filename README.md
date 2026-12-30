@@ -21,7 +21,7 @@ Kemora is a web application for people who rent out 1–10 properties on their o
 - **Month:** received, late and upcoming rents in dense rows; full, partial or installment payments (2–12x); static Pix copy-and-paste code and QR code for the open balance.
 - **Portfolio:** properties with photo, contracts, yearly line, document checklist, real profit and rent adjustment simulator (IPCA, IGP-M, INPC or fixed value).
 - **Receipts:** one per payment, sequential `KM-000001…`, A4 PDF, 30-day signed link, WhatsApp, e-mail and cancellation with reason.
-- **Tenant page:** next rent, open balance, Pix and receipt copies, shared by a 30-day signed link (no tenant account).
+- **Tenant page:** next rent, open balance, Pix and receipt copies, shared by a 30-day signed link (no tenant account). Before any data, the tenant confirms the last 4 digits of the CPF/CNPJ or phone, or the e-mail, registered on the contract (receipt links too). With none of those, sharing creates a 6-digit PIN that the landlord sends separately.
 - **Reports:** yearly totals, expenses, estimated Carnê-Leão, CSV and JSON backup.
 - **Service agreements:** template generator with validated CPF/CNPJ and PDF.
 

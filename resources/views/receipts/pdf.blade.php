@@ -4,32 +4,32 @@
     <meta charset="utf-8">
     <title>Recibo {{ $receipt->number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1B1E20; margin: 24px; background: #FFFFFF; }
-        .brand { font-size: 15px; font-weight: bold; color: #1F2428; margin-bottom: 14px; }
-        .brand span { display: inline-block; width: 8px; height: 8px; background: #B3185C; margin-right: 6px; }
-        .card { border: 1px solid #D8DAD6; border-top: 4px solid #B3185C; border-radius: 6px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1C1917; margin: 24px; background: #FFFFFF; }
+        .brand { font-size: 15px; font-weight: bold; color: #115E59; margin-bottom: 14px; }
+        .brand span { display: inline-block; width: 8px; height: 8px; background: #0F766E; margin-right: 6px; }
+        .card { border: 1px solid #DDD8CE; border-top: 4px solid #0F766E; border-radius: 4px; }
         .top { padding: 20px 22px; }
         .top-table { width: 100%; border-collapse: collapse; }
         .top-table td { vertical-align: top; }
-        .rt-num { font-size: 10px; font-weight: bold; letter-spacing: 1px; color: #5C6166; text-transform: uppercase; }
+        .rt-num { font-size: 10px; font-weight: bold; letter-spacing: 1px; color: #57534E; text-transform: uppercase; }
         .rt-valor { font-size: 28px; font-weight: bold; margin-top: 6px; }
-        .rt-extenso { font-size: 11px; font-style: italic; color: #3A3F43; margin-top: 4px; }
+        .rt-extenso { font-size: 11px; font-style: italic; color: #57534E; margin-top: 4px; }
         .pill { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: bold; letter-spacing: 0.6px; text-transform: uppercase; }
         .pill-ok { border: 1.5px solid #1F6B45; color: #1F6B45; }
-        .pill-canc { border: 1.5px dashed #5C6166; color: #5C6166; }
-        .lifecycle { border-top: 1px solid #D8DAD6; border-bottom: 1px solid #D8DAD6; padding: 10px 22px; background: #F4F5F3; }
+        .pill-canc { border: 1.5px dashed #57534E; color: #57534E; }
+        .lifecycle { border-top: 1px solid #DDD8CE; border-bottom: 1px solid #DDD8CE; padding: 10px 22px; background: #F6F4EF; }
         .lc-table { width: 100%; border-collapse: collapse; }
-        .lc-table td { font-size: 10.5px; color: #5C6166; }
-        .lc-table b { color: #1B1E20; }
+        .lc-table td { font-size: 10.5px; color: #57534E; }
+        .lc-table b { color: #1C1917; }
         .details { width: 100%; border-collapse: collapse; }
-        .details td { width: 33.33%; vertical-align: top; padding: 16px 18px; border-right: 1px solid #D8DAD6; }
+        .details td { width: 33.33%; vertical-align: top; padding: 16px 18px; border-right: 1px solid #DDD8CE; }
         .details td:last-child { border-right: 0; }
-        .rot { font-size: 9px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #5C6166; margin-bottom: 4px; }
+        .rot { font-size: 9px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #57534E; margin-bottom: 4px; }
         .val { font-size: 12px; font-weight: bold; margin-bottom: 3px; }
-        .sub { font-size: 10.5px; color: #5C6166; line-height: 1.45; }
-        .decl { padding: 16px 22px; border-top: 1px solid #D8DAD6; font-size: 11.5px; line-height: 1.6; }
-        .aviso { font-size: 10px; color: #5C6166; margin-top: 8px; }
-        .cancel-box { padding: 12px 22px; border-top: 1px solid #D8DAD6; background: #FBEDEA; color: #A32A18; font-size: 11px; }
+        .sub { font-size: 10.5px; color: #57534E; line-height: 1.45; }
+        .decl { padding: 16px 22px; border-top: 1px solid #DDD8CE; font-size: 11.5px; line-height: 1.6; }
+        .aviso { font-size: 10px; color: #57534E; margin-top: 8px; }
+        .cancel-box { padding: 12px 22px; border-top: 1px solid #DDD8CE; background: #FBEDEA; color: #A32A18; font-size: 11px; }
     </style>
 </head>
 <body>
@@ -53,7 +53,7 @@
                         <span class="pill {{ $isCancelled ? 'pill-canc' : 'pill-ok' }}">
                             {{ $isCancelled ? 'CANCELADO' : 'RECEBIDO' }}
                         </span>
-                        <div style="font-size:10.5px; color:#5C6166; margin-top:8px;">
+                        <div style="font-size:10.5px; color:#57534E; margin-top:8px;">
                             {{ $receipt->paymentMethodLabel() }} · {{ \Carbon\CarbonImmutable::parse($receipt->received_on)->format('d/m/Y') }}
                         </div>
                     </td>

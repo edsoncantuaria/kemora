@@ -56,7 +56,7 @@
                     <b>{{ __('Aniversário de contrato próximo') }}:</b>
                     {{ __(':property · :tenant completa mais um ano em :month. Simule o reajuste antes de avisar o inquilino.', ['property' => $reminder['contract']->property->nickname, 'tenant' => $reminder['contract']->tenant_name, 'month' => $reminder['anniversary_month']->locale($locale)->translatedFormat('M/Y')]) }}
                 </div>
-                <a class="btn btn-sm" href="{{ route('contracts.show', $reminder['contract']) }}#simulador">{{ __('Simular reajuste') }}</a>
+                <a class="btn btn-sm" href="{{ route('contracts.show', [$reminder['contract'], 'tab' => 'adjustment']) }}">{{ __('Simular reajuste') }}</a>
             </div>
         @endforeach
 
@@ -71,7 +71,11 @@
                     <x-icon name="calendar-days" :size="34" />
                     <b>{{ __('Nenhuma competência neste mês') }}</b>
                     <p>{{ __('Cadastre um imóvel com contrato para acompanhar os vencimentos.') }}</p>
-                    <a href="{{ route('properties.create') }}" class="btn">{{ __('Cadastrar imóvel') }}</a>
+                    @if ($vacantProperty)
+                        <a href="{{ route('contracts.create', $vacantProperty) }}" class="btn">{{ __('Criar contrato') }}</a>
+                    @else
+                        <a href="{{ route('properties.create') }}" class="btn">{{ __('Cadastrar imóvel') }}</a>
+                    @endif
                 </div>
             @else
                 <ul class="ledger">
@@ -116,6 +120,7 @@
                                 <div class="state">
                                     <x-status :key="$visual['key']" />
                                     <small>{{ $visual['sub'] }}</small>
+                                    @isset($visual['due'])<small>{{ $visual['due'] }}</small>@endisset
                                 </div>
                                 <div class="actions">
                                     @if ($isPaid)

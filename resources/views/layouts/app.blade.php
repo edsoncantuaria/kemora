@@ -1,7 +1,7 @@
 @php
     $user = auth()->user();
     $locale = str_replace('_', '-', app()->getLocale());
-    $public = request()->routeIs('home', 'login', 'register', 'password.*', 'receipts.public', 'portal.public');
+    $public = request()->routeIs('home', 'login', 'register', 'password.*', 'receipts.public*', 'portal.public*');
     $showAppNav = $user && ! $public && ! request()->routeIs('onboarding');
     $pageTitle = isset($title) ? $title.' — Kemora' : __('Kemora — aluguéis do mês em um só lugar');
     $pageDescription = $description ?? __('Acompanhe o que foi recebido, o que está atrasado e o que vence. Emita recibos numerados em PDF.');
@@ -13,7 +13,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#1F2428">
+    <meta name="theme-color" content="#0F766E">
     <meta name="description" content="{{ $pageDescription }}">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
@@ -50,26 +50,9 @@
     <a class="skip-link" href="#content">{{ __('Ir para o conteúdo') }}</a>
 
     @if ($showAppNav)
+        @include('partials.topbar')
         <div class="shell">
-            @include('partials.rail')
-            @include('partials.wallet')
             <div class="main">
-                <header class="topline no-print">
-                    <span class="only-mobile">@include('partials.brand')</span>
-                    <button type="button" class="btn btn-quiet btn-icon desk-only" @click="$store.panel.toggle()" :aria-expanded="String($store.panel.open)" aria-controls="wallet" aria-label="{{ __('Mostrar ou ocultar a carteira') }}" data-tip="{{ __('Carteira') }}">
-                        <x-icon name="panel-left" />
-                    </button>
-                    <button type="button" class="search-trigger" @click="$dispatch('kemora-palette', { trigger: $el })" aria-label="{{ __('Buscar ou ir para…') }}">
-                        <x-icon name="search" :size="16" />
-                        <span>{{ __('Buscar ou ir para…') }}</span>
-                        <kbd aria-hidden="true" data-keys="Ctrl K"></kbd>
-                    </button>
-                    <span class="spacer"></span>
-                    <button type="button" class="btn btn-primary" @click="$dispatch('kemora-picker', { trigger: $el })">
-                        <x-icon name="hand-coins" :size="17" />
-                        <span>{{ __('Registrar recebimento') }}</span>
-                    </button>
-                </header>
                 <main id="content" class="page" tabindex="-1">
                     @if (session('undo'))
                     <form method="POST" action="{{ session('undo') }}" class="notice notice-ok row row-between" style="margin-bottom:14px;">
@@ -82,6 +65,7 @@
                     @yield('content')
                 </main>
             </div>
+            @include('partials.wallet')
         </div>
         @include('partials.bottombar')
         @include('partials.dialogs')
@@ -102,7 +86,7 @@
                         @csrf
                         <button type="submit" class="btn btn-sm">{{ __('Sair') }}</button>
                     </form>
-                @elseif (! request()->routeIs('login', 'receipts.public', 'portal.public'))
+                @elseif (! request()->routeIs('login', 'receipts.public*', 'portal.public*'))
                     <a class="btn btn-quiet btn-sm" href="{{ route('login') }}">{{ __('Entrar') }}</a>
                 @endif
             </div>

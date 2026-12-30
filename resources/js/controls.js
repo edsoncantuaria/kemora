@@ -146,6 +146,33 @@ export function registerControls(Alpine) {
         },
     }));
 
+    // Abas: a aba escolhida vai para a URL, então recarregar e voltar de um envio a preservam.
+    Alpine.data('tabs', (initial) => ({
+        tab: initial,
+        select(key) {
+            this.tab = key;
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', key);
+            url.hash = '';
+            window.history.replaceState(window.history.state, '', url);
+        },
+        move(event) {
+            const buttons = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+            const current = buttons.indexOf(document.activeElement);
+            const next = {
+                ArrowRight: current + 1,
+                ArrowLeft: current - 1,
+                Home: 0,
+                End: buttons.length - 1,
+            }[event.key];
+            if (current < 0 || next === undefined) return;
+            event.preventDefault();
+            const button = buttons[(next + buttons.length) % buttons.length];
+            button.focus();
+            button.click();
+        },
+    }));
+
     Alpine.data('menu', () => ({
         open: false,
         toggle() {

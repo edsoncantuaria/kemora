@@ -17,6 +17,7 @@
         <section class="sheet sheet-pad no-print" x-data="modal({{ $errors->has('cancel_reason') ? 'true' : 'false' }})">
             <div class="sheet-head"><h2>{{ __('Compartilhar') }}</h2></div>
             <p class="small muted">{{ __('Link público assinado, válido até :date.', ['date' => $signedUntil->format('d/m/Y')]) }}</p>
+            @include('partials.share-identity', ['contract' => $receipt->competency->contract])
             <div class="pix-code" tabindex="0" aria-label="{{ __('Link público do recibo') }}">{{ $signedUrl }}</div>
             <div class="row" style="margin-top:12px;">
                 <button type="button" class="btn" data-copy-text="{{ $signedUrl }}" data-copy-msg="{{ __('Link público copiado.') }}"><x-icon name="copy" :size="16" />{{ __('Copiar link') }}</button>

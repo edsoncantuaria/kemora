@@ -1,39 +1,41 @@
 # Kemora — sistema visual
 
-Mesa de trabalho sóbria para acompanhar aluguéis: densa, legível e sem metáfora.
+Livro de recibos claro: folhas retas, filetes e a faixa de recibos numerados como peça memorável.
 
 ## Cor
 
 | Token                                    | Claro                                         | Uso                               |
 | ---------------------------------------- | --------------------------------------------- | --------------------------------- |
-| campo                                    | `#ECEDEA`                                     | fundo do app e da landing         |
-| superfície                               | `#FBFBF9`                                     | fichas, tabelas e diálogos        |
-| rail                                     | `#1F2428`                                     | somente navegação                 |
-| tinta                                    | `#1B1E20`                                     | texto                             |
-| acento                                   | `#B3185C`                                     | ação primária e foco              |
-| recebido / a vencer / parcial / atrasado | `#1E6B4F` / `#8A5A12` / `#2F5876` / `#A62B1F` | estado, sempre com ícone e rótulo |
+| fundo                                    | `#F6F4EF`                                     | app e landing                     |
+| superfície                               | `#FFFFFF`                                     | barra, folhas, tabelas e diálogos |
+| superfície sutil                         | `#EBE7DF`                                     | faixa de recibos e realces        |
+| tinta / tinta secundária                 | `#1C1917` / `#57534E`                         | texto                             |
+| acento / forte / suave                   | `#0F766E` / `#115E59` / `#DCEFEB`             | ação, marca e foco                |
+| recebido / a vencer / parcial / atrasado | `#2F6330` / `#7A4F0E` / `#2A5270` / `#9C281D` | estado, sempre com ícone e rótulo |
 
-Os valores vigentes, inclusive do tema escuro, são as variáveis em `resources/css/app.css`.
+No tema escuro o texto de acento é `#5EEAD4`. Os valores vigentes são as variáveis em `resources/css/app.css`.
 
 ## Tipografia
 
-Literata (títulos, valores e recibo, números tabulares) e DM Sans (interface), embutidas.
+Newsreader (títulos), Public Sans (interface) e IBM Plex Mono (números de recibo e valores),
+via Fontsource, embutidas no build.
 
 ## Forma
 
-Raio de 4 a 6px, filete lateral de 3px para estado, sem sombra decorativa e sem pílulas.
+Raio de 3px nos controles e 4px nos painéis, filetes de 1px, sem sombra decorativa e sem pílulas.
 
 ## Navegação
 
-Rail de 76px com ícone e rótulo, carteira ao lado, comando rápido, um CTA primário no cabeçalho.
-No celular: barra inferior com quatro destinos e "Mais".
+Barra superior com Mês, Imóveis, Recibos, Serviços e Relatórios; filete de 2px no item ativo e avatar
+à direita. Carteira recolhível à direita como painel de contexto. No celular, barra inferior com as
+cinco áreas.
 
 ## Movimento
 
-220ms para abrir e 150ms para fechar (modal de transitions.dev). Somente `transform` e `opacity`;
-desligado com `prefers-reduced-motion`.
+220ms para abrir e 150ms para fechar; o carimbo assenta no recibo mais recente. Somente `transform`
+e `opacity`; desligado com `prefers-reduced-motion`.
 
 ## Controles e ícones
 
-Controles próprios (combo, data, confirmação, toast). Ícones do pacote Lucide, embutidos.
-Marca: `key-round` em selo framboesa com canto cortado.
+Controles próprios (combo, data, confirmação, toast). Ícones Phosphor (regular), SVG embutido.
+Marca: chave em selo quadrado turquesa.

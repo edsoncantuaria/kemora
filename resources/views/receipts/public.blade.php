@@ -4,7 +4,7 @@
     <div class="page page-narrow stack">
         <div>
             <h1>{{ __('Recibo :number', ['number' => $receipt->number]) }}</h1>
-            <p class="muted">{{ __('Link válido até :date. Quem tem o link vê apenas este recibo.', ['date' => $validUntil->format('d/m/Y')]) }}</p>
+            <p class="issuer">{{ __('Link enviado por :name pela Kemora.', ['name' => $receipt->landlord_name]) }} {{ __('Link válido até :date. Quem tem o link vê apenas este recibo.', ['date' => $validUntil->format('d/m/Y')]) }}</p>
         </div>
 
         @include('receipts._paper', ['receipt' => $receipt])

@@ -189,7 +189,13 @@ class CompetencyAndReceiptTest extends TestCase
         $receipt = Receipt::query()->firstOrFail();
 
         $signed = URL::temporarySignedRoute('receipts.public', now()->addDays(30), ['receipt' => $receipt->id]);
+        // O locador autenticado vê direto; quem não tem sessão confirma a identidade antes.
         $this->get($signed)->assertOk()->assertSee($receipt->number)->assertSee('Recibo simples de aluguel');
+        auth()->logout();
+        $contract->update(['tenant_document' => '390.533.447-05']);
+        $this->get($signed)->assertOk()->assertDontSee($receipt->number);
+        $this->post($signed, ['identity' => '4705'])->assertRedirect($signed);
+        $this->get($signed)->assertOk()->assertSee($receipt->number);
 
         $this->get(route('receipts.public', $receipt))->assertForbidden();
     }

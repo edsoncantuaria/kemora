@@ -20,21 +20,23 @@ use App\Http\Controllers\QuickSearchController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceContractController;
+use App\Http\Controllers\TenantConfirmationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/idioma/{locale}', LanguageController::class)->name('locale.switch');
 
-Route::get('/recibo/{receipt}', [ReceiptController::class, 'publicShow'])
-    ->middleware('signed')
-    ->name('receipts.public');
-Route::get('/recibo/{receipt}/pdf', [ReceiptController::class, 'publicPdf'])
-    ->middleware('signed')
-    ->name('receipts.public-pdf');
-
-Route::get('/inquilino/{contract}', [PortalController::class, 'publicShow'])
-    ->middleware('signed')
-    ->name('portal.public');
+// Links de cliente: assinados, com prazo e confirmação de identidade antes dos dados.
+foreach ([
+    'receipts.public' => ['/recibo/{receipt}', [ReceiptController::class, 'publicShow'], 'receipt'],
+    'receipts.public-pdf' => ['/recibo/{receipt}/pdf', [ReceiptController::class, 'publicPdf'], 'receipt'],
+    'portal.public' => ['/inquilino/{contract}', [PortalController::class, 'publicShow'], 'contract'],
+] as $name => [$uri, $action, $subject]) {
+    Route::get($uri, $action)->middleware(['signed', 'tenant.identity'])->name($name);
+    Route::post($uri, [TenantConfirmationController::class, $subject])
+        ->middleware(['signed', 'throttle:tenant-confirm'])
+        ->name($name.'.confirm');
+}
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/registro', [RegisteredUserController::class, 'create'])->name('register');

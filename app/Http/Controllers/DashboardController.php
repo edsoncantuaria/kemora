@@ -225,6 +225,7 @@ class DashboardController extends Controller
             'adjustmentReminders' => $adjustmentReminders,
             'today' => $today,
             'bornReceipt' => $bornReceipt,
+            'vacantProperty' => $contracts->isEmpty() ? $user->properties()->orderBy('id')->first() : null,
         ]);
     }
 

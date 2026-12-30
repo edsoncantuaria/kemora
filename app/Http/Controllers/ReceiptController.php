@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Receipt;
 use App\Services\MailDelivery;
 use App\Services\PaymentService;
+use App\Services\TenantIdentity;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -153,11 +154,13 @@ class ReceiptController extends Controller
         return redirect()->route('receipts.show', $receipt)->with('status', __('Recibo emitido.'));
     }
 
-    public function show(Request $request, Receipt $receipt): View
+    public function show(Request $request, Receipt $receipt, TenantIdentity $identity): View
     {
         $this->authorize('view', $receipt);
 
         $receipt->load(['competency.contract.property', 'competency.payments', 'payment']);
+
+        $identity->prepareSharing($receipt->competency->contract);
 
         $expiresAt = now('America/Sao_Paulo')->addDays(30);
         $signedUrl = URL::temporarySignedRoute('receipts.public', $expiresAt, ['receipt' => $receipt->id]);
@@ -167,7 +170,7 @@ class ReceiptController extends Controller
             __('Recibo :number — :amount (:period, :property). Link: :url', ['number' => $receipt->number, 'amount' => $receipt->formattedAmount(), 'period' => $receipt->period_label, 'property' => $receipt->property_nickname, 'url' => $signedUrl])
         );
         $whatsappUrl = $phoneDigits !== ''
-            ? 'https://wa.me/'.(str_starts_with($phoneDigits, '55') ? $phoneDigits : '55'.$phoneDigits).'?text='.$whatsText
+            ? 'https://wa.me/'.(strlen($phoneDigits) > 11 ? $phoneDigits : '55'.$phoneDigits).'?text='.$whatsText
             : 'https://wa.me/?text='.$whatsText;
 
         return view('receipts.show', [

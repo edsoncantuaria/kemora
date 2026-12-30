@@ -9,15 +9,18 @@
         $heroVisual = $heroComp?->visualStatus($today);
         $heroPaid = $currentComp && $currentComp->isPaid() && $openComp === null;
         // O inquilino não tem conta: no acesso público, recibos também vão por link assinado.
+        // Links derivados do portal público nunca vivem além do link que os abriu.
+        $linkExpires = $public ? \Carbon\CarbonImmutable::createFromTimestamp((int) request()->query('expires'), 'America/Sao_Paulo') : null;
         $receiptUrl = fn ($receipt): string => $public
-            ? \Illuminate\Support\Facades\URL::temporarySignedRoute('receipts.public', now()->addDays(30), ['receipt' => $receipt->id])
+            ? \Illuminate\Support\Facades\URL::temporarySignedRoute('receipts.public', $linkExpires, ['receipt' => $receipt->id])
             : route('receipts.show', $receipt);
         $pdfUrl = fn ($receipt): string => $public
-            ? \Illuminate\Support\Facades\URL::temporarySignedRoute('receipts.public-pdf', now()->addDays(30), ['receipt' => $receipt->id])
+            ? \Illuminate\Support\Facades\URL::temporarySignedRoute('receipts.public-pdf', $linkExpires, ['receipt' => $receipt->id])
             : route('receipts.pdf', $receipt);
     @endphp
 
-    <div class="page-head" @if ($public) style="max-width:1080px; margin:0 auto; padding:0 24px 16px;" @endif>
+    <div @class(['public-page' => $public])>
+    <div class="page-head">
         <div class="row">
             @unless ($public)<x-thumb :property="$property" class="thumb-md" />@endunless
             <div>
@@ -28,11 +31,15 @@
         </div>
     </div>
 
-    <div class="stack" @if ($public) style="max-width:1080px; margin:0 auto; padding:0 24px 48px;" @endif>
+    <div class="stack">
+        @if ($public)
+            <p class="issuer">{{ __('Link enviado por :name pela Kemora.', ['name' => $landlord->name]) }} {{ __('Válido até :date.', ['date' => $linkExpires->format('d/m/Y')]) }}</p>
+        @endif
         @unless ($public)
             <section class="sheet sheet-pad">
                 <div class="sheet-head"><h2>{{ __('Link do inquilino') }}</h2></div>
                 <p class="muted small">{{ __('Acesso sem senha a este portal, válido até :date.', ['date' => $shareUntil->format('d/m/Y')]) }}</p>
+                @include('partials.share-identity')
                 <div class="pix-code" id="portal-share-url" tabindex="0" aria-label="{{ __('Link do inquilino') }}">{{ $shareUrl }}</div>
                 <div class="row" style="margin-top:8px;">
                     <button type="button" class="btn btn-sm" data-copy-text="{{ $shareUrl }}" data-copy-msg="{{ __('Link copiado.') }}"><x-icon name="copy" :size="14" />{{ __('Copiar link') }}</button>
@@ -129,5 +136,6 @@
         @if ($latestReceipt)
             @include('receipts._paper', ['receipt' => $latestReceipt])
         @endif
+    </div>
     </div>
 @endsection

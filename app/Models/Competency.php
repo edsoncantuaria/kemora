@@ -301,7 +301,7 @@ class Competency extends Model
     }
 
     /**
-     * @return array{key: string, pill_class: string, label: string, sub: string, day_class: string, node_mark: string}
+     * @return array{key: string, pill_class: string, label: string, sub: string, due?: string, day_class: string, node_mark: string}
      */
     public function visualStatus(?CarbonImmutable $today = null): array
     {
@@ -354,13 +354,12 @@ class Competency extends Model
         $due = CarbonImmutable::parse($this->due_on);
 
         if ($overdue > 0) {
-            $days = trans_choice('{1} :count dia|[2,*] :count dias', $overdue);
-
             return [
                 'key' => 'atrasado',
                 'pill_class' => 'p-vencido',
                 'label' => '! ATRASADO',
-                'sub' => __('há :days · venceu :date', ['days' => $days, 'date' => $due->format('d/m/Y')]),
+                'sub' => trans_choice('{1} :count dia de atraso|[2,*] :count dias de atraso', $overdue),
+                'due' => __('Venceu em :date', ['date' => $due->format('d/m/Y')]),
                 'day_class' => 'atrasado',
                 'node_mark' => '!',
             ];

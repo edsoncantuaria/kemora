@@ -208,6 +208,9 @@ class KemoraIntegrationTest extends TestCase
         $this->get('/inquilino/'.$contract->id)->assertForbidden();
 
         $url = URL::temporarySignedRoute('portal.public', now()->addDay(), ['contract' => $contract->id]);
+        $this->post($url, ['identity' => substr(preg_replace('/\D/', '', (string) $contract->tenant_document), -4)])
+            ->assertRedirect($url);
+
         $this->get($url)
             ->assertOk()
             ->assertSee('br.gov.bcb.pix')

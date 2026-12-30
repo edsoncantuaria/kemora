@@ -96,9 +96,12 @@ test('telas internas responsivas e acessíveis', async ({ page }) => {
         '/imoveis',
         '/imoveis/novo',
         contract as string,
+        `${contract}?tab=documents`,
+        `${contract}?tab=adjustment`,
         (contract as string).replace(/.*\/contratos\//, '/portal/'),
         '/recibos',
         '/relatorios',
+        '/relatorios?tab=tax',
         '/servicos/contratos',
         '/conta',
     ];
@@ -159,5 +162,12 @@ test('inglês e espanhol cabem em 390px sem cortar o conteúdo', async ({ page }
             await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
             await assertNoHorizontalOverflow(page);
         }
+        // Larguras em que a barra superior com rótulos fica mais apertada.
+        for (const width of [901, 1024, 360]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/painel');
+            await assertNoHorizontalOverflow(page);
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
     }
 });

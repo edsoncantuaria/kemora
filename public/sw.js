@@ -1,4 +1,4 @@
-const CACHE = 'kemora-v1';
+const CACHE = 'kemora-v2';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [
   OFFLINE_URL,

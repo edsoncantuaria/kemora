@@ -12,6 +12,12 @@
         $toneOf = fn (string $key): string => match ($key) { 'recebido', 'atraso-pago' => 'is-paid', 'atrasado' => 'is-late', 'parcial' => 'is-partial', default => 'is-due' };
         $simInitial = old('index', $contract->scheduled_adjustment_index ?? $contract->adjustment_index ?? 'IPCA');
         $indexOptions = collect($indices)->map(fn ($idx, $code) => ['value' => $code, 'label' => $idx['name'].' · +'.number_format($idx['rate'], 2, ',', '.').'%'])->values()->push(['value' => 'FIXO', 'label' => __('Valor fixo negociado')]);
+        $tabs = ['overview' => __('Visão geral'), 'documents' => __('Documentos'), 'adjustment' => __('Reajuste')];
+        $activeTab = match (true) {
+            $errors->hasAny(['index', 'rate', 'fixed_amount', 'from_month']) => 'adjustment',
+            $errors->has('ends_on') => 'overview',
+            default => array_key_exists((string) request()->query('tab'), $tabs) ? (string) request()->query('tab') : 'overview',
+        };
         $fromMonth = old('from_month', $contract->scheduled_from_month ? \Carbon\CarbonImmutable::parse($contract->scheduled_from_month)->format('Y-m') : ($futureMonths[0]['value'] ?? ''));
     @endphp
 
@@ -44,50 +50,43 @@
         </div>
     </div>
 
-    <div class="stack">
-        <section class="sheet sheet-pad" aria-label="{{ __('O ano :year', ['year' => $year]) }}">
-            <div class="sheet-head"><h2>{{ __('O ano :year', ['year' => $year]) }}</h2></div>
-            <div class="year-strip">
-                @for ($m = 1; $m <= 12; $m++)
-                    @php
-                        $comp = $byMonth->get($m);
-                        $vis = $comp?->visualStatus($today);
-                        $name = \Carbon\CarbonImmutable::create($year, $m, 1)->locale($locale)->translatedFormat('M');
-                        $statusIcon = ! $vis ? null : match ($vis['key']) { 'recebido', 'atraso-pago' => 'check', 'atrasado' => 'triangle-alert', 'parcial' => 'circle-dollar-sign', default => 'clock' };
-                    @endphp
-                    @if ($comp)
-                        <a class="year-cell {{ $toneOf($vis['key']) }}" href="#row-{{ $comp->id }}" aria-label="{{ $name }}: {{ $vis['sub'] }}">
-                            <span>{{ $name }}</span>
-                            <x-icon :name="$statusIcon" :size="14" />
-                        </a>
-                    @else
-                        <span class="year-cell is-none"><span>{{ $name }}</span><span aria-hidden="true">–</span></span>
-                    @endif
-                @endfor
-            </div>
-        </section>
+    <div class="stack" x-data="tabs(@js($activeTab))">
+        @include('partials.tabs', ['tabs' => $tabs, 'active' => $activeTab, 'label' => __('Seções do contrato')])
 
-        <div class="grid-2">
+        <div class="stack" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" :hidden="tab !== 'overview'" @if ($activeTab !== 'overview') hidden @endif>
+            <section class="sheet sheet-pad" aria-label="{{ __('O ano :year', ['year' => $year]) }}">
+                <div class="sheet-head"><h2>{{ __('O ano :year', ['year' => $year]) }}</h2></div>
+                <div class="year-strip">
+                    @for ($m = 1; $m <= 12; $m++)
+                        @php
+                            $comp = $byMonth->get($m);
+                            $vis = $comp?->visualStatus($today);
+                            $name = \Carbon\CarbonImmutable::create($year, $m, 1)->locale($locale)->translatedFormat('M');
+                            $statusIcon = ! $vis ? null : match ($vis['key']) { 'recebido', 'atraso-pago' => 'check', 'atrasado' => 'triangle-alert', 'parcial' => 'circle-dollar-sign', default => 'clock' };
+                        @endphp
+                        @if ($comp)
+                            <a class="year-cell {{ $toneOf($vis['key']) }}" href="#row-{{ $comp->id }}" aria-label="{{ $name }}: {{ $vis['sub'] }} {{ $vis['due'] ?? '' }}">
+                                <span>{{ $name }}</span>
+                                <x-icon :name="$statusIcon" :size="14" />
+                            </a>
+                        @else
+                            <span class="year-cell is-none"><span>{{ $name }}</span><span aria-hidden="true">–</span></span>
+                        @endif
+                    @endfor
+                </div>
+            </section>
+
             <section class="sheet sheet-pad">
                 <div class="sheet-head"><h2>{{ __('Contrato') }}</h2></div>
                 <div class="defs">
                     <div class="def"><span>{{ __('Inquilino') }}</span><b>{{ $contract->tenant_name }}</b></div>
                     <div class="def"><span>{{ __('Documento') }}</span><b>{{ $contract->tenant_document ?: __('Não informado') }}</b></div>
-                    @if ($contract->tenant_phone)<div class="def"><span>WhatsApp</span><b class="tnum">{{ $contract->tenant_phone }}</b></div>@endif
+                    @if ($contract->tenant_phone)<div class="def"><span>WhatsApp</span><b class="tnum">{{ $contract->formattedPhone() }}</b></div>@endif
                     @if ($contract->tenant_email)<div class="def"><span>{{ __('E-mail') }}</span><b>{{ $contract->tenant_email }}</b></div>@endif
                     <div class="def"><span>{{ __('Aluguel mensal') }}</span><b class="money">{{ $brl((int) $contract->monthly_rent_cents) }}</b></div>
                     <div class="def"><span>{{ __('Vencimento') }}</span><b>{{ __('Todo dia :day', ['day' => str_pad((string) $contract->due_day, 2, '0', STR_PAD_LEFT)]) }}</b></div>
                     <div class="def"><span>{{ __('Início') }}</span><b class="tnum">{{ $date($contract->starts_on) }}</b></div>
                 </div>
-
-                <h3 style="margin:18px 0 8px;">{{ __('Documentos conferidos') }}</h3>
-                <form method="POST" action="{{ route('contracts.checklist', $contract) }}" class="stack-sm">
-                    @csrf
-                    @foreach ($checklist as $idx => $item)
-                        <x-check name="checked[]" :value="$idx" :checked="! empty($item['ok'])" :label="__($item['label'])" />
-                    @endforeach
-                    <div><button type="submit" class="btn btn-sm">{{ __('Salvar documentos') }}</button></div>
-                </form>
 
                 @if ($isActive)
                     <div x-data="modal({{ $errors->has('ends_on') ? 'true' : 'false' }})" style="margin-top:18px;">
@@ -109,6 +108,120 @@
                 @endif
             </section>
 
+            <section class="sheet" aria-label="{{ __('Competências do contrato') }}">
+                <div class="sheet-head"><h2>{{ __('Competências') }}</h2></div>
+                <ul class="ledger">
+                    @foreach ($contract->competencies->take(18) as $comp)
+                        @php
+                            $vis = $comp->visualStatus($today);
+                            $reference = \Carbon\CarbonImmutable::parse($comp->reference_month)->locale($locale);
+                            $refLabel = $reference->translatedFormat('M/Y');
+                            $extra = $compExtras[$comp->id] ?? ['pix_payload' => '', 'pix_qr_svg' => '', 'payments_payload' => [], 'installments' => collect()];
+                            $remaining = $comp->remainingCents();
+                            $received = $comp->receivedCents();
+                            $paidCount = count($extra['payments_payload']);
+                            $installments = $extra['installments'];
+                        @endphp
+                        <li id="row-{{ $comp->id }}" class="line {{ $toneOf($vis['key']) }}">
+                            <div class="line-main">
+                                <div class="day"><b>{{ \Carbon\CarbonImmutable::parse($comp->due_on)->format('d') }}</b><span>{{ $reference->translatedFormat('M') }}</span></div>
+                                <span></span>
+                                <div class="who">
+                                    <b>{{ \Illuminate\Support\Str::ucfirst($reference->translatedFormat('F Y')) }}</b>
+                                    <span>{{ __('vence :date', ['date' => $date($comp->due_on)]) }}</span>
+                                </div>
+                                <div class="amount">
+                                    <b class="money">{{ $brl((int) $comp->amount_cents) }}</b>
+                                    @if ($comp->isPartial())
+                                        <small>{{ __('recebido :amount', ['amount' => $brl($received)]) }}</small>
+                                    @elseif ($comp->manually_adjusted)
+                                        <small>{{ __('valor ajustado') }}</small>
+                                    @endif
+                                </div>
+                                <div class="state"><x-status :key="$vis['key']" /><small>{{ $vis['sub'] }}</small>@isset($vis['due'])<small>{{ $vis['due'] }}</small>@endisset</div>
+                                <div class="actions">
+                                    @if ($remaining > 0)
+                                        <button type="button" class="btn btn-sm" @click="$dispatch('kemora-receive', {
+                                            action: @js(route('competencies.receive', $comp)),
+                                            label: @js($property->nickname.' · '.$refLabel),
+                                            subtitle: @js(__(':tenant — falta :amount', ['tenant' => $contract->tenant_name, 'amount' => $brl($remaining)])),
+                                            receivedAt: @js($today->toDateString()),
+                                            paymentMethod: 'pix',
+                                            emitReceipt: true,
+                                            remainingCents: {{ $remaining }},
+                                            fixedAmount: false,
+                                            pixPayload: @js($extra['pix_payload']),
+                                            pixQrSvg: @js($extra['pix_qr_svg']),
+                                            trigger: $el
+                                        })">{{ __('Receber') }}</button>
+                                    @endif
+                                    @if ($comp->receipt)
+                                        <a href="{{ route('receipts.show', $comp->receipt) }}" class="btn btn-sm"><x-icon name="receipt-text" :size="14" />{{ $comp->receipt->number }}</a>
+                                    @elseif ($comp->isPaid())
+                                        <form method="POST" action="{{ route('receipts.store', $comp) }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm">{{ __('Emitir recibo') }}</button>
+                                        </form>
+                                    @endif
+
+                                    @php
+                                        $canInstallment = $comp->canBeInstallmented($today);
+                                        $canAdjust = ! $comp->isPaid() && $paidCount === 0 && $installments->isEmpty();
+                                    @endphp
+                                    @if ($canInstallment || $paidCount > 0 || $canAdjust)
+                                        <x-menu :label="__('Mais ações de :month', ['month' => $refLabel])">
+                                            @if ($canInstallment)
+                                                <button type="button" class="menu-item" @click="$dispatch('kemora-installment', {
+                                                    action: @js(route('competencies.installments.store', $comp)),
+                                                    label: @js($property->nickname.' · '.$refLabel),
+                                                    subtitle: @js(__('Saldo em aberto: :amount', ['amount' => $brl($remaining)])),
+                                                    remainingCents: {{ $remaining }},
+                                                    firstDueOn: @js($defaultFirstDueOn),
+                                                    trigger: $el.closest('.menu').querySelector('button')
+                                                })"><x-icon name="calendar-days" :size="16" />{{ __('Parcelar') }}</button>
+                                            @endif
+                                            @if ($paidCount > 0)
+                                                <button type="button" class="menu-item" @click="$dispatch('kemora-payments', {
+                                                    label: @js($property->nickname.' · '.$refLabel),
+                                                    subtitle: @js(__('Recebido :received · falta :remaining', ['received' => $brl($received), 'remaining' => $brl($remaining)])),
+                                                    payments: @js($extra['payments_payload']),
+                                                    trigger: $el.closest('.menu').querySelector('button')
+                                                })"><x-icon name="list" :size="16" />{{ __('Ver pagamentos') }}</button>
+                                            @endif
+                                            @if ($canAdjust)
+                                                <button type="button" class="menu-item" @click="$dispatch('kemora-adjust', {
+                                                    action: @js(route('competencies.update-amount', $comp)),
+                                                    label: @js($property->nickname.' · '.$refLabel),
+                                                    amountBrl: @js($brl((int) $comp->amount_cents)),
+                                                    adjustNote: @js($comp->adjust_note ?? ''),
+                                                    trigger: $el.closest('.menu').querySelector('button')
+                                                })"><x-icon name="pencil" :size="16" />{{ __('Ajustar valor') }}</button>
+                                            @endif
+                                        </x-menu>
+                                    @endif
+                                </div>
+                            </div>
+                            @include('partials.plan', ['installmentPix' => [], 'cancellable' => $comp->hasActiveInstallmentPlan()])
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        </div>
+
+        <div class="stack" role="tabpanel" id="panel-documents" aria-labelledby="tab-documents" :hidden="tab !== 'documents'" @if ($activeTab !== 'documents') hidden @endif>
+            <section class="sheet sheet-pad">
+                <div class="sheet-head"><h2>{{ __('Documentos conferidos') }}</h2></div>
+                <form method="POST" action="{{ route('contracts.checklist', $contract) }}" class="stack-sm">
+                    @csrf
+                    @foreach ($checklist as $idx => $item)
+                        <x-check name="checked[]" :value="$idx" :checked="! empty($item['ok'])" :label="__($item['label'])" />
+                    @endforeach
+                    <div><button type="submit" class="btn btn-sm">{{ __('Salvar documentos') }}</button></div>
+                </form>
+            </section>
+        </div>
+
+        <div class="stack" role="tabpanel" id="panel-adjustment" aria-labelledby="tab-adjustment" :hidden="tab !== 'adjustment'" @if ($activeTab !== 'adjustment') hidden @endif>
             <section id="simulador" class="sheet sheet-pad" x-data="simulator({{ (int) $contract->monthly_rent_cents }}, @js($indices), @js($simInitial), {{ (int) ($contract->scheduled_adjustment_cents ?? $contract->monthly_rent_cents) }})">
                 <div class="sheet-head"><h2>{{ __('Simulador de reajuste') }}</h2></div>
 
@@ -155,104 +268,5 @@
                 </form>
             </section>
         </div>
-
-        <section class="sheet" aria-label="{{ __('Competências do contrato') }}">
-            <div class="sheet-head"><h2>{{ __('Competências') }}</h2></div>
-            <ul class="ledger">
-                @foreach ($contract->competencies->take(18) as $comp)
-                    @php
-                        $vis = $comp->visualStatus($today);
-                        $reference = \Carbon\CarbonImmutable::parse($comp->reference_month)->locale($locale);
-                        $refLabel = $reference->translatedFormat('M/Y');
-                        $extra = $compExtras[$comp->id] ?? ['pix_payload' => '', 'pix_qr_svg' => '', 'payments_payload' => [], 'installments' => collect()];
-                        $remaining = $comp->remainingCents();
-                        $received = $comp->receivedCents();
-                        $paidCount = count($extra['payments_payload']);
-                        $installments = $extra['installments'];
-                    @endphp
-                    <li id="row-{{ $comp->id }}" class="line {{ $toneOf($vis['key']) }}">
-                        <div class="line-main">
-                            <div class="day"><b>{{ \Carbon\CarbonImmutable::parse($comp->due_on)->format('d') }}</b><span>{{ $reference->translatedFormat('M') }}</span></div>
-                            <span></span>
-                            <div class="who">
-                                <b>{{ \Illuminate\Support\Str::ucfirst($reference->translatedFormat('F Y')) }}</b>
-                                <span>{{ __('vence :date', ['date' => $date($comp->due_on)]) }}</span>
-                            </div>
-                            <div class="amount">
-                                <b class="money">{{ $brl((int) $comp->amount_cents) }}</b>
-                                @if ($comp->isPartial())
-                                    <small>{{ __('recebido :amount', ['amount' => $brl($received)]) }}</small>
-                                @elseif ($comp->manually_adjusted)
-                                    <small>{{ __('valor ajustado') }}</small>
-                                @endif
-                            </div>
-                            <div class="state"><x-status :key="$vis['key']" /><small>{{ $vis['sub'] }}</small></div>
-                            <div class="actions">
-                                @if ($remaining > 0)
-                                    <button type="button" class="btn btn-sm" @click="$dispatch('kemora-receive', {
-                                        action: @js(route('competencies.receive', $comp)),
-                                        label: @js($property->nickname.' · '.$refLabel),
-                                        subtitle: @js(__(':tenant — falta :amount', ['tenant' => $contract->tenant_name, 'amount' => $brl($remaining)])),
-                                        receivedAt: @js($today->toDateString()),
-                                        paymentMethod: 'pix',
-                                        emitReceipt: true,
-                                        remainingCents: {{ $remaining }},
-                                        fixedAmount: false,
-                                        pixPayload: @js($extra['pix_payload']),
-                                        pixQrSvg: @js($extra['pix_qr_svg']),
-                                        trigger: $el
-                                    })">{{ __('Receber') }}</button>
-                                @endif
-                                @if ($comp->receipt)
-                                    <a href="{{ route('receipts.show', $comp->receipt) }}" class="btn btn-sm"><x-icon name="receipt-text" :size="14" />{{ $comp->receipt->number }}</a>
-                                @elseif ($comp->isPaid())
-                                    <form method="POST" action="{{ route('receipts.store', $comp) }}">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm">{{ __('Emitir recibo') }}</button>
-                                    </form>
-                                @endif
-
-                                @php
-                                    $canInstallment = $comp->canBeInstallmented($today);
-                                    $canAdjust = ! $comp->isPaid() && $paidCount === 0 && $installments->isEmpty();
-                                @endphp
-                                @if ($canInstallment || $paidCount > 0 || $canAdjust)
-                                    <x-menu :label="__('Mais ações de :month', ['month' => $refLabel])">
-                                        @if ($canInstallment)
-                                            <button type="button" class="menu-item" @click="$dispatch('kemora-installment', {
-                                                action: @js(route('competencies.installments.store', $comp)),
-                                                label: @js($property->nickname.' · '.$refLabel),
-                                                subtitle: @js(__('Saldo em aberto: :amount', ['amount' => $brl($remaining)])),
-                                                remainingCents: {{ $remaining }},
-                                                firstDueOn: @js($defaultFirstDueOn),
-                                                trigger: $el.closest('.menu').querySelector('button')
-                                            })"><x-icon name="calendar-days" :size="16" />{{ __('Parcelar') }}</button>
-                                        @endif
-                                        @if ($paidCount > 0)
-                                            <button type="button" class="menu-item" @click="$dispatch('kemora-payments', {
-                                                label: @js($property->nickname.' · '.$refLabel),
-                                                subtitle: @js(__('Recebido :received · falta :remaining', ['received' => $brl($received), 'remaining' => $brl($remaining)])),
-                                                payments: @js($extra['payments_payload']),
-                                                trigger: $el.closest('.menu').querySelector('button')
-                                            })"><x-icon name="list" :size="16" />{{ __('Ver pagamentos') }}</button>
-                                        @endif
-                                        @if ($canAdjust)
-                                            <button type="button" class="menu-item" @click="$dispatch('kemora-adjust', {
-                                                action: @js(route('competencies.update-amount', $comp)),
-                                                label: @js($property->nickname.' · '.$refLabel),
-                                                amountBrl: @js($brl((int) $comp->amount_cents)),
-                                                adjustNote: @js($comp->adjust_note ?? ''),
-                                                trigger: $el.closest('.menu').querySelector('button')
-                                            })"><x-icon name="pencil" :size="16" />{{ __('Ajustar valor') }}</button>
-                                        @endif
-                                    </x-menu>
-                                @endif
-                            </div>
-                        </div>
-                        @include('partials.plan', ['installmentPix' => [], 'cancellable' => $comp->hasActiveInstallmentPlan()])
-                    </li>
-                @endforeach
-            </ul>
-        </section>
     </div>
 @endsection

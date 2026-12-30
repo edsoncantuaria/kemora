@@ -21,7 +21,7 @@ const env = {
     APP_ENV: 'local',
     APP_DEBUG: 'false',
     APP_URL: baseURL,
-    APP_LOCALE: 'pt_BR',
+    APP_LOCALE: 'en',
     DB_CONNECTION: 'sqlite',
     DB_DATABASE: dbPath,
     SESSION_DRIVER: 'file',
@@ -56,9 +56,9 @@ async function visit(page, url, label) {
 
 async function login(page) {
     await visit(page, '/entrar', 'entrar');
-    await page.getByLabel('E-mail').fill('demo@kemora.example');
-    await page.getByLabel('Senha', { exact: true }).fill('senha-demo-1234');
-    await page.getByRole('button', { name: 'Entrar' }).click();
+    await page.getByLabel('Email').fill('demo@kemora.example');
+    await page.getByLabel('Password', { exact: true }).fill('senha-demo-1234');
+    await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL(/\/painel/);
 }
 
@@ -80,7 +80,7 @@ async function capture(browser) {
     const open = async (viewport, theme = 'light') => {
         const context = await browser.newContext({
             viewport,
-            locale: 'pt-BR',
+            locale: 'en-US',
             reducedMotion: 'reduce',
         });
         await context.addInitScript((value) => localStorage.setItem('kemora-theme', value), theme);
@@ -118,7 +118,7 @@ async function capture(browser) {
     await frame();
     await login(page);
     await frame();
-    await page.getByRole('button', { name: 'Registrar recebimento' }).first().click();
+    await page.getByRole('button', { name: 'Record payment' }).first().click();
     await page.waitForTimeout(400);
     await frame();
     await page.keyboard.press('Escape');
@@ -148,7 +148,7 @@ async function captureReview(open, shot) {
         await login(page);
         await visit(page, '/imoveis', 'imoveis');
         const contract = await page
-            .getByRole('link', { name: 'Abrir contrato' })
+            .getByRole('link', { name: 'Open lease' })
             .first()
             .getAttribute('href');
         await visit(page, '/recibos', 'recibos');
@@ -158,10 +158,13 @@ async function captureReview(open, shot) {
             imoveis: '/imoveis',
             'imovel-novo': '/imoveis/novo',
             contrato: contract,
+            'contrato-documentos': `${contract}?tab=documents`,
+            'contrato-reajuste': `${contract}?tab=adjustment`,
             portal: contract.replace(/.*\/contratos\//, '/portal/'),
             recibos: '/recibos',
             recibo: receipt,
             relatorios: '/relatorios',
+            'relatorios-carne': '/relatorios?tab=tax',
             servicos: '/servicos/contratos',
             'servico-novo': '/servicos/contratos/novo',
             conta: '/conta',
@@ -177,7 +180,7 @@ async function captureReview(open, shot) {
         await shot(tenant, `inquilino-${size}`, reviewDir, true);
         await tenant.context().close();
         await visit(page, '/painel', 'painel');
-        await page.getByRole('button', { name: 'Registrar recebimento' }).first().click();
+        await page.getByRole('button', { name: 'Record payment' }).first().click();
         await page.waitForTimeout(400);
         await shot(page, `dialogo-${size}`, reviewDir);
         await page.context().close();

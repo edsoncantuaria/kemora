@@ -1,5 +1,14 @@
 # Changelog
 
+## Não publicado
+
+- **Identidade:** papel claro com acento turquesa, Newsreader, Public Sans e IBM Plex Mono; ícones Phosphor; marca, favicon, PWA, PDFs e e-mails atualizados.
+- **Navegação:** barra superior com rótulos e conta no avatar; carteira recolhível à direita; barra inferior com as cinco áreas no celular.
+- **Landing:** abertura em uma coluna, faixa de recibos numerados, três momentos e chamada final.
+- **Links de cliente:** portal e recibo públicos mostram quem enviou e pedem confirmação (CPF/CNPJ, telefone ou e-mail do contrato) antes de exibir dados, com limite de tentativas. Contratos sem nenhum desses dados pedem um PIN de 6 dígitos, criado no compartilhamento, guardado criptografado e informado pelo locador à parte.
+- **Telas:** contrato e relatórios em abas, lucro por imóvel em tabela, foto na largura do cartão, telefone formatado, atraso em duas linhas, faixa de recibos revista e seletor de idioma no topo da landing.
+- **Fluxo:** máscara de telefone, atalhos de cadastro em listas vazias, estado de envio nos botões e erro com nova tentativa na busca.
+
 ## [Unreleased]
 
 ### Kemora (2026-12-21)

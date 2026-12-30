@@ -26,6 +26,19 @@ export function maskCpf(value) {
         .replace(/\.(\d{3})(\d)/, '.$1-$2');
 }
 
+/** Telefone brasileiro: (31) 99999-0000. Números com "+" ficam como foram digitados. */
+export function maskPhone(value) {
+    const raw = String(value || '');
+    if (raw.trim().startsWith('+')) return raw;
+
+    const d = raw.replace(/\D/g, '').slice(0, 11);
+    if (d.length <= 2) return d;
+    const split = d.length > 10 ? 7 : 6;
+    const local = d.length > split ? `${d.slice(2, split)}-${d.slice(split)}` : d.slice(2);
+
+    return `(${d.slice(0, 2)}) ${local}`;
+}
+
 export function maskCnpj(value) {
     return String(value || '')
         .replace(/\D/g, '')

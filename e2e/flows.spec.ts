@@ -2,7 +2,13 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { assertNoHorizontalOverflow, loginAsDemo, setTheme } from './helpers';
+import {
+    assertNoHorizontalOverflow,
+    assertTouchTargets,
+    loginAsDemo,
+    runAxe,
+    setTheme,
+} from './helpers';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HEADLINE = 'Cada aluguel do mês, do vencimento ao recibo.';
@@ -17,24 +23,26 @@ function watchErrors(page: import('@playwright/test').Page) {
     return errors;
 }
 
-test('landing: prova da interface, um CTA e troca de idioma', async ({ page }) => {
+test('landing: faixa de recibos, um CTA e troca de idioma', async ({ page }) => {
     await setTheme(page, 'light');
     await page.goto('/');
 
     await expect(page.getByRole('heading', { name: HEADLINE })).toBeVisible();
-    await expect(page.locator('.proof-slip')).toContainText('KM-000028');
+    await expect(page.locator('.stub')).toHaveCount(6);
+    await expect(page.locator('.stub.is-latest')).toContainText('KM-000006');
     await expect(page.locator('.landing .btn-primary.btn-lg')).toHaveCount(2);
 
-    await page.getByRole('link', { name: 'English (US)' }).click();
+    const header = page.locator('.public-head');
+    await header.getByRole('link', { name: 'English (US)' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(
         page.getByRole('heading', { name: 'Every rent of the month, from due date to receipt.' })
     ).toBeVisible();
 
-    await page.getByRole('link', { name: 'Español' }).click();
+    await header.getByRole('link', { name: 'Español' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
 
-    await page.getByRole('link', { name: 'Português (Brasil)' }).click();
+    await header.getByRole('link', { name: 'Português (Brasil)' }).click();
     await page.getByRole('link', { name: 'Criar conta' }).first().click();
     await expect(page).toHaveURL(/\/registro/);
 });
@@ -103,6 +111,8 @@ test('jornada completa: cadastro, imóvel com foto, recebimentos, recibos e volt
 
     // Contrato, reajuste agendado e portal
     await line.getByRole('link', { name: 'Casa da Figueira' }).click();
+    await page.getByRole('tab', { name: 'Reajuste' }).click();
+    await expect(page).toHaveURL(/tab=adjustment/);
     await expect(page.locator('#simulador')).toContainText('2.093,60');
     await page.getByRole('button', { name: 'Agendar reajuste' }).click();
     await expect(page.locator('#simulador')).toContainText('Reajuste agendado:');
@@ -139,6 +149,14 @@ test('jornada completa: cadastro, imóvel com foto, recebimentos, recibos e volt
     const tenant = await browser.newContext({ locale: 'pt-BR' });
     const tenantPage = await tenant.newPage();
     await tenantPage.goto(share.trim());
+    await expect(tenantPage.getByText('Caio Prado')).toHaveCount(0);
+    await tenantPage.setViewportSize({ width: 390, height: 844 });
+    await assertNoHorizontalOverflow(tenantPage);
+    await runAxe(tenantPage, 'confirmação de identidade 390');
+    await tenantPage
+        .getByLabel('E-mail do inquilino cadastrado no contrato')
+        .fill('caio@kemora.example');
+    await tenantPage.getByRole('button', { name: 'Ver documento' }).click();
     await expect(tenantPage.getByRole('heading', { name: 'Portal do inquilino' })).toBeVisible();
     await expect(tenantPage.getByRole('link', { name: 'Baixar 2ª via em PDF' })).toBeVisible();
     await tenant.close();
@@ -204,7 +222,7 @@ test('mês anterior, seletor de mês, tema e carteira persistem', async ({ page 
     await expect(page.locator('#wallet')).toBeVisible();
 
     const html = page.locator('html');
-    await page.getByRole('button', { name: 'Conta', exact: true }).click();
+    await page.getByRole('button', { name: /^Conta / }).click();
     await page.getByRole('button', { name: 'Usar tema escuro' }).click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
     await page.getByRole('button', { name: 'Usar tema claro' }).click();
@@ -219,17 +237,18 @@ test('mobile 390: barra inferior, carteira em gaveta e zero overflow', async ({ 
     const bar = page.locator('.bottombar');
     await expect(bar).toBeVisible();
     await test.step('painel sem overflow', () => assertNoHorizontalOverflow(page));
+    await test.step('alvos de toque', () => assertTouchTargets(page, '.topbar, .bottombar'));
     for (const [name, url] of [
         ['Relatórios', /\/relatorios/],
         ['Recibos', /\/recibos/],
         ['Imóveis', /\/imoveis/],
+        ['Serviços', /\/servicos/],
     ] as const) {
         await bar.getByRole('link', { name }).click();
         await expect(page).toHaveURL(url);
         await test.step(name, () => assertNoHorizontalOverflow(page));
     }
-    await bar.getByRole('button', { name: 'Mais' }).click();
-    await bar.getByRole('button', { name: 'Carteira' }).click();
+    await page.getByRole('button', { name: 'Carteira', exact: true }).click();
     await expect(page.locator('dialog.drawer[open]')).toContainText('Casa do Cedro');
 });
 

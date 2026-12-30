@@ -47,9 +47,9 @@
                     @endphp
                     <article class="sheet unit {{ $tone }}" x-show="(filter === 'all' || filter === '{{ $group }}') && (!query.trim() || @js($blob).includes(query.trim().toLowerCase()))">
                         <div class="unit-body">
+                            <x-thumb :property="$property" large />
                             <div class="row-between">
                                 <div class="row">
-                                    <x-thumb :property="$property" large />
                                     <div>
                                         <h3>{{ $property->nickname }}</h3>
                                         <div class="small muted">{{ __($property->type ?: 'Imóvel') }} · {{ $property->city }}/{{ $property->state }}</div>

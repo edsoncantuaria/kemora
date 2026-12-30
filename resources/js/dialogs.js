@@ -208,6 +208,7 @@ export function registerDialogs(Alpine) {
             items: [],
             highlight: 0,
             loading: false,
+            failed: false,
             request: 0,
             open(trigger) {
                 this.query = '';
@@ -217,16 +218,20 @@ export function registerDialogs(Alpine) {
             async search() {
                 const request = ++this.request;
                 this.loading = true;
+                this.failed = false;
                 try {
                     const res = await fetch(`${url}?q=${encodeURIComponent(this.query)}`, {
                         headers: { Accept: 'application/json' },
                     });
+                    if (!res.ok) throw new Error(String(res.status));
                     const data = await res.json();
                     if (request !== this.request) return;
                     this.items = data.items || [];
                     this.highlight = 0;
                 } catch {
+                    if (request !== this.request) return;
                     this.items = [];
+                    this.failed = true;
                 } finally {
                     if (request === this.request) this.loading = false;
                 }

@@ -1,43 +1,38 @@
 {
     "nome": "Kemora",
     "slug": "kemora",
-    "descricao": "Controle de aluguéis para locador pessoa física: carteira de imóveis e contratos, painel do mês em linhas de competência, recebimento integral/parcial/parcelado, recibo numerado KM- com valor por extenso e link público, reajuste por índice, despesas, relatórios, portal do inquilino, API versionada e webhook assinado.",
+    "descricao": "Controle de aluguéis para quem aluga de 1 a 10 imóveis: carteira de imóveis e contratos, painel do mês em linhas de competência, recebimento integral, parcial ou parcelado, recibo numerado KM- com valor por extenso e link público, reajuste por índice, despesas, relatórios, portal do inquilino, API versionada e webhook assinado.",
     "fingerprint": {
-        "layout": "landing em coluna editorial única com prova de interface real (painel do mês + recibo emitido) como protagonista; app em rail compacto à esquerda + painel de contexto da carteira + mesa do mês densa em linhas de competência",
-        "tipografia": "Literata Variable 500/600 (títulos, valores e recibo; tabular-nums) + DM Sans Variable 400/500/600 (interface), @fontsource-variable embutido sem CDN",
-        "cor": "pedra mineral fria #ECEDEA no trabalho e na landing, superfície #FBFBF9, rail grafite-azulado #1F2428 só navegação, tinta #1B1E20, acento framboesa #B3185C contido em ação/foco; verde recebido, âmbar a vencer, azul-aço parcial, vermelho atrasado/cancelado",
-        "forma": "fichas de carteira retangulares raio 4-6 com filete lateral de estado 3px, sem sombra decorativa/pílula/picote/carimbo; selo quadrado de cantoneira cortada em framboesa com KeyRound (lucide-static)",
-        "navegacao": "rail compacto de 76px à esquerda com ícone + rótulo curto (sem numeração/contador, tooltip próprio, aria-label, estado persistido), painel de contexto da carteira ao lado com busca e filtros de status, comando rápido Ctrl/Cmd+K, CTA Registrar recebimento no cabeçalho, conta no pé do rail; barra inferior de 4 destinos + Mais no celular",
-        "movimento": "linha de competência assenta e o recibo KM- desliza para a mesa ao registrar recebimento; modal/drawer com escala/opacidade adaptada de transitions.dev (modal open/close, tokens próprios); só transform/opacity, prefers-reduced-motion estático"
+        "layout": "livro de recibos: landing com abertura em uma coluna alinhada à esquerda, faixa horizontal de recibos numerados em largura total, três momentos em linha com filetes e CTA final; app com barra superior, mesa do mês densa e painel de carteira recolhível à direita",
+        "tipografia": "Newsreader 500/600 (títulos) + Public Sans 400/500/600 (interface) + IBM Plex Mono 400/500/600 (números de recibo e valores), via @fontsource embutido no build",
+        "cor": "papel claro #F6F4EF, superfície #FFFFFF, superfície sutil #EBE7DF, tinta #1C1917/#57534E, acento turquesa-escuro #0F766E, forte #115E59, suave #DCEFEB; tema escuro com texto de acento #5EEAD4",
+        "forma": "folhas de recibo retas com filetes de 1px, raio 3 nos controles e 4 nos painéis, sem sombra decorativa e sem pílulas",
+        "navegacao": "barra superior horizontal com Mês, Imóveis, Recibos, Serviços e Relatórios, filete inferior de 2px no item ativo, avatar à direita; barra inferior com as cinco áreas no celular",
+        "movimento": "carimbo assenta no recibo mais recente (opacity/transform), linha de competência e recibo assentam ao receber; estático com prefers-reduced-motion"
     },
     "paleta": [
-        "#ECEDEA pedra mineral fria (campo da landing e do app)",
-        "#FBFBF9 superfície das fichas",
-        "#1F2428 rail grafite-azulado (só navegação)",
-        "#1B1E20 tinta",
-        "#B3185C framboesa (ação primária e foco)",
-        "#1E6B4F recebido",
-        "#8A5A12 a vencer",
-        "#2F5876 parcial",
-        "#A62B1F atrasado/cancelado/erro"
+        "#F6F4EF papel",
+        "#FFFFFF superfície",
+        "#EBE7DF superfície sutil",
+        "#1C1917 tinta",
+        "#57534E tinta secundária",
+        "#0F766E turquesa-escuro (ação e marca)",
+        "#115E59 turquesa forte",
+        "#DCEFEB turquesa suave",
+        "#5EEAD4 texto de acento no tema escuro"
     ],
-    "fontes": ["Literata Variable", "DM Sans Variable"],
-    "forma": "fichas de carteira retangulares raio 4-6 com filete lateral de estado 3px, sem sombra decorativa/pílula/picote/carimbo; selo quadrado de cantoneira cortada em framboesa com KeyRound (lucide-static)",
-    "navegacao": "rail compacto de 76px à esquerda com ícone + rótulo curto, painel de contexto da carteira, Ctrl/Cmd+K, CTA Registrar recebimento, conta no pé do rail; barra inferior de 4 destinos + Mais no celular",
-    "icone": "KeyRound (lucide-static) em selo quadrado framboesa com cantoneira cortada",
+    "fontes": ["Newsreader", "Public Sans", "IBM Plex Mono"],
+    "forma": "folhas de recibo retas com filetes de 1px, raio 3 nos controles e 4 nos painéis",
+    "navegacao": "barra superior horizontal com rótulos e avatar à direita; barra inferior no celular",
+    "icone": "Phosphor Key (outline) em selo quadrado turquesa",
     "anti_padrao": [
-        "creme/papel pautado",
-        "faixa-rio e carnê com picote",
-        "IBM Plex/Inter",
+        "sidebar esquerda",
+        "régua de meses",
         "hero em 2 colunas com screenshot",
         "grade de cards iguais",
         "contador/numeração em menu",
         "controles nativos visíveis"
     ],
-    "referencias": {
-        "nova": "detail.design — Build interfaces that survive translation: layout sem larguras presas, testado em EN e ES a 390px",
-        "transicao": "transitions.dev free — Modal open / close (06-modal): escala 0.96→1 e opacidade, tokens próprios 220ms/150ms, prefers-reduced-motion estático"
-    },
     "links": {
         "github": "https://github.com/edsoncantuaria/kemora"
     }

@@ -8,6 +8,7 @@ use App\Models\Contract;
 use App\Models\Payment;
 use App\Models\Receipt;
 use App\Services\CompetencySynchronizer;
+use App\Services\TenantIdentity;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -15,9 +16,11 @@ use Illuminate\View\View;
 
 class PortalController extends Controller
 {
-    public function show(Request $request, Contract $contract, CompetencySynchronizer $synchronizer): View
+    public function show(Request $request, Contract $contract, CompetencySynchronizer $synchronizer, TenantIdentity $identity): View
     {
         $this->authorize('view', $contract);
+
+        $identity->prepareSharing($contract);
 
         $expiresAt = now()->addDays(30);
 

@@ -4,13 +4,14 @@ import { registerDialogs } from './dialogs';
 import { initValidation } from './validation';
 import { initTooltips } from './tooltips';
 import { t } from './i18n';
-import { digitsToBrl, maskCnpj, maskCpf } from './money';
+import { digitsToBrl, maskCnpj, maskCpf, maskPhone } from './money';
 
 window.Alpine = Alpine;
 
 window.kemoraMasks = {
     brl: digitsToBrl,
     cpf: maskCpf,
+    phone: maskPhone,
     document: (value) =>
         String(value || '').replace(/\D/g, '').length > 11 ? maskCnpj(value) : maskCpf(value),
 };

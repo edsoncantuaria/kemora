@@ -44,6 +44,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute($perMinute)->by($request->ip());
         });
 
+        // Poucas tentativas: a confirmação pede só 4 dígitos.
+        RateLimiter::for('tenant-confirm', function (Request $request) {
+            return [
+                Limit::perMinutes(15, 10)->by($request->path().'|'.$request->ip()),
+                Limit::perDay(50)->by($request->path()),
+            ];
+        });
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(120)->by((string) ($request->bearerToken() ?: $request->ip()));
         });

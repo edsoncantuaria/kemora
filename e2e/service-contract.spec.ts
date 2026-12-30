@@ -46,7 +46,6 @@ test.describe('contrato de prestação de serviços', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await loginAsDemo(page);
 
-        await page.locator('.bottombar').getByRole('button', { name: 'Mais' }).click();
         await page.locator('.bottombar').getByRole('link', { name: 'Serviços' }).click();
         await expect(page.getByRole('heading', { name: 'Contratos de serviço' })).toBeVisible();
         await page.getByRole('link', { name: 'Novo contrato de serviço' }).click();

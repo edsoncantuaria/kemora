@@ -86,6 +86,19 @@ export function initValidation() {
         true
     );
 
+    // Envio aceito: o botão mostra andamento e não dispara duas vezes.
+    document.addEventListener('submit', (event) => {
+        if (event.defaultPrevented) return;
+        event.submitter?.setAttribute('data-loading', 'true');
+        event.submitter?.setAttribute('aria-busy', 'true');
+    });
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('[data-loading="true"]').forEach((button) => {
+            button.removeAttribute('data-loading');
+            button.removeAttribute('aria-busy');
+        });
+    });
+
     ['input', 'change', 'combo-change', 'date-change'].forEach((type) =>
         document.addEventListener(type, (event) => {
             const field = event.target.closest?.('.field');

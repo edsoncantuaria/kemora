@@ -13,7 +13,7 @@
 </div>
 <div class="form-grid">
     <x-field :label="__('WhatsApp do inquilino (opcional)')" for="tenant_phone" name="tenant_phone">
-        <input id="tenant_phone" name="tenant_phone" type="text" class="input" inputmode="tel" value="{{ old('tenant_phone', $contract?->tenant_phone) }}" placeholder="31999990000">
+        <input id="tenant_phone" name="tenant_phone" type="text" class="input" inputmode="tel" autocomplete="off" x-data x-init="$el.value = window.kemoraMasks.phone($el.value)" @input="$el.value = window.kemoraMasks.phone($el.value)" value="{{ old('tenant_phone', $contract?->tenant_phone) }}" placeholder="(31) 99999-0000">
     </x-field>
     <x-field :label="__('E-mail do inquilino (opcional)')" for="tenant_email" name="tenant_email">
         <input id="tenant_email" name="tenant_email" type="email" class="input" value="{{ old('tenant_email', $contract?->tenant_email) }}" placeholder="{{ __('nome@exemplo.com') }}">
