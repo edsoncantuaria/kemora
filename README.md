@@ -72,6 +72,8 @@ Without a working SMTP server nothing is sent and the screen says so.
 
 ## Deploy
 
+The migration `database/migrations/2026_12_30_000001_add_tenant_pin_to_contracts.php`, applied on start, adds `contracts.tenant_pin`. It stores the encrypted PIN used by tenant and receipt links when the contract has no CPF/CNPJ, phone or e-mail. Keep the same `APP_KEY` so stored PINs remain readable.
+
 The image builds the assets, runs the migrations on start and serves with FrankenPHP. Put it behind a TLS reverse proxy and back up the volume (SQLite database and photos).
 
 ```bash

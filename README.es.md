@@ -72,6 +72,8 @@ Sin un SMTP en funcionamiento no se envía nada y la pantalla lo indica.
 
 ## Despliegue
 
+La migración `database/migrations/2026_12_30_000001_add_tenant_pin_to_contracts.php`, aplicada al iniciar, añade `contracts.tenant_pin`. Este campo guarda cifrado el PIN usado en los enlaces del inquilino y de los recibos cuando el contrato no tiene CPF/CNPJ, teléfono o correo. Conserve la misma `APP_KEY` para que los PIN almacenados sigan siendo legibles.
+
 La imagen compila los assets, ejecuta las migraciones al arrancar y sirve con FrankenPHP. Se coloca detrás de un proxy inverso con TLS; conviene respaldar el volumen (base SQLite y fotos).
 
 ```bash
